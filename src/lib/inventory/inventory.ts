@@ -257,6 +257,24 @@ type ParseResult = { ok: true; value: number } | { ok: false; error: string };
 export const STOCKTAKE_RECEIPT_REFERENCE = "盘点入库";
 /** 盘点少了时写出库，参考单号用这个。不填工单和领用人。 */
 export const STOCKTAKE_ISSUE_REFERENCE = "盘点出库";
+/** 地图上新出现的数量才入库，参考单号用这个。备注留空，不和参考单号写成同一句。 */
+export const MAP_PLACE_REFERENCE = "放入货位";
+/** 从地图拿走、且不放到别的格子时，出库参考单号用这个。备注留空。 */
+export const MAP_REMOVE_REFERENCE = "移出货位";
+
+/**
+ * 往货位上增加 `add` 时，怎样才不把总库存算重。
+ * `onHand` 是流水推出的总库存，`located` 是这个物料各货位数量之和。
+ * 未上架的部分（总库存减货位合计，少于 0 时当 0）先归到格子里，不记入库。
+ * 只有超出总库存的部分才是新入库。
+ */
+export function planCellIncrease(onHand: number, located: number, add: number): { assign: number; receipt: number } {
+  const addCents = toCents(add);
+  if (!Number.isFinite(addCents) || addCents <= 0) return { assign: 0, receipt: 0 };
+  const unlocated = Math.max(0, toCents(onHand) - toCents(located));
+  const assign = Math.min(addCents, unlocated);
+  return { assign: fromCents(assign), receipt: fromCents(addCents - assign) };
+}
 
 /** 解析数量输入。mode = "minimum" 时允许 0（最低库存）。count 是盘点或改货位数量，也允许 0。 */
 export function parseQuantity(input: string, unitCode: string, mode: "minimum" | "movement" | "count"): ParseResult {
