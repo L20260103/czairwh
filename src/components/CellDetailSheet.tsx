@@ -2,28 +2,43 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
+import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatMelbourneTime, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName } from "@/lib/inventory/catalog";
+import { defaultOperatorName, RECIPIENT_PLACEHOLDER } from "@/lib/inventory/catalog";
 import {
+  MAP_PLACE_REFERENCE,
+  MAP_REMOVE_REFERENCE,
   STOCKTAKE_ISSUE_REFERENCE,
   STOCKTAKE_RECEIPT_REFERENCE,
   formatQty,
   fromCents,
   onHandCents,
   parseQuantity,
+  planCellIncrease,
   toCents,
 } from "@/lib/inventory/inventory";
 import { materialMatchesQuery, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
-import type { Material } from "@/lib/inventory/types";
+import type { Employee, Material, MovementErrors } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 import { useLocations } from "@/store/LocationProvider";
 
 type Action = "issue" | "receipt" | "return" | "place" | "count" | "move" | "edit" | "history" | "note" | null;
+
+type IssueFields = { jobNumber: string; recipient: string; reference: string };
+
+function movementError(errors: MovementErrors): string {
+  return errors.form ?? errors.quantity ?? errors.jobNumber ?? errors.recipient ?? errors.operator ?? errors.reference ?? "没能记账";
+}
+
+function locatedQuantity(placements: MaterialPlacement[], materialId: string): number {
+  const cents = placements.reduce((sum, item) => (item.materialId === materialId ? sum + toCents(item.quantity) : sum), 0);
+  return fromCents(cents);
+}
 
 /** 点开一个货位后的唯一操作层。出库、入库、放入在外面，其余收在「更多」里。 */
 export function CellDetailSheet({
@@ -38,9 +53,11 @@ export function CellDetailSheet({
   onClose: () => void;
 }) {
   const { state, postMovement } = useInventory();
-  const { locations, updatePlacement, transferPlacement, removePlacement } = useLocations();
+  const { placements, locations, updatePlacement, transferPlacement } = useLocations();
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null);
   const [action, setAction] = useState<Action>(null);
+  const [issuePreset, setIssuePreset] = useState<{ quantity: string; reference: string } | null>(null);
+  const [issueSeed, setIssueSeed] = useState(0);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null;
@@ -49,6 +66,7 @@ export function CellDetailSheet({
   const noted = cell.notes.trim().length > 0;
 
   function toggle(next: Action) {
+    if (next === "issue") setIssuePreset(null);
     setAction((current) => (current === next ? null : next));
   }
 
@@ -57,17 +75,12 @@ export function CellDetailSheet({
     setAction((current) => (current === "place" || current === "note" ? current : null));
   }
 
-  async function remove() {
+  function openRemoval() {
     if (!selected) return;
-    setBusy(true);
-    const result = await removePlacement(selected.id);
-    setBusy(false);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-    toast.success(`已从 ${cell.code} 移出`);
-    setAction(null);
+    setMore(true);
+    setIssuePreset({ quantity: formatQty(selected.quantity), reference: MAP_REMOVE_REFERENCE });
+    setIssueSeed((seed) => seed + 1);
+    setAction("issue");
   }
 
   return (
@@ -152,7 +165,7 @@ export function CellDetailSheet({
               <MoreButton disabled={!material} pressed={materialAction === "move"} onClick={() => toggle("move")}>
                 移到别处
               </MoreButton>
-              <MoreButton disabled={!selected || busy} onClick={() => void remove()}>
+              <MoreButton disabled={!material} pressed={materialAction === "issue" && issuePreset?.reference === MAP_REMOVE_REFERENCE} onClick={openRemoval}>
                 移出
               </MoreButton>
               <MoreButton disabled={!material} pressed={materialAction === "edit"} onClick={() => toggle("edit")}>
@@ -178,12 +191,23 @@ export function CellDetailSheet({
           {action === "note" ? <LocationNoteForm cell={cell} onClose={() => setAction(null)} /> : null}
           {selected && material && (materialAction === "issue" || materialAction === "receipt" || materialAction === "return") ? (
             <CatalogueMovementDialog
-              key={`${selected.id}-${materialAction}`}
+              key={materialAction === "issue" ? `${selected.id}-issue-${issueSeed}` : `${selected.id}-${materialAction}`}
               embedded
               material={material}
               type={materialAction}
               lockedLocationCode={cell.code}
               maxLocationQuantity={materialAction === "issue" ? selected.quantity : undefined}
+              initialQuantity={materialAction === "issue" ? (issuePreset?.quantity ?? "") : ""}
+              initialReference={materialAction === "issue" ? (issuePreset?.reference ?? "") : ""}
+              notice={
+                materialAction === "receipt"
+                  ? "新到货，总库存会增加。已在库的请用放入物料。"
+                  : materialAction === "return"
+                    ? "退回这个格子，总库存一起增加。"
+                    : issuePreset?.reference === MAP_REMOVE_REFERENCE
+                      ? "移出并出库，总库存减少。参考单号和备注分开写。"
+                      : undefined
+              }
               onClose={() => setAction(null)}
               onRecorded={() => setAction(null)}
             />
@@ -192,22 +216,105 @@ export function CellDetailSheet({
             <EditForm
               placement={selected}
               unitCode={material.unit}
+              employees={state.employees}
+              operatorName={defaultOperatorName(state.employees)}
               busy={busy}
               onClose={() => setAction(null)}
-              onSave={async (quantity, notes) => {
+              onSave={async (quantity, notes, issue) => {
+                const oldCents = toCents(selected.quantity);
+                const nextCents = toCents(quantity);
+                if (nextCents < oldCents) {
+                  if (!issue) return;
+                  setBusy(true);
+                  const posted = await postMovement({
+                    type: "issue",
+                    materialId: selected.materialId,
+                    quantity: formatQty(fromCents(oldCents - nextCents)),
+                    operator: defaultOperatorName(state.employees),
+                    jobNumber: issue.jobNumber,
+                    recipient: issue.recipient,
+                    supplierId: "",
+                    reference: issue.reference,
+                    notes: "",
+                    locationCode: cell.code,
+                  });
+                  if (!posted.ok) {
+                    setBusy(false);
+                    toast.error(movementError(posted.errors));
+                    return;
+                  }
+                  const saved = await updatePlacement({
+                    materialId: selected.materialId,
+                    locationCode: cell.code,
+                    quantity,
+                    notes,
+                  });
+                  setBusy(false);
+                  if (!saved.ok) {
+                    toast.error(`已出库，货位数量没改成。（${saved.error}）`);
+                    return;
+                  }
+                  toast.success(quantity > 0 ? "已出库" : `已从 ${cell.code} 出库`);
+                  setAction(null);
+                  return;
+                }
+                if (nextCents > oldCents) {
+                  const split = planCellIncrease(
+                    fromCents(onHandCents(state, selected.materialId)),
+                    locatedQuantity(placements, selected.materialId),
+                    fromCents(nextCents - oldCents),
+                  );
+                  setBusy(true);
+                  if (split.receipt > 0) {
+                    const posted = await postMovement({
+                      type: "receipt",
+                      materialId: selected.materialId,
+                      quantity: formatQty(split.receipt),
+                      operator: defaultOperatorName(state.employees),
+                      jobNumber: "",
+                      recipient: "",
+                      supplierId: "",
+                      reference: MAP_PLACE_REFERENCE,
+                      notes: "",
+                      locationCode: cell.code,
+                      skipLocationAdjust: true,
+                    });
+                    if (!posted.ok) {
+                      setBusy(false);
+                      toast.error(movementError(posted.errors));
+                      return;
+                    }
+                  }
+                  const saved = await updatePlacement({
+                    materialId: selected.materialId,
+                    locationCode: cell.code,
+                    quantity,
+                    notes,
+                  });
+                  setBusy(false);
+                  if (!saved.ok) {
+                    toast.error(
+                      split.receipt > 0 ? `已入库，但格子数量没改成。再保存一次即可，不会重复入库。（${saved.error}）` : saved.error,
+                    );
+                    return;
+                  }
+                  toast.success(split.receipt > 0 ? `已改数量，入库 ${formatQty(split.receipt)}` : "已改这个货位的数量");
+                  setAction(null);
+                  return;
+                }
                 setBusy(true);
-                const result = await updatePlacement({
+                const saved = await updatePlacement({
                   materialId: selected.materialId,
-                  locationCode: selected.locationCode,
+                  locationCode: cell.code,
                   quantity,
                   notes,
                 });
                 setBusy(false);
-                if (!result.ok) {
-                  toast.error(result.error);
+                if (!saved.ok) {
+                  toast.error(saved.error);
                   return;
                 }
-                toast.success(quantity > 0 ? "已改这个货位的数量" : `已从 ${cell.code} 移出`);
+                toast.success("已改这个货位的数量");
                 setAction(null);
               }}
             />
@@ -430,7 +537,7 @@ function MaterialPicker({
   onCancel: () => void;
   onAdded: () => void;
 }) {
-  const { state } = useInventory();
+  const { state, postMovement } = useInventory();
   const { placements, placeMaterial } = useLocations();
   const [query, setQuery] = useState("");
   const [note, setNote] = useState("");
@@ -467,19 +574,47 @@ function MaterialPicker({
       toast.error(parsed.error);
       return;
     }
+    const split = planCellIncrease(
+      fromCents(onHandCents(state, picked.id)),
+      locatedQuantity(placements, picked.id),
+      parsed.value,
+    );
     setBusy(true);
+    if (split.receipt > 0) {
+      const posted = await postMovement({
+        type: "receipt",
+        materialId: picked.id,
+        quantity: formatQty(split.receipt),
+        operator: defaultOperatorName(state.employees),
+        jobNumber: "",
+        recipient: "",
+        supplierId: "",
+        reference: MAP_PLACE_REFERENCE,
+        notes: "",
+        locationCode,
+        skipLocationAdjust: true,
+      });
+      if (!posted.ok) {
+        setBusy(false);
+        toast.error(movementError(posted.errors));
+        return;
+      }
+    }
     const result = await placeMaterial({ materialId: picked.id, locationCode, quantity: parsed.value, notes: note });
     setBusy(false);
     if (!result.ok) {
-      toast.error(result.error);
+      toast.error(split.receipt > 0 ? `已入库，但没放进格子。再放一次即可，不会重复入库。（${result.error}）` : result.error);
       return;
     }
-    toast.success(`已放入 ${locationCode}`);
+    if (split.receipt <= 0) toast.success(`已放入 ${locationCode}`);
+    else if (toCents(split.receipt) === toCents(parsed.value)) toast.success(`已放入 ${locationCode}，入库 ${formatQty(split.receipt)}`);
+    else toast.success(`已放入 ${locationCode}，其中入库 ${formatQty(split.receipt)}`);
     onAdded();
   }
 
   return (
     <div className="mt-3 grid gap-2">
+      <p className="text-[11px] leading-4 text-muted-foreground">未上架的库存直接归到这个格子。超出的部分才入库，操作人 Jack Li。工地退回请用退库。</p>
       <Input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -507,7 +642,6 @@ function MaterialPicker({
             inputMode="decimal"
             className="h-9 bg-white tabular-nums"
           />
-          <p className="text-[11px] leading-4 text-muted-foreground">只记在这个格子里，不改总库存。未定位的数量会预先填上，可以改。</p>
           <Button type="button" className="h-9" disabled={busy} onClick={() => void add()}>
             放入
           </Button>
@@ -546,36 +680,74 @@ function MaterialPicker({
 function EditForm({
   placement,
   unitCode,
+  employees,
+  operatorName,
   busy,
   onClose,
   onSave,
 }: {
   placement: MaterialPlacement;
   unitCode: string;
+  employees: Employee[];
+  operatorName: string;
   busy: boolean;
   onClose: () => void;
-  onSave: (quantity: number, notes: string) => Promise<void>;
+  onSave: (quantity: number, notes: string, issue: IssueFields | null) => Promise<void>;
 }) {
   const [quantity, setQuantity] = useState(formatQty(placement.quantity));
   const [notes, setNotes] = useState(placement.notes);
+  const [jobNumber, setJobNumber] = useState("");
+  const [recipient, setRecipient] = useState("");
+  const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const parsed = parseQuantity(quantity, unitCode, "count");
+  const decreasing = parsed.ok && toCents(parsed.value) < toCents(placement.quantity);
   return (
     <form
       className="mt-3 grid gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        const parsed = parseQuantity(quantity, unitCode, "count");
         if (!parsed.ok) {
           setError(parsed.error);
           return;
         }
+        if (decreasing && (!jobNumber.trim() || !recipient.trim())) {
+          setError("减少数量要出库，请填工单号和领用人。");
+          return;
+        }
         setError(null);
-        void onSave(parsed.value, notes);
+        void onSave(
+          parsed.value,
+          notes,
+          decreasing ? { jobNumber, recipient, reference } : null,
+        );
       }}
     >
       <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="本位置数量" className="h-9 bg-white tabular-nums" inputMode="decimal" />
-      <Input value={notes} onChange={(event) => setNotes(event.target.value)} aria-label="货位备注" placeholder="备注（选填）" maxLength={80} className="h-9 bg-white" />
-      <p className="text-[11px] text-muted-foreground">只改这个格子的记录，不写流水。填 0 会移出。</p>
+      <Input value={notes} onChange={(event) => setNotes(event.target.value)} aria-label="货位备注" placeholder="货位备注（选填）" maxLength={80} className="h-9 bg-white" />
+      {decreasing ? (
+        <>
+          <Input value={jobNumber} onChange={(event) => setJobNumber(event.target.value)} aria-label="工单号" placeholder="工单号" className="h-9 bg-white" />
+          <EmployeeNameSelect
+            label="领用人"
+            value={recipient}
+            onChange={setRecipient}
+            employees={employees}
+            placeholder={RECIPIENT_PLACEHOLDER}
+          />
+          <Input
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+            aria-label="参考单号"
+            placeholder="参考单号（选填）"
+            maxLength={80}
+            className="h-9 bg-white"
+          />
+          <p className="text-[11px] leading-4 text-muted-foreground">减少的数量会出库。操作人 {operatorName}。参考单号和备注分开写，货位备注不会抄进流水。</p>
+        </>
+      ) : (
+        <p className="text-[11px] leading-4 text-muted-foreground">数量增加时，未上架的先归位，多出来的才入库。工地退回请用退库。操作人 {operatorName}。</p>
+      )}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" className="h-8 px-3" disabled={busy}>保存</Button>

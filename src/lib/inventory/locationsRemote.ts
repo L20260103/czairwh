@@ -218,7 +218,11 @@ export async function saveLocationNote(
   return { ok: true };
 }
 
-/** 放入：只加货位数量，不写流水。已经在这个格子里就累加。 */
+/**
+ * 只改货位数量，不写流水。已经在这个格子里就累加。
+ * 地图上的放入要另记总库存：未上架的先归位，多出来的才入库。
+ * 移到别处必须走这里，不能再写一笔入库或出库。
+ */
 export async function placeMaterial(input: {
   materialId: string;
   locationCode: string;
@@ -268,7 +272,7 @@ export async function setPlacementRecord(input: {
   return updated.ok ? { ok: true } : updated;
 }
 
-/** 出库减少、入库和退库增加。减到 0 就删行。 */
+/** 出库减少。入库和退库都增加本格数量。退库的流水类型仍是 return，不是 receipt。减到 0 就删行。 */
 export async function adjustPlacement(input: {
   materialId: string;
   locationCode: string;

@@ -110,6 +110,11 @@ export interface MovementDraft {
   stocktake?: boolean;
   /** 盘点后这个货位应有的数量。 */
   countedQuantity?: number;
+  /**
+   * 流水仍记下 locationCode，但不改货位数量。
+   * 地图放入时，未上架库存和新增入库要合成一次货位写入，避免加两次。
+   */
+  skipLocationAdjust?: boolean;
 }
 
 /** 物料表单的原始输入。 */

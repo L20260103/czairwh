@@ -24,6 +24,9 @@ export function CatalogueMovementDialog({
   lockedLocationCode,
   maxLocationQuantity,
   embedded = false,
+  initialQuantity = "",
+  initialReference = "",
+  notice,
   onClose,
   onRecorded,
 }: {
@@ -35,12 +38,18 @@ export function CatalogueMovementDialog({
   maxLocationQuantity?: number;
   /** 地图格子里直接展开，不再叠一层对话框。 */
   embedded?: boolean;
+  /** 出库数量。移出时带上本位置的全部数量。 */
+  initialQuantity?: string;
+  /** 参考单号。备注另起，不抄这一句。 */
+  initialReference?: string;
+  /** 地图上多写的一行说明。 */
+  notice?: string;
   onClose: () => void;
   onRecorded: (materialId: string) => void;
 }) {
   const { state } = useInventory();
   const { record, submitting } = useRecordMovement();
-  const [quantity, setQuantity] = useState("");
+  const [quantity, setQuantity] = useState(initialQuantity);
   const [operator, setOperator] = useState(() => defaultOperatorName(state.employees));
   const [jobNumber, setJobNumber] = useState("");
   const [recipient, setRecipient] = useState(defaultRecipientName);
@@ -49,7 +58,7 @@ export function CatalogueMovementDialog({
     const preferred = preferredSupplierId(state.supplierProducts, material.id);
     return state.suppliers.some((supplier) => supplier.id === preferred) ? preferred : "none";
   });
-  const [reference, setReference] = useState("");
+  const [reference, setReference] = useState(initialReference);
   const [notes, setNotes] = useState("");
   const [locationCode, setLocationCode] = useState(lockedLocationCode ?? "");
   const [submitted, setSubmitted] = useState(false);
@@ -296,13 +305,16 @@ export function CatalogueMovementDialog({
         data-material-name={bilingualLabel(material.nameZh, material.nameEn)}
       >
         <p className="text-sm font-medium text-[#1c3144]">{title}</p>
-        <p className="mt-1 mb-3 text-xs leading-5 text-muted-foreground">
-          {material.sku} · 库存 {formatQty(onHand)} {unit.label}
-          {lockedLocationCode ? ` · ${lockedLocationCode}` : ""}
-          {type === "issue" && typeof maxLocationQuantity === "number"
-            ? ` · 本位置最多 ${formatQty(maxLocationQuantity)} ${unit.label}`
-            : ""}
-        </p>
+        <div className="mt-1 mb-3">
+          <p className="text-xs leading-5 text-muted-foreground">
+            {material.sku} · 库存 {formatQty(onHand)} {unit.label}
+            {lockedLocationCode ? ` · ${lockedLocationCode}` : ""}
+            {type === "issue" && typeof maxLocationQuantity === "number"
+              ? ` · 本位置最多 ${formatQty(maxLocationQuantity)} ${unit.label}`
+              : ""}
+          </p>
+          {notice ? <p className="mt-1 text-xs leading-5 text-[#1c3144]">{notice}</p> : null}
+        </div>
         {form}
       </div>
     );

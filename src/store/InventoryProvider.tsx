@@ -184,7 +184,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           setPersistError(saved.error);
           return { ok: false, errors: { form: saved.error } };
         }
-        if (locationCode) {
+        if (locationCode && !draft.skipLocationAdjust) {
           const adjusted = draft.stocktake
             ? await setPlacementRecord({
                 materialId: result.movement.materialId,
