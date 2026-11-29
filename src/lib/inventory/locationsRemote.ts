@@ -200,6 +200,24 @@ export async function deletePlacement(id: string): Promise<{ ok: true } | Locati
   return { ok: true };
 }
 
+/** 只改这个货位自己的备注，不放物料。空白会清掉。 */
+export async function saveLocationNote(
+  locationCode: string,
+  notes: string,
+): Promise<{ ok: true } | LocationFailure> {
+  const note = normalizePlacementNote(notes);
+  if (!note.ok) return note;
+  const { data, error } = await supabase
+    .from("storage_locations")
+    .update({ notes: note.notes || null })
+    .eq("code", locationCode)
+    .select("code")
+    .maybeSingle();
+  if (error) return failure(error, "没能保存位置备注");
+  if (!data) return { ok: false, error: "货位不存在。" };
+  return { ok: true };
+}
+
 /** 放入：只加货位数量，不写流水。已经在这个格子里就累加。 */
 export async function placeMaterial(input: {
   materialId: string;

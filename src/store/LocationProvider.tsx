@@ -5,6 +5,7 @@ import {
   deletePlacement,
   loadWarehouseMap,
   placeMaterial,
+  saveLocationNote,
   setPlacementRecord,
   subscribeLocationRefresh,
   transferPlacement,
@@ -35,6 +36,7 @@ interface LocationContextValue {
     quantity: number;
   }) => Promise<{ ok: true } | { ok: false; error: string }>;
   removePlacement: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  saveLocationNote: (locationCode: string, notes: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
 const LocationContext = createContext<LocationContextValue | null>(null);
@@ -112,6 +114,12 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       },
       removePlacement: async (id) => {
         const saved = await deletePlacement(id);
+        if (!saved.ok) return saved;
+        await refresh();
+        return { ok: true };
+      },
+      saveLocationNote: async (locationCode, notes) => {
+        const saved = await saveLocationNote(locationCode, notes);
         if (!saved.ok) return saved;
         await refresh();
         return { ok: true };
