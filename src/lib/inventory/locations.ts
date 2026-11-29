@@ -1,6 +1,6 @@
 import type { Material } from "@/lib/inventory/types";
 
-/** 仓库平面上的一个货位。`col` 为空是中间小货架。 */
+/** 仓库平面上的一个货位。`col` 为空是中间小货架。`notes` 是位置备注，不依附物料，空格子也能有。 */
 export interface StorageLocation {
   code: string;
   zone: string;

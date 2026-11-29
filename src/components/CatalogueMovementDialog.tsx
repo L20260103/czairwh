@@ -23,6 +23,7 @@ export function CatalogueMovementDialog({
   type,
   lockedLocationCode,
   maxLocationQuantity,
+  embedded = false,
   onClose,
   onRecorded,
 }: {
@@ -32,6 +33,8 @@ export function CatalogueMovementDialog({
   lockedLocationCode?: string;
   /** 出库不能超过这个格子里的数量。 */
   maxLocationQuantity?: number;
+  /** 地图格子里直接展开，不再叠一层对话框。 */
+  embedded?: boolean;
   onClose: () => void;
   onRecorded: (materialId: string) => void;
 }) {
@@ -120,31 +123,7 @@ export function CatalogueMovementDialog({
   const title = movementTypeLabel(type);
   const submitLabel = type === "receipt" ? "确认入库" : type === "issue" ? "确认出库" : "确认退库";
   const banner = fieldError("form") || submitError || (submitted ? fieldError("quantity") || fieldError("jobNumber") : undefined);
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="sm:max-w-lg"
-        style={{ maxWidth: "32rem" }}
-        data-testid="catalogue-movement-dialog"
-        data-movement-type={type}
-        data-material-id={material.id}
-        data-material-name={bilingualLabel(material.nameZh, material.nameEn)}
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {title}
-            <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} className="mt-1 block font-normal" />
-          </DialogTitle>
-          <DialogDescription>
-            {material.sku} · 当前库存 {formatQty(onHand)} {unit.label}
-            {lockedLocationCode ? ` · 货位 ${lockedLocationCode}` : ""}
-            {type === "issue" && typeof maxLocationQuantity === "number"
-              ? ` · 本位置最多 ${formatQty(maxLocationQuantity)} ${unit.label}`
-              : ""}
-            。记入和出入库页同一本流水。
-          </DialogDescription>
-        </DialogHeader>
+  const form = (
         <form onSubmit={handleSubmit} noValidate className="grid gap-4">
           <FormField
             label="数量"
@@ -305,6 +284,55 @@ export function CatalogueMovementDialog({
             </Button>
           </div>
         </form>
+  );
+
+  if (embedded) {
+    return (
+      <div
+        className="mt-3 rounded-lg bg-[#f4f7f9] p-3"
+        data-testid="catalogue-movement-dialog"
+        data-movement-type={type}
+        data-material-id={material.id}
+        data-material-name={bilingualLabel(material.nameZh, material.nameEn)}
+      >
+        <p className="text-sm font-medium text-[#1c3144]">{title}</p>
+        <p className="mt-1 mb-3 text-xs leading-5 text-muted-foreground">
+          {material.sku} · 库存 {formatQty(onHand)} {unit.label}
+          {lockedLocationCode ? ` · ${lockedLocationCode}` : ""}
+          {type === "issue" && typeof maxLocationQuantity === "number"
+            ? ` · 本位置最多 ${formatQty(maxLocationQuantity)} ${unit.label}`
+            : ""}
+        </p>
+        {form}
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="sm:max-w-lg"
+        style={{ maxWidth: "32rem" }}
+        data-testid="catalogue-movement-dialog"
+        data-movement-type={type}
+        data-material-id={material.id}
+        data-material-name={bilingualLabel(material.nameZh, material.nameEn)}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {title}
+            <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} className="mt-1 block font-normal" />
+          </DialogTitle>
+          <DialogDescription>
+            {material.sku} · 当前库存 {formatQty(onHand)} {unit.label}
+            {lockedLocationCode ? ` · 货位 ${lockedLocationCode}` : ""}
+            {type === "issue" && typeof maxLocationQuantity === "number"
+              ? ` · 本位置最多 ${formatQty(maxLocationQuantity)} ${unit.label}`
+              : ""}
+            。记入和出入库页同一本流水。
+          </DialogDescription>
+        </DialogHeader>
+        {form}
       </DialogContent>
     </Dialog>
   );
