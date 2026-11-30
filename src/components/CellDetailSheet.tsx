@@ -3,11 +3,12 @@ import { toast } from "sonner";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
+import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { bilingualLabel, displayStoredText, formatMelbourneTime, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName } from "@/lib/inventory/catalog";
+import { defaultOperatorName, materialSupplierIds, receiptSupplierId, supplierName } from "@/lib/inventory/catalog";
 import {
   MAP_PLACE_REFERENCE,
   MAP_REMOVE_REFERENCE,
@@ -21,7 +22,7 @@ import {
   toCents,
 } from "@/lib/inventory/inventory";
 import { materialMatchesQuery, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
-import type { Employee, Material, MovementErrors } from "@/lib/inventory/types";
+import type { Employee, Material, MovementErrors, Supplier } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
@@ -220,7 +221,11 @@ export function CellDetailSheet({
               operatorName={defaultOperatorName(state.employees)}
               busy={busy}
               onClose={() => setAction(null)}
-              onSave={async (quantity, notes, issue) => {
+              onHand={fromCents(onHandCents(state, selected.materialId))}
+              located={locatedQuantity(placements, selected.materialId)}
+              supplierIds={materialSupplierIds(state.supplierProducts, state.suppliers, selected.materialId)}
+              suppliers={state.suppliers}
+              onSave={async (quantity, notes, issue, chosenSupplier) => {
                 const oldCents = toCents(selected.quantity);
                 const nextCents = toCents(quantity);
                 if (nextCents < oldCents) {
@@ -266,6 +271,15 @@ export function CellDetailSheet({
                   );
                   setBusy(true);
                   if (split.receipt > 0) {
+                    const supplier = receiptSupplierId(
+                      materialSupplierIds(state.supplierProducts, state.suppliers, selected.materialId),
+                      chosenSupplier,
+                    );
+                    if (!supplier.ok) {
+                      setBusy(false);
+                      toast.error(supplier.error);
+                      return;
+                    }
                     const posted = await postMovement({
                       type: "receipt",
                       materialId: selected.materialId,
@@ -273,7 +287,7 @@ export function CellDetailSheet({
                       operator: defaultOperatorName(state.employees),
                       jobNumber: "",
                       recipient: "",
-                      supplierId: "",
+                      supplierId: supplier.supplierId,
                       reference: MAP_PLACE_REFERENCE,
                       notes: "",
                       locationCode: cell.code,
@@ -543,6 +557,7 @@ function MaterialPicker({
   const [note, setNote] = useState("");
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [busy, setBusy] = useState(false);
   const needle = query.trim();
   const matches: Material[] = [];
@@ -558,6 +573,16 @@ function MaterialPicker({
     }
   }
   const picked = pickedId ? state.materials.find((item) => item.id === pickedId) : undefined;
+  const pickedSuppliers = picked ? materialSupplierIds(state.supplierProducts, state.suppliers, picked.id) : [];
+  const parsedPick = picked ? parseQuantity(quantity, picked.unit, "movement") : null;
+  const pickReceipt =
+    picked && parsedPick?.ok
+      ? planCellIncrease(
+          fromCents(onHandCents(state, picked.id)),
+          locatedQuantity(placements, picked.id),
+          parsedPick.value,
+        ).receipt
+      : 0;
 
   function choose(material: Material) {
     const onHand = onHandCents(state, material.id);
@@ -565,6 +590,7 @@ function MaterialPicker({
     const unplaced = onHand - located;
     setPickedId(material.id);
     setQuantity(unplaced > 0 ? formatQty(fromCents(unplaced)) : "");
+    setSupplierId("");
   }
 
   async function add() {
@@ -581,6 +607,12 @@ function MaterialPicker({
     );
     setBusy(true);
     if (split.receipt > 0) {
+      const supplier = receiptSupplierId(materialSupplierIds(state.supplierProducts, state.suppliers, picked.id), supplierId);
+      if (!supplier.ok) {
+        setBusy(false);
+        toast.error(supplier.error);
+        return;
+      }
       const posted = await postMovement({
         type: "receipt",
         materialId: picked.id,
@@ -588,7 +620,7 @@ function MaterialPicker({
         operator: defaultOperatorName(state.employees),
         jobNumber: "",
         recipient: "",
-        supplierId: "",
+        supplierId: supplier.supplierId,
         reference: MAP_PLACE_REFERENCE,
         notes: "",
         locationCode,
@@ -643,6 +675,14 @@ function MaterialPicker({
             inputMode="decimal"
             className="h-9 bg-white tabular-nums"
           />
+          {pickReceipt > 0 ? (
+            <ReceiptSupplier
+              supplierIds={pickedSuppliers}
+              suppliers={state.suppliers}
+              value={supplierId}
+              onChange={setSupplierId}
+            />
+          ) : null}
           <Button type="button" className="h-9" disabled={busy} onClick={() => void add()}>
             Place
           </Button>
@@ -676,6 +716,34 @@ function MaterialPicker({
   );
 }
 
+function ReceiptSupplier({
+  supplierIds,
+  suppliers,
+  value,
+  onChange,
+}: {
+  supplierIds: string[];
+  suppliers: Supplier[];
+  value: string;
+  onChange: (supplierId: string) => void;
+}) {
+  if (supplierIds.length === 0) return null;
+  if (supplierIds.length === 1) {
+    return <p className="text-[11px] leading-4 text-[#1c3144]">Supplier {supplierName(suppliers, supplierIds[0])}</p>;
+  }
+  return (
+    <OptionSelect
+      label="Supplier"
+      value={value || "choose"}
+      onChange={(next) => onChange(next === "choose" ? "" : next)}
+      options={[
+        { value: "choose", label: "Choose a supplier" },
+        ...supplierIds.map((id) => ({ value: id, label: supplierName(suppliers, id) })),
+      ]}
+    />
+  );
+}
+
 function EditForm({
   placement,
   unitCode,
@@ -683,6 +751,10 @@ function EditForm({
   operatorName,
   busy,
   onClose,
+  onHand,
+  located,
+  supplierIds,
+  suppliers,
   onSave,
 }: {
   placement: MaterialPlacement;
@@ -691,16 +763,23 @@ function EditForm({
   operatorName: string;
   busy: boolean;
   onClose: () => void;
-  onSave: (quantity: number, notes: string, issue: IssueFields | null) => Promise<void>;
+  onHand: number;
+  located: number;
+  supplierIds: string[];
+  suppliers: Supplier[];
+  onSave: (quantity: number, notes: string, issue: IssueFields | null, supplierId: string) => Promise<void>;
 }) {
   const [quantity, setQuantity] = useState(formatQty(placement.quantity));
   const [notes, setNotes] = useState(() => displayStoredText(placement.notes));
   const [jobNumber, setJobNumber] = useState("");
   const [recipient, setRecipient] = useState("");
   const [reference, setReference] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const parsed = parseQuantity(quantity, unitCode, "count");
   const decreasing = parsed.ok && toCents(parsed.value) < toCents(placement.quantity);
+  const increase = parsed.ok ? fromCents(toCents(parsed.value) - toCents(placement.quantity)) : 0;
+  const receipt = increase > 0 ? planCellIncrease(onHand, located, increase).receipt : 0;
   return (
     <form
       className="mt-3 grid gap-2"
@@ -714,11 +793,16 @@ function EditForm({
           setError("A lower quantity is an issue. Enter the job and recipient.");
           return;
         }
+        if (receipt > 0 && supplierIds.length > 1 && !supplierIds.includes(supplierId)) {
+          setError("Choose a supplier.");
+          return;
+        }
         setError(null);
         void onSave(
           parsed.value,
           notes,
           decreasing ? { jobNumber, recipient, reference } : null,
+          supplierId,
         );
       }}
     >
@@ -747,6 +831,9 @@ function EditForm({
       ) : (
         <p className="text-[11px] leading-4 text-muted-foreground">A higher quantity uses unlocated stock first. Only the extra is a receipt. A job return uses Return. Operator {displayStoredText(operatorName)}.</p>
       )}
+      {receipt > 0 ? (
+        <ReceiptSupplier supplierIds={supplierIds} suppliers={suppliers} value={supplierId} onChange={setSupplierId} />
+      ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" className="h-8 px-3" disabled={busy}>Save</Button>
