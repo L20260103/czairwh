@@ -24,47 +24,47 @@ export interface SpecEditRow {
 const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 const SPEC_LABELS: Record<string, SpecLabel> = {
-  power_supply: { primary: "电源/相位", secondary: "Power supply" },
-  indoor_model: { primary: "室内机", secondary: "Indoor" },
-  outdoor_model: { primary: "室外机", secondary: "Outdoor" },
-  controller_model: { primary: "控制器", secondary: "Controller" },
-  fascia_model: { primary: "面板", secondary: "Fascia" },
-  zone_box_model: { primary: "分区箱", secondary: "Zone box" },
-  kit_code: { primary: "套装编号", secondary: "Kit code" },
-  system_kit_code: { primary: "系统套装", secondary: "System kit" },
-  refrigerant: { primary: "冷媒", secondary: "Refrigerant" },
-  cooling_kw: { primary: "制冷 kW" },
-  heating_kw: { primary: "制热 kW" },
-  capacity_kw: { primary: "容量 kW" },
-  airflow_ls: { primary: "风量 L/s" },
-  dimensions: { primary: "尺寸" },
-  weight_kg: { primary: "重量 kg" },
-  price_your: { primary: "你的价格", secondary: "Your Price" },
+  power_supply: { primary: "Power supply" },
+  indoor_model: { primary: "Indoor" },
+  outdoor_model: { primary: "Outdoor" },
+  controller_model: { primary: "Controller" },
+  fascia_model: { primary: "Fascia" },
+  zone_box_model: { primary: "Zone box" },
+  kit_code: { primary: "Kit code" },
+  system_kit_code: { primary: "System kit" },
+  refrigerant: { primary: "Refrigerant" },
+  cooling_kw: { primary: "Cooling kW" },
+  heating_kw: { primary: "Heating kW" },
+  capacity_kw: { primary: "Capacity kW" },
+  airflow_ls: { primary: "Airflow L/s" },
+  dimensions: { primary: "Dimensions" },
+  weight_kg: { primary: "Weight kg" },
+  price_your: { primary: "Your price" },
   veu: { primary: "VEU" },
-  suits: { primary: "适用型号", secondary: "Suits" },
-  option: { primary: "选配", secondary: "Option" },
-  description: { primary: "说明", secondary: "Description" },
-  notes: { primary: "备注", secondary: "Notes" },
-  page: { primary: "价格表页码" },
-  indoor_colour: { primary: "室内机颜色", secondary: "Indoor colour" },
-  accessory_model: { primary: "附件型号", secondary: "Accessory" },
-  type: { primary: "类型", secondary: "Type" },
-  system_code: { primary: "系统编号", secondary: "System code" },
-  fascia_code: { primary: "面板编号", secondary: "Fascia code" },
-  model: { primary: "型号", secondary: "Model" },
-  series: { primary: "系列", secondary: "Series" },
-  controller: { primary: "控制器", secondary: "Controller" },
-  code: { primary: "编号", secondary: "Code" },
-  size: { primary: "规格", secondary: "Size" },
-  flow_switch: { primary: "流量开关", secondary: "Flow switch" },
-  unit_sizes: { primary: "机组尺寸", secondary: "Unit sizes" },
+  suits: { primary: "Suits" },
+  option: { primary: "Option" },
+  description: { primary: "Description" },
+  notes: { primary: "Notes" },
+  page: { primary: "Price list page" },
+  indoor_colour: { primary: "Indoor colour" },
+  accessory_model: { primary: "Accessory" },
+  type: { primary: "Type" },
+  system_code: { primary: "System code" },
+  fascia_code: { primary: "Fascia code" },
+  model: { primary: "Model" },
+  series: { primary: "Series" },
+  controller: { primary: "Controller" },
+  code: { primary: "Code" },
+  size: { primary: "Size" },
+  flow_switch: { primary: "Flow switch" },
+  unit_sizes: { primary: "Unit sizes" },
   gst: { primary: "GST" },
-  price: { primary: "价格", secondary: "Price" },
-  family_heading: { primary: "系列", secondary: "Family" },
-  printed_code: { primary: "印刷编号", secondary: "Printed code" },
-  spigot_pop: { primary: "接管", secondary: "Spigot" },
-  supply_flange: { primary: "送风法兰", secondary: "Supply flange" },
-  flange: { primary: "法兰", secondary: "Flange" },
+  price: { primary: "Price" },
+  family_heading: { primary: "Family" },
+  printed_code: { primary: "Printed code" },
+  spigot_pop: { primary: "Spigot" },
+  supply_flange: { primary: "Supply flange" },
+  flange: { primary: "Flange" },
 };
 
 /** 定义列表和 CSV 列的优先顺序。不在表里的键插在备注后面，页码和标价靠后。 */
@@ -93,14 +93,14 @@ const SPEC_ORDER = [
   "page",
 ];
 
-const PRICE_PARTS: Record<string, { zh: string; en: string }> = {
-  indoor: { zh: "室内机", en: "Indoor" },
-  outdoor: { zh: "室外机", en: "Outdoor" },
-  controller: { zh: "控制器", en: "Controller" },
-  fascia: { zh: "面板", en: "Fascia" },
-  zone_box: { zh: "分区箱", en: "Zone box" },
-  flow_switch: { zh: "流量开关", en: "Flow switch" },
-  total: { zh: "合计", en: "Total" },
+const PRICE_PARTS: Record<string, string> = {
+  indoor: "Indoor",
+  outdoor: "Outdoor",
+  controller: "Controller",
+  fascia: "Fascia",
+  zone_box: "Zone box",
+  flow_switch: "Flow switch",
+  total: "Total",
 };
 
 const PRICE_PART_ORDER = ["indoor", "outdoor", "controller", "fascia", "zone_box", "flow_switch", "total"];
@@ -175,15 +175,15 @@ export function specLabel(key: string): SpecLabel {
   const known = SPEC_LABELS[key];
   if (known) return known;
   if (isPriceListKey(key)) return priceListLabel(key);
-  if (key.startsWith("suits_")) return { primary: "适用型号", secondary: humanizeKey(key.slice("suits_".length)) };
+  if (key.startsWith("suits_")) return { primary: "Suits", secondary: humanizeKey(key.slice("suits_".length)) };
   return { primary: humanizeKey(key) };
 }
 
 function priceListLabel(key: string): SpecLabel {
   const middle = key.slice("price_".length, -"_list".length);
   const part = PRICE_PARTS[middle];
-  if (!part) return { primary: "部件标价", secondary: humanizeKey(middle) };
-  return { primary: `${part.zh}标价`, secondary: `${part.en} list` };
+  if (!part) return { primary: `${humanizeKey(middle)} list` };
+  return { primary: `${part} list` };
 }
 
 function priceListRank(key: string): number {
@@ -276,11 +276,11 @@ export function specSummary(specs: unknown): string {
   const heating = specScalarText(record.heating_kw);
   if (cooling) parts.push(withUnit(cooling, "kW", /kw/i));
   else if (capacity) parts.push(withUnit(capacity, "kW", /kw/i));
-  else if (heating) parts.push(`制热 ${withUnit(heating, "kW", /kw/i)}`);
+  else if (heating) parts.push(`Heat ${withUnit(heating, "kW", /kw/i)}`);
   const controllerModel = specScalarText(record.controller_model);
   const controller = specScalarText(record.controller);
-  if (controllerModel) parts.push(`控制器 ${controllerModel}`);
-  else if (controller && controller.length <= 20) parts.push(`控制器 ${controller}`);
+  if (controllerModel) parts.push(`Controller ${controllerModel}`);
+  else if (controller && controller.length <= 20) parts.push(`Controller ${controller}`);
   if (parts.length > 0) return parts.join(" · ");
 
   const type = specScalarText(record.type);
@@ -297,7 +297,7 @@ export function specSummary(specs: unknown): string {
   const description = specScalarText(record.description);
   if (description && description.length <= 42) return description;
   const price = specScalarText(record.price_your);
-  if (price) return `你的价格 ${price}`;
+  if (price) return `Your price ${price}`;
   const model = specScalarText(record.model) || specScalarText(record.accessory_model) || specScalarText(record.kit_code);
   if (model) return model;
   if (description) return clip(description, 72);

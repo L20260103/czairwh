@@ -26,11 +26,11 @@ export function MovementEditDialog({
   onClose: () => void;
 }) {
   const { state, saveMovementText } = useInventory();
-  const [operator, setOperator] = useState(movement.operator);
-  const [jobNumber, setJobNumber] = useState(movement.jobNumber);
-  const [recipient, setRecipient] = useState(movement.recipient);
-  const [reference, setReference] = useState(movement.reference);
-  const [notes, setNotes] = useState(movement.notes);
+  const [operator, setOperator] = useState(() => displayStoredText(movement.operator));
+  const [jobNumber, setJobNumber] = useState(() => displayStoredText(movement.jobNumber));
+  const [recipient, setRecipient] = useState(() => displayStoredText(movement.recipient));
+  const [reference, setReference] = useState(() => displayStoredText(movement.reference));
+  const [notes, setNotes] = useState(() => displayStoredText(movement.notes));
   const [errors, setErrors] = useState<MovementTextErrors>({});
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);

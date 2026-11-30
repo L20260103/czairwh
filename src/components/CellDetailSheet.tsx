@@ -93,7 +93,7 @@ export function CellDetailSheet({
         style={desktop ? { width: "min(28rem, 100vw)" } : { maxHeight: "92dvh" }}
       >
         <SheetHeader className="border-b border-[#d5dee6] pr-12">
-          <SheetTitle>{cell.code}</SheetTitle>
+          <SheetTitle>{displayStoredText(cell.code)}</SheetTitle>
           <SheetDescription>{noted ? displayStoredText(cell.notes) : selected ? "On this cell" : "Empty"}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -475,7 +475,7 @@ function MoreButton({
 
 function LocationNoteForm({ cell, onClose }: { cell: StorageLocation; onClose: () => void }) {
   const { saveLocationNote } = useLocations();
-  const [draft, setDraft] = useState(cell.notes);
+  const [draft, setDraft] = useState(() => displayStoredText(cell.notes));
   const [busy, setBusy] = useState(false);
   const hasNote = cell.notes.trim().length > 0;
 
@@ -694,7 +694,7 @@ function EditForm({
   onSave: (quantity: number, notes: string, issue: IssueFields | null) => Promise<void>;
 }) {
   const [quantity, setQuantity] = useState(formatQty(placement.quantity));
-  const [notes, setNotes] = useState(placement.notes);
+  const [notes, setNotes] = useState(() => displayStoredText(placement.notes));
   const [jobNumber, setJobNumber] = useState("");
   const [recipient, setRecipient] = useState("");
   const [reference, setReference] = useState("");

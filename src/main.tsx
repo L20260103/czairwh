@@ -4,6 +4,6 @@ import { App } from "./App";
 import "./index.css";
 
 const rootElement = document.getElementById("root");
-if (!rootElement) throw new Error("缺少页面根节点。");
+if (!rootElement) throw new Error("Missing the page root.");
 
 createRoot(rootElement).render(<App />);

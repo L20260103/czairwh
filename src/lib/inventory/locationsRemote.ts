@@ -25,60 +25,60 @@ export type LocationFailure = { ok: false; error: string };
 const NOTE_LIMIT = 80;
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== "object") throw new Error(`共享货位里有一条无法识别的${label}。`);
+  if (!value || typeof value !== "object") throw new Error(`A shared location row has an unrecognised ${label}.`);
   return value as Record<string, unknown>;
 }
 
 function asString(value: unknown, label: string): string {
-  if (typeof value !== "string" || value.length === 0) throw new Error(`共享货位里的${label}无效。`);
+  if (typeof value !== "string" || value.length === 0) throw new Error(`A shared location has an invalid ${label}.`);
   return value;
 }
 
 function asText(value: unknown): string {
   if (value == null) return "";
-  if (typeof value !== "string") throw new Error("共享货位里有一条备注无法识别。");
+  if (typeof value !== "string") throw new Error("A shared location has a note that could not be read.");
   return value;
 }
 
 function asInt(value: unknown, label: string): number {
   const number = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-  if (!Number.isInteger(number)) throw new Error(`共享货位里的${label}无效。`);
+  if (!Number.isInteger(number)) throw new Error(`A shared location has an invalid ${label}.`);
   return number;
 }
 
 function asNullableInt(value: unknown): number | null {
   if (value == null) return null;
-  return asInt(value, "列");
+  return asInt(value, "Column");
 }
 
 function asQty(value: unknown): number {
   const number = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-  if (!Number.isFinite(number)) throw new Error("共享货位里的数量无效。");
+  if (!Number.isFinite(number)) throw new Error("A shared location has an invalid quantity.");
   return fromCents(toCents(number));
 }
 
 function mapLocation(value: unknown): StorageLocation {
-  const row = asRecord(value, "货位");
+  const row = asRecord(value, "Location");
   return {
-    code: asString(row.code, "货位编号"),
-    zone: asString(row.zone, "货区"),
-    bay: asString(row.bay, "货架"),
+    code: asString(row.code, "Location code"),
+    zone: asString(row.zone, "Zone"),
+    bay: asString(row.bay, "Bay"),
     col: asNullableInt(row.col),
-    level: asInt(row.level, "层"),
-    sort: asInt(row.sort, "排序"),
+    level: asInt(row.level, "Level"),
+    sort: asInt(row.sort, "Sort"),
     notes: asText(row.notes),
   };
 }
 
 function mapPlacement(value: unknown): MaterialPlacement {
-  const row = asRecord(value, "存放记录");
+  const row = asRecord(value, "Placement");
   return {
-    id: asString(row.id, "存放记录"),
-    materialId: asString(row.material_id, "物料"),
-    locationCode: asString(row.location_code, "货位编号"),
+    id: asString(row.id, "Placement"),
+    materialId: asString(row.material_id, "Material"),
+    locationCode: asString(row.location_code, "Location code"),
     quantity: asQty(row.quantity),
     notes: asText(row.notes).trim(),
-    createdAt: asString(row.created_at, "时间"),
+    createdAt: asString(row.created_at, "Time"),
   };
 }
 
@@ -96,8 +96,8 @@ async function fetchAll<T>(loadPage: (from: number, to: number) => PromiseLike<P
 }
 
 function failure(error: DbError, fallback: string): LocationFailure {
-  if (error.code === "23505") return { ok: false, error: "这个物料已经在这个货位上。" };
-  if (error.code === "23503") return { ok: false, error: "货位或物料不存在。" };
+  if (error.code === "23505") return { ok: false, error: "This material is already on this cell." };
+  if (error.code === "23503") return { ok: false, error: "The cell or material does not exist." };
   const message = error.message?.trim();
   return { ok: false, error: message ? `${fallback}（${message}）` : fallback };
 }
@@ -114,7 +114,7 @@ export async function loadWarehouseMap(): Promise<
     ),
   ]);
   const error = locations.error ?? placements.error;
-  if (error) return failure(error, "没能读取仓库地图");
+  if (error) return failure(error, "Could not read the warehouse map");
   try {
     return {
       ok: true,
@@ -122,13 +122,13 @@ export async function loadWarehouseMap(): Promise<
       placements: (placements.data ?? []).map(mapPlacement),
     };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "仓库地图里的数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The warehouse map data could not be read." };
   }
 }
 
 export function normalizePlacementNote(notes: string): { ok: true; notes: string } | LocationFailure {
   const text = notes.trim().replace(/\s+/g, " ");
-  if (text.length > NOTE_LIMIT) return { ok: false, error: `备注最多 ${NOTE_LIMIT} 个字。` };
+  if (text.length > NOTE_LIMIT) return { ok: false, error: `A note cannot be longer than ${NOTE_LIMIT} characters.` };
   return { ok: true, notes: text };
 }
 
@@ -142,12 +142,12 @@ export async function fetchPlacement(
     .eq("material_id", materialId)
     .eq("location_code", locationCode)
     .maybeSingle();
-  if (error) return failure(error, "没能读取这个货位的数量");
+  if (error) return failure(error, "Could not read this cell's quantity");
   if (!data) return { ok: true, placement: null };
   try {
     return { ok: true, placement: mapPlacement(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "货位数量无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The cell quantity could not be read." };
   }
 }
 
@@ -167,11 +167,11 @@ async function insertPlacementRow(input: {
     })
     .select(PLACEMENT_COLUMNS)
     .single();
-  if (error) return failure(error, "没能放入这个货位");
+  if (error) return failure(error, "Could not place this on the cell");
   try {
     return { ok: true, placement: mapPlacement(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "放入之后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved placement could not be read." };
   }
 }
 
@@ -186,17 +186,17 @@ async function updatePlacementRow(
     .eq("id", id)
     .select(PLACEMENT_COLUMNS)
     .single();
-  if (error) return failure(error, "没能改这个货位的数量");
+  if (error) return failure(error, "Could not update this cell's quantity");
   try {
     return { ok: true, placement: mapPlacement(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "改数量之后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The updated quantity could not be read." };
   }
 }
 
 export async function deletePlacement(id: string): Promise<{ ok: true } | LocationFailure> {
   const { error } = await supabase.from("material_locations").delete().eq("id", id);
-  if (error) return failure(error, "没能移出这个货位");
+  if (error) return failure(error, "Could not remove this from the cell");
   return { ok: true };
 }
 
@@ -213,8 +213,8 @@ export async function saveLocationNote(
     .eq("code", locationCode)
     .select("code")
     .maybeSingle();
-  if (error) return failure(error, "没能保存位置备注");
-  if (!data) return { ok: false, error: "货位不存在。" };
+  if (error) return failure(error, "Could not save the location note");
+  if (!data) return { ok: false, error: "That cell does not exist." };
   return { ok: true };
 }
 
@@ -231,7 +231,7 @@ export async function placeMaterial(input: {
 }): Promise<{ ok: true } | LocationFailure> {
   const note = normalizePlacementNote(input.notes);
   if (!note.ok) return note;
-  if (!(input.quantity > 0)) return { ok: false, error: "放入数量必须大于 0。" };
+  if (!(input.quantity > 0)) return { ok: false, error: "The quantity to place must be greater than 0." };
   const existing = await fetchPlacement(input.materialId, input.locationCode);
   if (!existing.ok) return existing;
   if (!existing.placement) {
@@ -283,7 +283,7 @@ export async function adjustPlacement(input: {
   const current = existing.placement?.quantity ?? 0;
   const next = fromCents(toCents(current) + toCents(input.delta));
   if (next < 0) {
-    return { ok: false, error: `本位置只有 ${formatQty(current)}，不够这次扣减。` };
+    return { ok: false, error: `This cell only has ${formatQty(current)}, which is not enough.` };
   }
   if (!existing.placement) {
     if (next === 0) return { ok: true };
@@ -307,12 +307,12 @@ export async function transferPlacement(input: {
   toCode: string;
   quantity: number;
 }): Promise<{ ok: true } | LocationFailure> {
-  if (input.fromCode === input.toCode) return { ok: false, error: "请换一个货位。" };
-  if (!(input.quantity > 0)) return { ok: false, error: "移动数量必须大于 0。" };
+  if (input.fromCode === input.toCode) return { ok: false, error: "Choose a different cell." };
+  if (!(input.quantity > 0)) return { ok: false, error: "The quantity to move must be greater than 0." };
   const source = await fetchPlacement(input.materialId, input.fromCode);
   if (!source.ok) return source;
   if (!source.placement || toCents(source.placement.quantity) < toCents(input.quantity)) {
-    return { ok: false, error: `本位置只有 ${formatQty(source.placement?.quantity ?? 0)}。` };
+    return { ok: false, error: `This cell only has ${formatQty(source.placement?.quantity ?? 0)}.` };
   }
   const removed = await adjustPlacement({
     materialId: input.materialId,
@@ -335,9 +335,9 @@ export async function ensureIssueFitsLocation(
 ): Promise<{ ok: true } | LocationFailure> {
   const row = await fetchPlacement(materialId, locationCode);
   if (!row.ok) return row;
-  if (!row.placement) return { ok: false, error: "这个货位没有这个物料。" };
+  if (!row.placement) return { ok: false, error: "This cell does not have that material." };
   if (toCents(row.placement.quantity) < toCents(quantity)) {
-    return { ok: false, error: `本位置只有 ${formatQty(row.placement.quantity)}，不能出这么多。` };
+    return { ok: false, error: `This cell only has ${formatQty(row.placement.quantity)}. That is too much to issue.` };
   }
   return { ok: true };
 }

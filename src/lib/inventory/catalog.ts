@@ -29,7 +29,7 @@ const LIMITS = {
 };
 
 function tooLong(value: string, max: number, label: string): string | null {
-  return value.length > max ? `${label}不能超过 ${max} 个字。` : null;
+  return value.length > max ? `${label} cannot be longer than ${max} characters.` : null;
 }
 
 /** 顶级在前，下级紧跟在上级后面。缺失上级的类别附在末尾。 */
@@ -117,33 +117,33 @@ function sameName(left: string, right: string): boolean {
 export function validateCategory(categories: Category[], draft: CategoryDraft, editingId: string | undefined): CategoryResult {
   const errors: CategoryErrors = {};
   const existing = editingId ? categories.find((category) => category.id === editingId) : undefined;
-  if (editingId && !existing) errors.form = "找不到要修改的类别。";
+  if (editingId && !existing) errors.form = "That category could not be found.";
 
   const nameZh = normalizeText(draft.nameZh);
   const nameEn = normalizeText(draft.nameEn);
-  if (!nameZh && !nameEn) errors.nameZh = "中文名和英文名至少填一个。";
-  const nameZhTooLong = tooLong(nameZh, LIMITS.categoryZh, "中文名");
+  if (!nameZh && !nameEn) errors.nameZh = "Enter an English name or a Chinese name.";
+  const nameZhTooLong = tooLong(nameZh, LIMITS.categoryZh, "Chinese name");
   if (nameZhTooLong) errors.nameZh = nameZhTooLong;
-  const nameEnTooLong = tooLong(nameEn, LIMITS.categoryEn, "英文名");
+  const nameEnTooLong = tooLong(nameEn, LIMITS.categoryEn, "English name");
   if (nameEnTooLong) errors.nameEn = nameEnTooLong;
 
   let parentId: string | null = null;
   if (draft.parentId && draft.parentId !== "root") {
     const parent = categories.find((category) => category.id === draft.parentId);
-    if (!parent) errors.parentId = "请选择有效的上级类别。";
+    if (!parent) errors.parentId = "Choose a valid parent category.";
     else if (editingId && (parent.id === editingId || descendantIds(categories, editingId).has(parent.id))) {
-      errors.parentId = "不能把类别放到自己或自己的下级下面。";
+      errors.parentId = "A category cannot sit under itself.";
     } else parentId = parent.id;
   }
 
   const sortText = draft.sortOrder.trim();
   let sortOrder = 0;
   if (!sortText) sortOrder = 0;
-  else if (!/^-?\d+$/.test(sortText)) errors.sortOrder = "排序请填整数。";
+  else if (!/^-?\d+$/.test(sortText)) errors.sortOrder = "Sort order must be a whole number.";
   else {
     sortOrder = Number(sortText);
     if (sortOrder < -LIMITS.sortOrder || sortOrder > LIMITS.sortOrder) {
-      errors.sortOrder = `排序要在 -${LIMITS.sortOrder} 到 ${LIMITS.sortOrder} 之间。`;
+      errors.sortOrder = `Sort order must be between -${LIMITS.sortOrder} and ${LIMITS.sortOrder}.`;
     }
   }
 
@@ -155,7 +155,7 @@ export function validateCategory(categories: Category[], draft: CategoryDraft, e
         sameName(category.nameZh, nameZh) &&
         sameName(category.nameEn, nameEn),
     );
-    if (siblingTaken) errors.nameZh = "同级已有中英文都相同的类别。";
+    if (siblingTaken) errors.nameZh = "A category with the same names already exists at this level.";
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -163,9 +163,9 @@ export function validateCategory(categories: Category[], draft: CategoryDraft, e
 }
 
 export function categoryDeleteError(categories: Category[], materials: { categoryId: string }[], categoryId: string): string | null {
-  if (!categories.some((category) => category.id === categoryId)) return "找不到类别。";
-  if (categories.some((category) => category.parentId === categoryId)) return "请先删除或移走下级类别。";
-  if (materials.some((material) => material.categoryId === categoryId)) return "已有物料使用这个类别，不能删除。";
+  if (!categories.some((category) => category.id === categoryId)) return "Category not found.";
+  if (categories.some((category) => category.parentId === categoryId)) return "Move or delete the child categories first.";
+  if (materials.some((material) => material.categoryId === categoryId)) return "Materials still use this category, so it cannot be deleted.";
   return null;
 }
 
@@ -173,17 +173,17 @@ type SupplierResult = { ok: true; value: { name: string; contact: string; notes:
 
 export function validateSupplier(suppliers: Supplier[], draft: SupplierDraft, editingId: string | undefined): SupplierResult {
   const errors: SupplierErrors = {};
-  if (editingId && !suppliers.some((supplier) => supplier.id === editingId)) errors.form = "找不到要修改的供应商。";
+  if (editingId && !suppliers.some((supplier) => supplier.id === editingId)) errors.form = "That supplier could not be found.";
 
   const name = normalizeText(draft.name);
   const contact = normalizeText(draft.contact);
   const notes = normalizeText(draft.notes);
-  if (!name) errors.name = "请填写供应商名称。";
-  const nameTooLong = tooLong(name, LIMITS.supplier, "供应商名称");
+  if (!name) errors.name = "Enter a supplier name.";
+  const nameTooLong = tooLong(name, LIMITS.supplier, "Supplier name");
   if (nameTooLong) errors.name = nameTooLong;
-  const contactTooLong = tooLong(contact, LIMITS.contact, "联系方式");
+  const contactTooLong = tooLong(contact, LIMITS.contact, "Contact");
   if (contactTooLong) errors.contact = contactTooLong;
-  const notesTooLong = tooLong(notes, LIMITS.notes, "备注");
+  const notesTooLong = tooLong(notes, LIMITS.notes, "Notes");
   if (notesTooLong) errors.notes = notesTooLong;
   if (
     name &&
@@ -191,7 +191,7 @@ export function validateSupplier(suppliers: Supplier[], draft: SupplierDraft, ed
       (supplier) => supplier.id !== editingId && supplier.name.localeCompare(name, "zh", { sensitivity: "accent" }) === 0,
     )
   ) {
-    errors.name = "已经有同名供应商。";
+    errors.name = "A supplier with that name already exists.";
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { name, contact, notes } };
@@ -203,21 +203,21 @@ export function supplierDeleteError(
   movements: { supplierId: string }[],
   supplierId: string,
 ): string | null {
-  if (!suppliers.some((supplier) => supplier.id === supplierId)) return "找不到供应商。";
-  if (movements.some((movement) => movement.supplierId === supplierId)) return "已有入库记过这个供应商，不能删除。";
-  if (products.some((product) => product.supplierId === supplierId)) return "请先删掉这个供应商的报价。";
+  if (!suppliers.some((supplier) => supplier.id === supplierId)) return "Supplier not found.";
+  if (movements.some((movement) => movement.supplierId === supplierId)) return "Receipts still name this supplier, so it cannot be deleted.";
+  if (products.some((product) => product.supplierId === supplierId)) return "Remove this supplier's offers first.";
   return null;
 }
 
 /** 价格：非负，最多两位小数。 */
 export function parsePrice(input: string): { ok: true; value: number } | { ok: false; error: string } {
   const text = input.trim();
-  if (!text) return { ok: false, error: "请填写未含 GST 的价格。" };
-  if (text.includes(",") || text.includes("，")) return { ok: false, error: "请使用小数点，不要用逗号。" };
-  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(text)) return { ok: false, error: "价格最多保留 2 位小数。" };
+  if (!text) return { ok: false, error: "Enter a price excluding GST." };
+  if (text.includes(",") || text.includes("，")) return { ok: false, error: "Use a decimal point, not a comma." };
+  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(text)) return { ok: false, error: "Price allows at most 2 decimal places." };
   const value = Number(text);
-  if (!Number.isFinite(value) || value < 0) return { ok: false, error: "价格不能为负数。" };
-  if (value > MAX_PRICE) return { ok: false, error: `价格不能超过 ${MAX_PRICE}。` };
+  if (!Number.isFinite(value) || value < 0) return { ok: false, error: "Price cannot be negative." };
+  if (value > MAX_PRICE) return { ok: false, error: `Price cannot exceed ${MAX_PRICE}.` };
   return { ok: true, value };
 }
 
@@ -237,22 +237,22 @@ export function validateOffers(
   const seen = new Set(otherProducts.map((product) => offerIdentity(product.supplierId, product.supplierCode, product.supplierProductName)));
   for (const draft of drafts) {
     const supplierId = draft.supplierId;
-    if (!supplierId || !suppliers.some((supplier) => supplier.id === supplierId)) return { ok: false, error: "报价要选择供应商。" };
+    if (!supplierId || !suppliers.some((supplier) => supplier.id === supplierId)) return { ok: false, error: "Choose a supplier for the offer." };
     const supplierCode = normalizeText(draft.supplierCode);
     const supplierProductName = normalizeText(draft.supplierProductName);
     const notes = normalizeText(draft.notes);
-    const codeTooLong = tooLong(supplierCode, LIMITS.code, "对方货号");
+    const codeTooLong = tooLong(supplierCode, LIMITS.code, "Supplier code");
     if (codeTooLong) return { ok: false, error: codeTooLong };
-    if (!supplierProductName) return { ok: false, error: "请填写对方品名。" };
-    const nameTooLong = tooLong(supplierProductName, LIMITS.productName, "对方品名");
+    if (!supplierProductName) return { ok: false, error: "Enter the supplier's product name." };
+    const nameTooLong = tooLong(supplierProductName, LIMITS.productName, "Supplier product name");
     if (nameTooLong) return { ok: false, error: nameTooLong };
-    const notesTooLong = tooLong(notes, LIMITS.notes, "报价备注");
+    const notesTooLong = tooLong(notes, LIMITS.notes, "Offer notes");
     if (notesTooLong) return { ok: false, error: notesTooLong };
     const price = parsePrice(draft.price);
     if (!price.ok) return price;
     const identity = offerIdentity(supplierId, supplierCode, supplierProductName);
     if (seen.has(identity)) {
-      return { ok: false, error: "同一供应商下，相同货号和对方品名的报价已存在。货号本身可以重复，但品名要能区分。" };
+      return { ok: false, error: "This supplier already has an offer with the same code and product name. The code may repeat, but the product name must differ." };
     }
     seen.add(identity);
     value.push({
@@ -281,14 +281,14 @@ export function cheapestOffers(products: SupplierProduct[], materialId: string):
 }
 
 export function supplierName(suppliers: Supplier[], supplierId: string): string {
-  return suppliers.find((supplier) => supplier.id === supplierId)?.name ?? "已缺失供应商";
+  return suppliers.find((supplier) => supplier.id === supplierId)?.name ?? "Missing supplier";
 }
 
 /** 入库、出库、退库表单默认操作人。名单里有同名员工就用名单上的写法。 */
 export const DEFAULT_OPERATOR_NAME = "Jack Li";
 
 /** 领用人空态。出库仍要手选；不要改成上次记住的人。 */
-export const RECIPIENT_PLACEHOLDER = "请选择领用人";
+export const RECIPIENT_PLACEHOLDER = "Choose a recipient";
 
 /**
  * 操作人一律先选 Jack Li。
@@ -350,10 +350,10 @@ type EmployeeNameResult = { ok: true; name: string } | { ok: false; errors: Empl
 /** 员工姓名：去掉多余空白，1 到 40 字，不能和现有姓名重复。 */
 export function validateEmployeeName(employees: Employee[], name: string, editingId?: string): EmployeeNameResult {
   const errors: EmployeeErrors = {};
-  if (editingId && !employees.some((employee) => employee.id === editingId)) errors.form = "找不到要修改的员工。";
+  if (editingId && !employees.some((employee) => employee.id === editingId)) errors.form = "That employee could not be found.";
   const normalized = normalizeText(name);
-  if (!normalized) errors.name = "请填写姓名。";
-  const nameTooLong = tooLong(normalized, LIMITS.employee, "姓名");
+  if (!normalized) errors.name = "Enter a name.";
+  const nameTooLong = tooLong(normalized, LIMITS.employee, "Name");
   if (nameTooLong) errors.name = nameTooLong;
   if (
     normalized &&
@@ -363,7 +363,7 @@ export function validateEmployeeName(employees: Employee[], name: string, editin
         normalizeText(employee.name).localeCompare(normalized, "en", { sensitivity: "accent" }) === 0,
     )
   ) {
-    errors.name = "已经有同名员工。";
+    errors.name = "An employee with that name already exists.";
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, name: normalized };

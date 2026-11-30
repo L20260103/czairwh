@@ -14,7 +14,7 @@ function blankOffer(): SupplierOfferDraft {
   return { key: createId(), supplierId: "", supplierCode: "", supplierProductName: "", price: "", notes: "" };
 }
 
-/** 某物料的供应商报价。货号可以重复，靠对方品名区分。价格最低的行会标出来。 */
+/** 某物料的供应商报价。货号可以重复，靠Supplier product name区分。价格最低的行会标出来。 */
 export function SupplierOffersEditor({
   offers,
   suppliers,

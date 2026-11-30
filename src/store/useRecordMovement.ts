@@ -32,7 +32,7 @@ export function useRecordMovement() {
           result.errors.operator ??
           result.errors.recipient ??
           result.errors.supplierId ??
-          "没能记账";
+          "Could not save the movement";
         toast.error(message);
         return result;
       }

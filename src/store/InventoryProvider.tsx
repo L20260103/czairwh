@@ -106,11 +106,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     try {
       result = await loadRemoteState();
     } catch (error) {
-      result = { ok: false, error: error instanceof Error ? error.message : "没能读取共享库存。" };
+      result = { ok: false, error: error instanceof Error ? error.message : "Could not read shared inventory." };
     }
     if (token !== revision.current) return;
     if (!result.ok) {
-      if (hasLoaded.current) setPersistError(`暂时没能刷新共享库存，页面上仍是上次读到的内容。${result.error}`);
+      if (hasLoaded.current) setPersistError(`Could not refresh shared inventory. The page still shows the last copy. ${result.error}`);
       else setLoadError(result.error);
       setReady(true);
       return;
@@ -173,7 +173,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         if (!result.ok) return result;
         const locationCode = result.movement.locationCode;
         if (draft.stocktake && (typeof draft.countedQuantity !== "number" || !locationCode)) {
-          return { ok: false, errors: { form: "盘点需要货位和清点数量。" } };
+          return { ok: false, errors: { form: "A stocktake needs a cell and a counted quantity." } };
         }
         if (locationCode && result.movement.type === "issue") {
           const fit = await ensureIssueFitsLocation(result.movement.materialId, locationCode, result.movement.quantity);
@@ -196,17 +196,17 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
                 locationCode,
                 delta: result.movement.type === "issue" ? -result.movement.quantity : result.movement.quantity,
               });
-          if (!adjusted.ok) setPersistError(`流水已记下，但货位数量没改成。${adjusted.error}`);
+          if (!adjusted.ok) setPersistError(`The movement was saved, but the cell quantity was not. ${adjusted.error}`);
           notifyLocationRefresh();
         }
         const remembered = await rememberOperator(result.state.lastOperator);
-        if (!remembered.ok) setPersistError(`流水已记下，但没能记住操作人。${remembered.error}`);
+        if (!remembered.ok) setPersistError(`The movement was saved, but the operator was not remembered. ${remembered.error}`);
         commit(result.state);
         return { ok: true, movement: result.movement };
       },
       saveMovementText: async (id, draft) => {
         const existing = stateRef.current.movements.find((movement) => movement.id === id);
-        if (!existing) return { ok: false, errors: { form: "这笔流水已经不在列表里。" } };
+        if (!existing) return { ok: false, errors: { form: "That movement is no longer in the list." } };
         const result = validateMovementText(existing.type, draft);
         if (!result.ok) return result;
         const saved = await updateMovementText(id, result.value);
@@ -224,7 +224,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         const existed = stateRef.current.materials.some((material) => material.id === materialId);
         const saved = existed ? await updateMaterial(result.material) : await insertMaterial(result.material);
         if (!saved.ok) {
-          if (saved.error === "SKU 已存在。") return { ok: false, errors: { sku: saved.error } };
+          if (saved.error === "SKU already exists.") return { ok: false, errors: { sku: saved.error } };
           return { ok: false, errors: { form: saved.error } };
         }
         const previous = stateRef.current.supplierProducts.filter((offer) => offer.materialId === saved.material.id);
@@ -250,7 +250,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         ];
         commit({ ...stateRef.current, materials, supplierProducts });
         if (!offersSaved.ok) {
-          return { ok: false, errors: { offers: `物料已保存，但报价没写完。${offersSaved.error}` }, materialId: saved.material.id };
+          return { ok: false, errors: { offers: `The material was saved, but the offers were not finished. ${offersSaved.error}` }, materialId: saved.material.id };
         }
         return { ok: true, material: saved.material };
       },
@@ -335,7 +335,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         if (!result.ok) return result;
         if (id) {
           const existing = stateRef.current.employees.find((employee) => employee.id === id);
-          if (!existing) return { ok: false, errors: { form: "找不到要修改的员工。" } };
+          if (!existing) return { ok: false, errors: { form: "That employee could not be found." } };
           const saved = await updateEmployee({ ...existing, name: result.name });
           if (!saved.ok) return { ok: false, errors: { form: saved.error } };
           const employees = stateRef.current.employees.map((employee) =>
@@ -358,7 +358,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       },
       setEmployeeActive: async (id, active) => {
         const existing = stateRef.current.employees.find((employee) => employee.id === id);
-        if (!existing) return { ok: false, error: "找不到要修改的员工。" };
+        if (!existing) return { ok: false, error: "That employee could not be found." };
         if (existing.active === active) return { ok: true, employee: existing };
         const saved = await updateEmployee({ ...existing, active });
         if (!saved.ok) return { ok: false, error: saved.error };
@@ -376,6 +376,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
 export function useInventory(): InventoryContextValue {
   const context = useContext(InventoryContext);
-  if (!context) throw new Error("库存数据还没有准备好。");
+  if (!context) throw new Error("Inventory is not ready yet.");
   return context;
 }
