@@ -284,6 +284,25 @@ export function supplierName(suppliers: Supplier[], supplierId: string): string 
   return suppliers.find((supplier) => supplier.id === supplierId)?.name ?? "Missing supplier";
 }
 
+/** Distinct suppliers with an offer for this material, sorted by name. */
+export function materialSupplierIds(products: SupplierProduct[], suppliers: Supplier[], materialId: string): string[] {
+  const ids = new Set<string>();
+  for (const product of products) {
+    if (product.materialId === materialId && product.supplierId) ids.add(product.supplierId);
+  }
+  return [...ids].sort((a, b) => supplierName(suppliers, a).localeCompare(supplierName(suppliers, b), "en"));
+}
+
+/** Supplier for a map receipt. One supplier is used automatically. Several must be chosen. None stays blank. */
+export function receiptSupplierId(
+  supplierIds: string[],
+  chosen: string,
+): { ok: true; supplierId: string } | { ok: false; error: string } {
+  if (supplierIds.length <= 1) return { ok: true, supplierId: supplierIds[0] ?? "" };
+  if (supplierIds.includes(chosen)) return { ok: true, supplierId: chosen };
+  return { ok: false, error: "Choose a supplier." };
+}
+
 /** 入库、出库、退库表单默认操作人。名单里有同名员工就用名单上的写法。 */
 export const DEFAULT_OPERATOR_NAME = "Jack Li";
 
