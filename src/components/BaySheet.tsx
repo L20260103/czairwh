@@ -4,7 +4,7 @@ import { CellDetailSheet } from "@/components/CellDetailSheet";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { bilingualLabel, displayStoredText } from "@/lib/format";
 import { formatQty } from "@/lib/inventory/inventory";
-import { cellAt, columnKeys, levelsDescending, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
+import { cellAt, columnKeys, isRecyclingBinCode, levelsDescending, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
@@ -201,7 +201,8 @@ function LocationCell({
 }) {
   const { state } = useInventory();
   const filled = items.length > 0;
-  const note = cell.notes.trim();
+  const lockedBin = isRecyclingBinCode(cell.code);
+  const note = lockedBin ? RECYCLING_BIN_LABEL : cell.notes.trim();
 
   return (
     <button
@@ -209,6 +210,7 @@ function LocationCell({
       data-testid="location-cell"
       data-location-cell={cell.code}
       data-location-note={cell.notes}
+      data-locked={lockedBin ? "recycling-bin" : undefined}
       onClick={() => onOpen(cell.code)}
       className={cn(
         "min-h-16 min-w-0 rounded-lg border p-2 text-left",
@@ -233,7 +235,7 @@ function LocationCell({
       })}
       {note ? (
         <p className="mt-1 truncate text-xs leading-4 text-[#1c3144]" data-testid="location-note">
-          {displayStoredText(note)}
+          {lockedBin ? RECYCLING_BIN_LABEL : displayStoredText(note)}
         </p>
       ) : null}
     </button>

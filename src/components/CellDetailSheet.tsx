@@ -21,7 +21,7 @@ import {
   planCellIncrease,
   toCents,
 } from "@/lib/inventory/inventory";
-import { materialMatchesQuery, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
+import { isRecyclingBinCode, materialMatchesQuery, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import type { Employee, Material, MovementErrors, Supplier } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
@@ -53,6 +53,9 @@ export function CellDetailSheet({
   desktop: boolean;
   onClose: () => void;
 }) {
+  if (isRecyclingBinCode(cell.code)) {
+    return <RecyclingBinSheet cell={cell} desktop={desktop} onClose={onClose} />;
+  }
   const { state, postMovement } = useInventory();
   const { placements, locations, updatePlacement, transferPlacement } = useLocations();
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null);
@@ -337,7 +340,7 @@ export function CellDetailSheet({
             <MoveForm
               placement={selected}
               unitCode={material.unit}
-              codes={locations.map((location) => location.code).filter((code) => code !== cell.code)}
+              codes={locations.map((location) => location.code).filter((code) => code !== cell.code && !isRecyclingBinCode(code))}
               busy={busy}
               onClose={() => setAction(null)}
               onSave={async (quantity, toCode) => {
@@ -484,6 +487,34 @@ function MoreButton({
     >
       {children}
     </Button>
+  );
+}
+
+function RecyclingBinSheet({
+  cell,
+  desktop,
+  onClose,
+}: {
+  cell: StorageLocation;
+  desktop: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side={desktop ? "right" : "bottom"}
+        data-testid="cell-detail"
+        data-location-cell={cell.code}
+        data-locked="recycling-bin"
+        className={cn("z-[70] gap-0 overflow-hidden bg-white p-0", desktop ? "sm:max-w-none" : "rounded-t-2xl")}
+        style={desktop ? { width: "min(28rem, 100vw)" } : { maxHeight: "92dvh" }}
+      >
+        <SheetHeader className="border-b border-[#d5dee6] pr-12">
+          <SheetTitle>{displayStoredText(cell.code)}</SheetTitle>
+          <SheetDescription>{RECYCLING_BIN_LABEL}</SheetDescription>
+        </SheetHeader>
+      </SheetContent>
+    </Sheet>
   );
 }
 
