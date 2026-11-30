@@ -44,6 +44,19 @@ function materialsByCategory(materials: Material[]): Map<string, Material[]> {
   return grouped;
 }
 
+function branchMaterials(roots: TreeNode[], grouped: Map<string, Material[]>): Map<string, Material[]> {
+  const result = new Map<string, Material[]>();
+  const walk = (node: TreeNode): Material[] => {
+    const list = [...(grouped.get(node.category.id) ?? [])];
+    for (const child of node.children) list.push(...walk(child));
+    list.sort((a, b) => a.sku.localeCompare(b.sku));
+    result.set(node.category.id, list);
+    return list;
+  };
+  for (const root of roots) walk(root);
+  return result;
+}
+
 function visibleRows(roots: TreeNode[], expanded: Set<string>): { node: TreeNode; depth: number }[] {
   const rows: { node: TreeNode; depth: number }[] = [];
   const walk = (nodes: TreeNode[], depth: number) => {
@@ -61,11 +74,15 @@ export function CategoriesPage() {
   const { state } = useInventory();
   const [editing, setEditing] = useState<Category | "new" | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [shown, setShown] = useState<Set<string>>(() => new Set());
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
   const [acting, setActing] = useState<{ material: Material; type: MovementType } | null>(null);
   const roots = useMemo(() => buildTree(state.categories), [state.categories]);
-  const materials = useMemo(() => materialsByCategory(state.materials), [state.materials]);
+  const materials = useMemo(
+    () => branchMaterials(roots, materialsByCategory(state.materials)),
+    [roots, state.materials],
+  );
   const onHand = useMemo(() => onHandCentsByMaterial(state), [state]);
   const rows = visibleRows(roots, expanded);
   const detail = detailId ? state.materials.find((material) => material.id === detailId) ?? null : null;
@@ -79,16 +96,30 @@ export function CategoriesPage() {
     });
   }
 
+  function toggleMaterials(id: string) {
+    setShown((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function collapseAll() {
+    setExpanded(new Set());
+    setShown(new Set());
+  }
+
   return (
     <div data-testid="categories-page">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold tracking-tight text-[#1c3144]">Categories</h1>
-          <p className="text-xs text-muted-foreground">Top level only. Expand a row to see its materials and children.</p>
+          <p className="text-xs text-muted-foreground">Top level only. Show materials lists that whole branch.</p>
         </div>
         <div className="flex shrink-0 gap-2">
-          {expanded.size > 0 ? (
-            <Button type="button" variant="outline" className="h-8 bg-white" onClick={() => setExpanded(new Set())}>
+          {expanded.size > 0 || shown.size > 0 ? (
+            <Button type="button" variant="outline" className="h-8 bg-white" onClick={collapseAll}>
               Collapse all
             </Button>
           ) : null}
@@ -104,8 +135,8 @@ export function CategoriesPage() {
           {rows.map(({ node, depth }) => {
             const open = expanded.has(node.category.id);
             const hasChildren = node.children.length > 0;
-            const direct = materials.get(node.category.id) ?? [];
-            const canOpen = hasChildren || direct.length > 0;
+            const branch = materials.get(node.category.id) ?? [];
+            const showing = shown.has(node.category.id);
             const name = node.category.nameEn.trim() || node.category.nameZh.trim();
             return (
               <li key={node.category.id} className="grid gap-0.5" data-testid="category-row" data-depth={depth}>
@@ -113,7 +144,7 @@ export function CategoriesPage() {
                   className="flex h-7 items-center gap-1 rounded-md bg-white pr-1 ring-1 ring-foreground/10"
                   style={{ marginLeft: depth * 14 }}
                 >
-                  {canOpen ? (
+                  {hasChildren ? (
                     <button
                       type="button"
                       className="grid size-7 shrink-0 place-items-center text-[#5d6e7c]"
@@ -132,21 +163,31 @@ export function CategoriesPage() {
                   {hasChildren ? (
                     <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{node.children.length}</span>
                   ) : null}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-6 bg-white px-2 text-xs"
+                    aria-expanded={showing}
+                    data-testid="show-materials"
+                    onClick={() => toggleMaterials(node.category.id)}
+                  >
+                    {showing ? "Hide materials" : "Show materials"}
+                  </Button>
                   <Button type="button" variant="outline" className="h-6 bg-white px-2 text-xs" onClick={() => setEditing(node.category)}>
                     Edit
                   </Button>
                 </div>
-                {open && direct.length === 0 && hasChildren ? (
+                {showing && branch.length === 0 ? (
                   <p
                     className="px-2 py-1 text-xs text-muted-foreground"
                     style={{ marginLeft: (depth + 1) * 14 }}
                     data-testid="category-no-materials"
                   >
-                    No materials here. They are in the child categories.
+                    No materials in this category.
                   </p>
                 ) : null}
-                {open
-                  ? direct.map((material) => {
+                {showing
+                  ? branch.map((material) => {
                       const cents = onHand.get(material.id) ?? 0;
                       const unit = getUnit(material.unit).label;
                       return (
