@@ -57,6 +57,12 @@ function branchMaterials(roots: TreeNode[], grouped: Map<string, Material[]>): M
   return result;
 }
 
+const countFormat = new Intl.NumberFormat("en-US");
+
+function countLabel(count: number, singular: string, plural: string): string {
+  return `${count === 1 ? "1" : countFormat.format(count)} ${count === 1 ? singular : plural}`;
+}
+
 function visibleRows(roots: TreeNode[], expanded: Set<string>): { node: TreeNode; depth: number }[] {
   const rows: { node: TreeNode; depth: number }[] = [];
   const walk = (nodes: TreeNode[], depth: number) => {
@@ -119,11 +125,11 @@ export function CategoriesPage() {
         </div>
         <div className="flex shrink-0 gap-2">
           {expanded.size > 0 || shown.size > 0 ? (
-            <Button type="button" variant="outline" className="h-8 bg-white" onClick={collapseAll}>
+            <Button type="button" variant="outline" className="h-10 bg-white px-3" onClick={collapseAll}>
               Collapse all
             </Button>
           ) : null}
-          <Button type="button" className="h-8 px-3" onClick={() => setEditing("new")}>
+          <Button type="button" className="h-10 px-3" onClick={() => setEditing("new")}>
             Add
           </Button>
         </div>
@@ -131,56 +137,67 @@ export function CategoriesPage() {
       {roots.length === 0 ? (
         <EmptyState title="No categories yet">Add a top-level category first, then add children if you need them.</EmptyState>
       ) : (
-        <ul className="grid gap-0.5" data-testid="categories-list" data-expanded-count={expanded.size}>
+        <ul className="grid min-w-0 grid-cols-1 gap-1.5" data-testid="categories-list" data-expanded-count={expanded.size}>
           {rows.map(({ node, depth }) => {
             const open = expanded.has(node.category.id);
             const hasChildren = node.children.length > 0;
             const branch = materials.get(node.category.id) ?? [];
             const showing = shown.has(node.category.id);
             const name = node.category.nameEn.trim() || node.category.nameZh.trim();
+            const topLevel = depth === 0;
             return (
-              <li key={node.category.id} className="grid gap-0.5" data-testid="category-row" data-depth={depth}>
+              <li key={node.category.id} className="grid min-w-0 grid-cols-1 gap-1" data-testid="category-row" data-depth={depth}>
                 <div
-                  className="flex h-7 items-center gap-1 rounded-md bg-white pr-1 ring-1 ring-foreground/10"
-                  style={{ marginLeft: depth * 14 }}
-                >
-                  {hasChildren ? (
-                    <button
-                      type="button"
-                      className="grid size-7 shrink-0 place-items-center text-[#5d6e7c]"
-                      aria-expanded={open}
-                      aria-label={open ? `Collapse ${name}` : `Expand ${name}`}
-                      onClick={() => toggle(node.category.id)}
-                    >
-                      <ChevronRight className={cn("size-3.5", open && "rotate-90")} />
-                    </button>
-                  ) : (
-                    <span className="size-7 shrink-0" />
+                  className={cn(
+                    "flex min-h-11 min-w-0 flex-col gap-1 rounded-lg px-1.5 py-1.5 ring-1 sm:flex-row sm:items-center sm:gap-2 sm:py-0.5 sm:pr-1.5",
+                    topLevel ? "bg-white shadow-sm ring-[#1c3144]/20" : "bg-[#f7fafc] ring-[#d5dee6]",
                   )}
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    <BilingualName nameZh={node.category.nameZh} nameEn={node.category.nameEn} />
-                  </span>
-                  {hasChildren ? (
-                    <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{node.children.length}</span>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-6 bg-white px-2 text-xs"
-                    aria-expanded={showing}
-                    data-testid="show-materials"
-                    onClick={() => toggleMaterials(node.category.id)}
-                  >
-                    {showing ? "Hide materials" : "Show materials"}
-                  </Button>
-                  <Button type="button" variant="outline" className="h-6 bg-white px-2 text-xs" onClick={() => setEditing(node.category)}>
-                    Edit
-                  </Button>
+                  style={{ marginLeft: depth * 16 }}
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-1">
+                    {hasChildren ? (
+                      <button
+                        type="button"
+                        className="grid size-10 shrink-0 place-items-center text-[#5d6e7c]"
+                        aria-expanded={open}
+                        aria-label={open ? `Collapse ${name}` : `Expand ${name}`}
+                        onClick={() => toggle(node.category.id)}
+                      >
+                        <ChevronRight className={cn("size-4", open && "rotate-90")} />
+                      </button>
+                    ) : (
+                      <span className="size-10 shrink-0" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className={cn("text-sm leading-5 sm:truncate", topLevel ? "font-semibold text-[#1c3144]" : "font-medium text-[#31485c]")}>
+                        <BilingualName nameZh={node.category.nameZh} nameEn={node.category.nameEn} />
+                      </p>
+                      <p className="text-xs leading-4 text-muted-foreground sm:truncate">
+                        {countLabel(branch.length, "material", "materials")}
+                        {hasChildren ? ` · ${countLabel(node.children.length, "subcategory", "subcategories")}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1.5 pl-10 sm:pl-0">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 bg-white px-3"
+                      aria-expanded={showing}
+                      data-testid="show-materials"
+                      onClick={() => toggleMaterials(node.category.id)}
+                    >
+                      {showing ? "Hide materials" : "Show materials"}
+                    </Button>
+                    <Button type="button" variant="outline" className="h-10 bg-white px-3" onClick={() => setEditing(node.category)}>
+                      Edit
+                    </Button>
+                  </div>
                 </div>
                 {showing && branch.length === 0 ? (
                   <p
-                    className="px-2 py-1 text-xs text-muted-foreground"
-                    style={{ marginLeft: (depth + 1) * 14 }}
+                    className="px-3 py-2 text-sm text-muted-foreground"
+                    style={{ marginLeft: (depth + 1) * 16 }}
                     data-testid="category-no-materials"
                   >
                     No materials in this category.
@@ -194,18 +211,18 @@ export function CategoriesPage() {
                         <button
                           key={material.id}
                           type="button"
-                          className="flex h-7 items-center gap-2 rounded-md bg-[#f7fafc] px-2 text-left ring-1 ring-foreground/10"
-                          style={{ marginLeft: (depth + 1) * 14 }}
+                          className="grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-lg bg-white px-3 py-2 text-left ring-1 ring-[#d5dee6] sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] sm:py-0"
+                          style={{ marginLeft: (depth + 1) * 16 }}
                           data-testid="category-material"
                           data-sku={material.sku}
                           onClick={() => setDetailId(material.id)}
                         >
-                          <span className="w-28 shrink-0 truncate font-mono text-[11px] text-[#5d6e7c]">{material.sku}</span>
-                          <span className="min-w-0 flex-1 truncate text-sm">
+                          <span className="col-start-1 row-start-1 truncate font-mono text-xs text-[#5d6e7c] sm:col-start-1 sm:row-start-1">{material.sku}</span>
+                          <span className="col-start-1 row-start-2 text-sm leading-5 text-[#1c3144] sm:col-start-2 sm:row-start-1 sm:truncate">
                             <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} />
                           </span>
-                          <span className="shrink-0 text-xs tabular-nums text-[#1c3144]">
-                            {formatQty(fromCents(cents))} {unit}
+                          <span className="col-start-2 row-span-2 row-start-1 self-center text-right text-sm whitespace-nowrap tabular-nums text-[#1c3144] sm:col-start-3 sm:row-span-1">
+                            {formatQty(fromCents(cents))} <span className="text-xs font-normal text-[#5d6e7c]">{unit}</span>
                           </span>
                         </button>
                       );

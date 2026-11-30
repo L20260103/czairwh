@@ -96,8 +96,8 @@ export function InventoryPage() {
     <div>
       <PageHeader title="Inventory">
         {showAll
-          ? "Showing catalogue materials that have never been stocked as well. Items with no movements are not short. Quantities come from history and are not edited here. Names use the English catalogue name when it is set."
-          : "Only materials with a movement in this warehouse. A quantity of 0 stays listed. Catalogue items that have never been stocked are not here. Quantities come from history and are not edited here. Installation consumables below their minimum are listed first. Names use the English catalogue name when it is set."}
+          ? "Showing products that have never been stocked as well. Items with no movements are not short. Quantities come from history and are not edited here. Names use the English product name when it is set."
+          : "Only materials with a movement in this warehouse. A quantity of 0 stays listed. Products that have never been stocked are not here. Quantities come from history and are not edited here. Installation consumables below their minimum are listed first. Names use the English product name when it is set."}
       </PageHeader>
       <StickySearch
         search={
@@ -155,7 +155,7 @@ export function InventoryPage() {
         <EmptyState title={state.materials.length === 0 ? "No materials yet" : "Nothing has been stocked yet"}>
           {state.materials.length === 0 ? (
             <Link href="/materials" className="text-[#1f5f78]">
-              Add the first one in Catalogue
+              Add the first one in Products
             </Link>
           ) : (
             <Link href="/move" className="text-[#1f5f78]">

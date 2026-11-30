@@ -147,7 +147,7 @@ export function MovementForm({
         {fieldError("type") ? <p className="mt-2 text-xs text-destructive">{fieldError("type")}</p> : null}
         {unknownMaterial ? (
           <p className="mt-3 text-xs text-[#8a4b16]" role="status">
-            The material in this link is not in the catalogue. Choose another.
+            The material in this link is not in Products. Choose another.
           </p>
         ) : null}
 

@@ -611,7 +611,7 @@ export async function queryCatalogue(
       for (let index = 0; index < input.materialIds.length; index += ID_CHUNK) {
         const slice = input.materialIds.slice(index, index + ID_CHUNK);
         const { data, error } = await apply(idSelect, slice).range(0, ID_CHUNK - 1);
-        if (error) return failure(error, "Could not read the catalogue");
+        if (error) return failure(error, "Could not read the product list");
         for (const row of data ?? []) {
           if (!row || typeof row !== "object") continue;
           const record = row as { id?: unknown; sku?: unknown };
@@ -622,7 +622,7 @@ export async function queryCatalogue(
       const pageIds = matches.slice(from, to + 1).map((row) => row.id);
       if (pageIds.length === 0) return { ok: true, materials: [], total: matches.length };
       const { data, error } = await supabase.from("materials").select(MATERIAL_COLUMNS).in("id", pageIds);
-      if (error) return failure(error, "Could not read the catalogue");
+      if (error) return failure(error, "Could not read the product list");
       const byId = new Map<string, Material>();
       for (const row of data ?? []) {
         const material = mapMaterial(row);
@@ -633,7 +633,7 @@ export async function queryCatalogue(
     }
 
     const { data, error, count } = await apply(detailSelect, input.materialIds).range(from, to);
-    if (error) return failure(error, "Could not read the catalogue");
+    if (error) return failure(error, "Could not read the product list");
     const seen = new Set<string>();
     const materials: Material[] = [];
     for (const row of data ?? []) {
@@ -644,7 +644,7 @@ export async function queryCatalogue(
     }
     return { ok: true, materials, total: count ?? materials.length };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "The catalogue data could not be read." };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The product list could not be read." };
   }
 }
 

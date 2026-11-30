@@ -37,7 +37,7 @@ export function ReorderPage() {
   return (
     <div>
       <PageHeader title="Reorder">
-        Only materials that have been stocked and whose category is Installation Consumables, or a category under it. Machines, ducting, outlets, and other categories do not appear here. Catalogue items with no movements are not treated as short. A row appears when on-hand stock is below the minimum. A stocked consumable at zero is still listed. Suggested quantity = minimum − on hand, filled only up to the minimum. There is no maximum stock and no order multiple. These figures are not sent to a supplier and are not written to Tradify or monday.
+        Only materials that have been stocked and whose category is Installation Consumables, or a category under it. Machines, ducting, outlets, and other categories do not appear here. Products with no movements are not treated as short. A row appears when on-hand stock is below the minimum. A stocked consumable at zero is still listed. Suggested quantity = minimum − on hand, filled only up to the minimum. There is no maximum stock and no order multiple. These figures are not sent to a supplier and are not written to Tradify or monday.
       </PageHeader>
       <StickyToolbar>
         <div className="flex flex-wrap items-center gap-3">
@@ -51,7 +51,7 @@ export function ReorderPage() {
         <div className="rounded-xl border border-dashed border-[#c9d5df] bg-white/70 px-4 py-10 text-center">
           <p className="font-medium text-[#1c3144]">No stocked consumables are below their minimum</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            A minimum of 0 is not watched. Catalogue items that have never been stocked are not short. Materials outside Installation Consumables do not appear here.
+            A minimum of 0 is not watched. Products that have never been stocked are not short. Materials outside Installation Consumables do not appear here.
           </p>
         </div>
       ) : (
