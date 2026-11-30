@@ -1,52 +1,121 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 
 import { CategoryDialog } from "@/components/CategoryDialog";
-import { EmptyState, PageHeader } from "@/components/common";
-import { StickyToolbar } from "@/components/StickyToolbar";
+import { EmptyState } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { BilingualName } from "@/components/BilingualName";
 import { categoriesInTreeOrder } from "@/lib/inventory/catalog";
 import type { Category } from "@/lib/inventory/types";
+import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
-/** 类别（#/categories）。名称中英双语，可以有上级。 */
+interface TreeNode {
+  category: Category;
+  children: TreeNode[];
+}
+
+function buildTree(categories: Category[]): TreeNode[] {
+  const nodes = new Map<string, TreeNode>();
+  const roots: TreeNode[] = [];
+  for (const { category } of categoriesInTreeOrder(categories)) {
+    const node: TreeNode = { category, children: [] };
+    nodes.set(category.id, node);
+    const parent = category.parentId ? nodes.get(category.parentId) : undefined;
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+  return roots;
+}
+
+function visibleRows(roots: TreeNode[], expanded: Set<string>): { node: TreeNode; depth: number }[] {
+  const rows: { node: TreeNode; depth: number }[] = [];
+  const walk = (nodes: TreeNode[], depth: number) => {
+    for (const node of nodes) {
+      rows.push({ node, depth });
+      if (node.children.length > 0 && expanded.has(node.category.id)) walk(node.children, depth + 1);
+    }
+  };
+  walk(roots, 0);
+  return rows;
+}
+
+/** Categories (#/categories). Top level only until a parent is expanded. */
 export function CategoriesPage() {
   const { state } = useInventory();
   const [editing, setEditing] = useState<Category | "new" | null>(null);
-  const rows = categoriesInTreeOrder(state.categories);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const roots = useMemo(() => buildTree(state.categories), [state.categories]);
+  const rows = visibleRows(roots, expanded);
+
+  function toggle(id: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   return (
-    <div>
-      <PageHeader title="Categories">
-        Every material needs a category. Enter a Chinese name, an English name, or both. The list shows the English name when one is set. A category can have a parent. Categories are not built into the app.
-      </PageHeader>
-      <StickyToolbar>
-        <Button className="h-11 px-4" onClick={() => setEditing("new")}>
-          Add category
-        </Button>
-      </StickyToolbar>
-      {rows.length === 0 ? (
-        <EmptyState title="No categories yet">Add a top-level category first, then add children if you need them. An empty warehouse does not come with categories.</EmptyState>
+    <div data-testid="categories-page">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold tracking-tight text-[#1c3144]">Categories</h1>
+          <p className="text-xs text-muted-foreground">Top level only. Expand a parent to see its children.</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          {expanded.size > 0 ? (
+            <Button type="button" variant="outline" className="h-8 bg-white" onClick={() => setExpanded(new Set())}>
+              Collapse all
+            </Button>
+          ) : null}
+          <Button type="button" className="h-8 px-3" onClick={() => setEditing("new")}>
+            Add
+          </Button>
+        </div>
+      </div>
+      {roots.length === 0 ? (
+        <EmptyState title="No categories yet">Add a top-level category first, then add children if you need them.</EmptyState>
       ) : (
-        <ul className="grid gap-2">
-          {rows.map(({ category, depth }) => (
-            <li key={category.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10" style={{ marginLeft: depth * 16 }}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="min-w-0 font-semibold">
-                    <BilingualName nameZh={category.nameZh} nameEn={category.nameEn} />
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Sort {category.sortOrder}
-                    {depth === 0 ? " · Top level" : " · Child"}
-                  </p>
-                </div>
-                <Button variant="outline" className="h-10 bg-white" onClick={() => setEditing(category)}>
+        <ul className="grid gap-0.5" data-testid="categories-list" data-expanded-count={expanded.size}>
+          {rows.map(({ node, depth }) => {
+            const open = expanded.has(node.category.id);
+            const hasChildren = node.children.length > 0;
+            const name = node.category.nameEn.trim() || node.category.nameZh.trim();
+            return (
+              <li
+                key={node.category.id}
+                className="flex h-7 items-center gap-1 rounded-md bg-white pr-1 ring-1 ring-foreground/10"
+                style={{ marginLeft: depth * 14 }}
+                data-testid="category-row"
+                data-depth={depth}
+              >
+                {hasChildren ? (
+                  <button
+                    type="button"
+                    className="grid size-7 shrink-0 place-items-center text-[#5d6e7c]"
+                    aria-expanded={open}
+                    aria-label={open ? `Collapse ${name}` : `Expand ${name}`}
+                    onClick={() => toggle(node.category.id)}
+                  >
+                    <ChevronRight className={cn("size-3.5", open && "rotate-90")} />
+                  </button>
+                ) : (
+                  <span className="size-7 shrink-0" />
+                )}
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  <BilingualName nameZh={node.category.nameZh} nameEn={node.category.nameEn} />
+                </span>
+                {hasChildren ? (
+                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{node.children.length}</span>
+                ) : null}
+                <Button type="button" variant="outline" className="h-6 bg-white px-2 text-xs" onClick={() => setEditing(node.category)}>
                   Edit
                 </Button>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
       {editing ? (
