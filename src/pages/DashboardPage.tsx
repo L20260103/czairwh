@@ -39,7 +39,7 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader title="Dashboard">
-        Coolzone Heating & Cooling warehouse ledger. On-hand counts include only materials that have had a receipt, issue, or return. Catalogue items that have never been stocked are not treated as short. Below-minimum counts only Installation Consumables and their subcategories. Every device shares this ledger. New entries use the current time.
+        Coolzone Heating & Cooling warehouse ledger. On-hand counts include only materials that have had a receipt, issue, or return. Products that have never been stocked are not treated as short. Below-minimum counts only Installation Consumables and their subcategories. Every device shares this ledger. New entries use the current time.
       </PageHeader>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

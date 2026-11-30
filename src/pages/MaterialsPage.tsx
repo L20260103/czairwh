@@ -195,7 +195,7 @@ export function MaterialsPage() {
 
   return (
     <div data-testid="catalogue-page">
-      <PageHeader title="Catalogue">
+      <PageHeader title="Products">
         Find materials by category, supplier, stock, and specs, {CATALOGUE_PAGE_SIZE} per page. Open a name for stock, prices, and history. Receipts, issues, and returns use the same ledger. An issue cannot exceed on-hand stock.
       </PageHeader>
 
@@ -246,7 +246,7 @@ export function MaterialsPage() {
                   onChange={(event) => setSearchInput(event.target.value)}
                   placeholder="Search SKU, name, or specs, for example 250-200"
                   className="h-11 w-full min-w-0 bg-white sm:flex-1"
-                  aria-label="Search the catalogue"
+                  aria-label="Search products"
                   data-testid="catalogue-search"
                 />
                 <Button className="hidden h-11 shrink-0 px-4 sm:inline-flex" onClick={() => setEditing("new")}>
@@ -317,7 +317,7 @@ export function MaterialsPage() {
           />
 
           <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
-            {loading ? "Loading catalogue…" : `${start}–${end} of ${total}`}
+            {loading ? "Loading products…" : `${start}–${end} of ${total}`}
             {error ? ` · ${error}` : ""}
           </p>
 
@@ -328,13 +328,13 @@ export function MaterialsPage() {
           ) : null}
 
           {!loading && !error && rows.length === 0 ? (
-            <EmptyState title={filtersActive ? "No materials match" : "The catalogue is empty"}>
+            <EmptyState title={filtersActive ? "No materials match" : "The product list is empty"}>
               {filtersActive ? "Try a different search, or clear the filters." : "Choose Add material for the first one. Add a category first if you do not have any."}
             </EmptyState>
           ) : rows.length === 0 ? null : (
             <>
               <div className={cn("hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block", loading && "opacity-60")}>
-                <Table aria-label="Catalogue" className="table-fixed">
+                <Table aria-label="Products" className="table-fixed">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[30%]">SKU / Name</TableHead>

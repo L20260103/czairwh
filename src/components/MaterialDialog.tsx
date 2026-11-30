@@ -103,7 +103,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
       <DialogContent className="sm:max-w-2xl" style={{ maxWidth: "42rem" }}>
         <DialogHeader>
           <DialogTitle>{persistedId ? "Edit material" : "Add material"}</DialogTitle>
-          <DialogDescription>Enter a Chinese name, an English name, or both. The catalogue shows the English name when one is set. Everyone who opens this site sees the saved material.</DialogDescription>
+          <DialogDescription>Enter a Chinese name, an English name, or both. The Products page shows the English name when one is set. Everyone who opens this site sees the saved material.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
           <FormField label="SKU" htmlFor="sku" error={errors.sku} hint={locked ? "This material has movements, so the SKU cannot change." : "Letters, numbers, and hyphens."}>
@@ -193,7 +193,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
           {locked ? <p className="text-xs text-muted-foreground">This material has movements, so it cannot be deleted. You can mark it inactive. History stays. Remove prices before deleting a material that has them.</p> : null}
           {confirmDelete ? (
             <div className="rounded-lg bg-[#fff1ef] p-3 text-sm text-[#8d2f2f]">
-              <p>This removes the catalogue row. It has no movements. Remove supplier prices first if there are any.</p>
+              <p>This removes the product row. It has no movements. Remove supplier prices first if there are any.</p>
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
                   Keep

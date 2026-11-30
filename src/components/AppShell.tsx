@@ -40,7 +40,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/move", label: "Stock", icon: ArrowLeftRight },
   { href: "/history", label: "History", icon: ScrollText },
   { href: "/reorder", label: "Reorder", icon: ClipboardList },
-  { href: "/materials", label: "Catalogue", icon: Boxes },
+  { href: "/materials", label: "Products", icon: Boxes },
   { href: "/suppliers", label: "Suppliers", icon: Store },
   { href: "/categories", label: "Categories", icon: Tags },
   { href: "/employees", label: "Employees", icon: Users },
