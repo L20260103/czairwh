@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type { MaterialPlacement, StorageLocation } from "@/lib/inventory/locations";
-import { placementsByCode } from "@/lib/inventory/locations";
+import { PIPE_AREA_CODE, placementsByCode, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import { cn } from "@/lib/utils";
 
 /**
@@ -90,14 +89,19 @@ export function WarehouseFloorPlan({
   highlighted,
   activeCode,
   onOpenBay,
+  onOpenPipe,
 }: {
   locations: StorageLocation[];
   placements: MaterialPlacement[];
   highlighted: Set<string> | null;
   activeCode: string | null;
   onOpenBay: (bay: string) => void;
+  onOpenPipe: () => void;
 }) {
   const stats = statsByBay(locations, placements, highlighted);
+  const pipeCount = placementsByCode(placements).get(PIPE_AREA_CODE)?.length ?? 0;
+  const pipeHit = highlighted?.has(PIPE_AREA_CODE) ?? false;
+  const pipePinned = activeCode === PIPE_AREA_CODE;
 
   return (
     <div className="overflow-x-auto" data-testid="warehouse-plan">
@@ -111,11 +115,27 @@ export function WarehouseFloorPlan({
               gridTemplateRows: `repeat(${PLAN_H}, minmax(0, 1fr))`,
             }}
           >
-            <div style={gridBox(52, 0, 5, 5)} className="relative" aria-label="水管区">
-              <span className="absolute inset-[12%] flex items-center justify-center rounded-2xl border border-dashed border-[#8ec4e0] bg-[#d7f0fb] px-0.5 text-center text-[10px] font-medium leading-tight text-[#2f6480] sm:text-xs">
+            <button
+              type="button"
+              style={gridBox(52, 0, 5, 5)}
+              className="relative bg-transparent"
+              aria-label={pipeCount > 0 ? `水管区，${pipeCount} 个物料` : "水管区"}
+              data-testid="pipe-area"
+              data-location-code={PIPE_AREA_CODE}
+              onClick={onOpenPipe}
+            >
+              <span
+                className={cn(
+                  "absolute inset-[12%] flex flex-col items-center justify-center rounded-2xl border px-0.5 text-center text-[10px] font-medium leading-tight text-[#2f6480] sm:text-xs",
+                  pipeCount > 0 ? "border-[#7eb0cc] bg-[#c5e6f6]" : "border-dashed border-[#8ec4e0] bg-[#d7f0fb]",
+                  pipePinned && "ring-2 ring-[#143044]",
+                  !pipePinned && pipeHit && "ring-2 ring-[#1f5f78]",
+                )}
+              >
                 水管区
+                {pipeCount > 0 ? <span className="tabular-nums">{pipeCount}</span> : null}
               </span>
-            </div>
+            </button>
             {RACKS.map((rack) => {
               const stat = stats.get(rack.bay);
               return (

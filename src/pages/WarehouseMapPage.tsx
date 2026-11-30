@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BaySheet } from "@/components/BaySheet";
+import { CellDetailSheet } from "@/components/CellDetailSheet";
 import { EmptyState, PageHeader } from "@/components/common";
 import { StickyToolbar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WarehouseFloorPlan } from "@/components/WarehouseFloorPlan";
-import { materialMatchesQuery } from "@/lib/inventory/locations";
+import { PIPE_AREA_CODE, materialMatchesQuery } from "@/lib/inventory/locations";
 import { replaceSearchParams, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
 import { useLocations } from "@/store/LocationProvider";
@@ -35,6 +36,7 @@ export function WarehouseMapPage() {
   const desktop = useIsDesktop();
   const [searchInput, setSearchInput] = useState(queryParam);
   const [openBay, setOpenBay] = useState<string | null>(null);
+  const [pipeOpen, setPipeOpen] = useState(false);
   const writtenQuery = useRef<string | null>(null);
   const seenLoc = useRef<string | null>(null);
 
@@ -70,6 +72,12 @@ export function WarehouseMapPage() {
     const found = locations.find((location) => location.code === loc);
     if (!found) return;
     seenLoc.current = loc;
+    if (found.code === PIPE_AREA_CODE) {
+      setOpenBay(null);
+      setPipeOpen(true);
+      return;
+    }
+    setPipeOpen(false);
     setOpenBay(found.bay);
   }, [loc, locations]);
 
@@ -93,6 +101,18 @@ export function WarehouseMapPage() {
     setOpenBay(null);
     replaceSearchParams((nextParams) => nextParams.delete("loc"));
   }
+
+  function openPipe() {
+    setOpenBay(null);
+    setPipeOpen(true);
+  }
+
+  function closePipe() {
+    setPipeOpen(false);
+    if (loc === PIPE_AREA_CODE) replaceSearchParams((nextParams) => nextParams.delete("loc"));
+  }
+
+  const pipe = locations.find((location) => location.code === PIPE_AREA_CODE);
 
   return (
     <div data-testid="warehouse-map" data-location-count={ready ? locations.length : undefined}>
@@ -132,10 +152,14 @@ export function WarehouseMapPage() {
             placements={placements}
             highlighted={highlighted}
             activeCode={loc || null}
-            onOpenBay={setOpenBay}
+            onOpenBay={(bay) => {
+              setPipeOpen(false);
+              setOpenBay(bay);
+            }}
+            onOpenPipe={openPipe}
           />
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            圆标是货架编号和物料数。橙色是托盘货架，灰蓝是小货架，绿色箭头是叉车通道，浅蓝是水管区。蓝框是搜索命中。
+            圆标是货架编号和物料数。橙色是托盘货架，灰蓝是小货架，绿色箭头是叉车通道，浅蓝是水管区，点进去放物料。蓝框是搜索命中。
           </p>
         </>
       ) : null}
@@ -150,6 +174,15 @@ export function WarehouseMapPage() {
           activeCode={loc || null}
           desktop={desktop}
           onClose={closeBay}
+        />
+      ) : null}
+      {pipeOpen && pipe ? (
+        <CellDetailSheet
+          key={pipe.code}
+          cell={pipe}
+          items={placements.filter((item) => item.locationCode === pipe.code)}
+          desktop={desktop}
+          onClose={closePipe}
         />
       ) : null}
     </div>
