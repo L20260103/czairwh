@@ -7,7 +7,7 @@ import { StickyToolbar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WarehouseFloorPlan } from "@/components/WarehouseFloorPlan";
-import { PIPE_AREA_CODE, materialMatchesQuery } from "@/lib/inventory/locations";
+import { isPipeAreaCode, materialMatchesQuery } from "@/lib/inventory/locations";
 import { replaceSearchParams, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
 import { useLocations } from "@/store/LocationProvider";
@@ -72,7 +72,7 @@ export function WarehouseMapPage() {
     const found = locations.find((location) => location.code === loc);
     if (!found) return;
     seenLoc.current = loc;
-    if (found.code === PIPE_AREA_CODE) {
+    if (isPipeAreaCode(found.code)) {
       setOpenBay(null);
       setPipeOpen(true);
       return;
@@ -109,43 +109,43 @@ export function WarehouseMapPage() {
 
   function closePipe() {
     setPipeOpen(false);
-    if (loc === PIPE_AREA_CODE) replaceSearchParams((nextParams) => nextParams.delete("loc"));
+    if (isPipeAreaCode(loc)) replaceSearchParams((nextParams) => nextParams.delete("loc"));
   }
 
-  const pipe = locations.find((location) => location.code === PIPE_AREA_CODE);
+  const pipe = locations.find((location) => isPipeAreaCode(location.code));
 
   return (
     <div data-testid="warehouse-map" data-location-count={ready ? locations.length : undefined}>
-      <PageHeader title="仓库地图">点货架查看每一层。搜索名称或 SKU 时，放着该物料的货位会标出来。</PageHeader>
+      <PageHeader title="Warehouse map">Open a bay to see each level. Search a name or SKU to highlight where it is stored.</PageHeader>
       <StickyToolbar>
         <Input
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="搜索物料名称或 SKU"
-          aria-label="在仓库地图上搜索物料"
+          placeholder="Search by name or SKU"
+          aria-label="Search the warehouse map"
           data-testid="warehouse-search"
           className="h-11 bg-white"
         />
         {queryParam.trim() ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            {highlighted && highlighted.size > 0 ? `平面图上有 ${highlighted.size} 个货位` : "没有货位放着这个物料"}
+            {highlighted && highlighted.size > 0 ? `${highlighted.size} locations on the plan` : "No location holds this item"}
           </p>
         ) : null}
       </StickyToolbar>
 
-      {!ready ? <p className="text-sm text-muted-foreground">正在读取货位…</p> : null}
+      {!ready ? <p className="text-sm text-muted-foreground">Loading locations…</p> : null}
       {ready && error && locations.length === 0 ? (
-        <EmptyState title="没能读取仓库地图">
+        <EmptyState title="Could not load the warehouse map">
           <p>{error}</p>
           <Button type="button" variant="outline" className="mt-3 h-10 bg-white" onClick={() => reload()}>
-            重试
+            Try again
           </Button>
         </EmptyState>
       ) : null}
       {ready && locations.length > 0 ? (
         <>
           <p className="mb-2 text-sm text-[#1c3144]" data-testid="warehouse-location-count">
-            共 {locations.length} 个货位
+            {locations.length} locations
           </p>
           <WarehouseFloorPlan
             locations={locations}
@@ -159,7 +159,7 @@ export function WarehouseMapPage() {
             onOpenPipe={openPipe}
           />
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            圆标是货架编号和物料数。橙色是托盘货架，灰蓝是小货架，绿色箭头是叉车通道，浅蓝是水管区，点进去放物料。蓝框是搜索命中。
+            Circles show bay and item count. Orange: pallet racking. Grey-blue: small racking. Green arrows: forklift aisle. Light blue: Pipe Area. Blue outline: search hit.
           </p>
         </>
       ) : null}

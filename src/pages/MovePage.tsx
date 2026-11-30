@@ -38,8 +38,8 @@ function MovePageContent({ initialType, initialMaterialId }: { initialType: Move
 
   return (
     <div>
-      <PageHeader title="出入库">
-        库存只随流水变化。数量、物料和类型记错了不能改原记录，请再记一笔。操作人、工单、领用、参考和备注可以到流水页修改。{DUPLICATE_WINDOW_MS / 1000} 秒内完全相同的一笔会被拦住，避免连点记重。
+      <PageHeader title="Stock">
+        Stock changes only when you record a movement. If the quantity, material, or type is wrong, record another movement. Operator, job, recipient, reference, and notes can be changed on the History page. An identical entry within {DUPLICATE_WINDOW_MS / 1000} seconds is blocked so a double tap is not saved twice.
       </PageHeader>
       <MovementForm
         initialType={initialType}
@@ -50,13 +50,13 @@ function MovePageContent({ initialType, initialMaterialId }: { initialType: Move
       <section className="mt-6 min-w-0 rounded-xl bg-white p-4 ring-1 ring-foreground/10">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="min-w-0 flex-1 break-words font-semibold text-[#1c3144]">
-            {selectedMaterial ? `${bilingualLabel(selectedMaterial.nameZh, selectedMaterial.nameEn)} 的最近流水` : "最近流水"}
+            {selectedMaterial ? `Recent history for ${bilingualLabel(selectedMaterial.nameZh, selectedMaterial.nameEn)}` : "Recent history"}
           </h2>
           <Link
             href={selectedMaterial ? `/history?material=${selectedMaterial.id}` : "/history"}
             className="text-sm text-[#1f5f78]"
           >
-            在全部流水里看
+            View in History
           </Link>
         </div>
         <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} />

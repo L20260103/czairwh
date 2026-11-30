@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
-import { PIPE_AREA_CODE, placementsByCode, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
+import { displayStoredText } from "@/lib/format";
+import { isPipeAreaCode, PIPE_AREA_CODE, placementsByCode, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import { cn } from "@/lib/utils";
 
 /**
@@ -99,9 +100,21 @@ export function WarehouseFloorPlan({
   onOpenPipe: () => void;
 }) {
   const stats = statsByBay(locations, placements, highlighted);
-  const pipeCount = placementsByCode(placements).get(PIPE_AREA_CODE)?.length ?? 0;
-  const pipeHit = highlighted?.has(PIPE_AREA_CODE) ?? false;
-  const pipePinned = activeCode === PIPE_AREA_CODE;
+  const byCode = placementsByCode(placements);
+  let pipeCount = 0;
+  for (const [code, list] of byCode) {
+    if (isPipeAreaCode(code)) pipeCount += list.length;
+  }
+  let pipeHit = false;
+  if (highlighted) {
+    for (const code of highlighted) {
+      if (isPipeAreaCode(code)) {
+        pipeHit = true;
+        break;
+      }
+    }
+  }
+  const pipePinned = activeCode != null && isPipeAreaCode(activeCode);
 
   return (
     <div className="overflow-x-auto" data-testid="warehouse-plan">
@@ -119,7 +132,7 @@ export function WarehouseFloorPlan({
               type="button"
               style={gridBox(52, 0, 5, 5)}
               className="relative bg-transparent"
-              aria-label={pipeCount > 0 ? `水管区，${pipeCount} 个物料` : "水管区"}
+              aria-label={pipeCount > 0 ? `Pipe Area, ${pipeCount} items` : "Pipe Area"}
               data-testid="pipe-area"
               data-location-code={PIPE_AREA_CODE}
               onClick={onOpenPipe}
@@ -132,7 +145,7 @@ export function WarehouseFloorPlan({
                   !pipePinned && pipeHit && "ring-2 ring-[#1f5f78]",
                 )}
               >
-                水管区
+                Pipe Area
                 {pipeCount > 0 ? <span className="tabular-nums">{pipeCount}</span> : null}
               </span>
             </button>
@@ -151,8 +164,8 @@ export function WarehouseFloorPlan({
             })}
           </div>
           <Aisles />
-          <WallDoor label="逃生门" x={-1.7} y={6} w={3.6} h={3.8} testId="emergency-door" />
-          <WallDoor label="卷帘门" x={45} y={27.45} w={7} h={3.15} testId="roller-door" />
+          <WallDoor label="Emergency exit" x={-1.7} y={6} w={3.6} h={3.8} testId="emergency-door" />
+          <WallDoor label="Roller door" x={45} y={27.45} w={7} h={3.15} testId="roller-door" />
         </div>
       </div>
     </div>
@@ -176,7 +189,7 @@ function PlanBay({
   const filled = count > 0;
   const shelf = rack.kind === "shelf";
   const narrow = rack.w <= 3;
-  const label = shelf ? rack.bay : `${rack.bay}格`;
+  const label = `Bay ${rack.bay}`;
   const hit = stat?.hit ?? false;
   return (
     <button
@@ -184,7 +197,7 @@ function PlanBay({
       style={gridBox(rack.x, rack.y, rack.w, rack.h)}
       data-bay={rack.bay}
       onClick={onOpen}
-      aria-label={`${label}，${stat?.zone ?? "货架"}，${count} 个物料`}
+      aria-label={`${label}, ${displayStoredText(stat?.zone) || "Racking"}, ${count} items`}
       className={cn(
         "relative flex items-center justify-center bg-transparent focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f5f78]",
         dimmed && "opacity-40",
@@ -204,7 +217,7 @@ function PlanBay({
       <BayBadge bay={rack.bay} count={count} shelf={shelf} narrow={narrow} />
       {stat?.codes.map((code) => (
         <span key={code} data-location-code={code} className="sr-only" aria-hidden>
-          {code}
+          {displayStoredText(code)}
         </span>
       ))}
     </button>
@@ -256,7 +269,7 @@ function Aisles() {
       viewBox={`0 0 ${PLAN_W} ${PLAN_H}`}
       className="pointer-events-none absolute inset-0 h-full w-full"
       role="img"
-      aria-label="叉车通道"
+      aria-label="Forklift aisle"
       data-testid="forklift-aisles"
     >
       <defs>

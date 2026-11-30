@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { bilingualLabel, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
+import { bilingualLabel, displayStoredText, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
 import { categoryMaterialCounts, categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
 import { consumableCategoryIds, formatQty, fromCents, movementsNewestFirst, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
@@ -157,7 +157,7 @@ export function MaterialsPage() {
       .slice()
       .sort((a, b) => a.name.localeCompare(b.name, "en"))
       .map((supplier) => ({ value: supplier.id, label: supplier.name }));
-    return [{ value: "all", label: "全部供应商" }, ...options];
+    return [{ value: "all", label: "All suppliers" }, ...options];
   }, [state.supplierProducts, state.suppliers, supplierId]);
 
   const recentMaterials = useMemo(() => {
@@ -221,8 +221,8 @@ export function MaterialsPage() {
 
   return (
     <div data-testid="catalogue-page">
-      <PageHeader title="物料目录">
-        按类别、供应商、库存和规格找物料，一页 {CATALOGUE_PAGE_SIZE} 条。点名称看库存、报价和流水。入库、出库、退库记进同一本流水，出库不能超过当前库存。
+      <PageHeader title="Catalogue">
+        Find materials by category, supplier, stock, and specs, {CATALOGUE_PAGE_SIZE} per page. Open a name for stock, prices, and history. Receipts, issues, and returns use the same ledger. An issue cannot exceed on-hand stock.
       </PageHeader>
 
       <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:items-start xl:gap-4">
@@ -233,7 +233,7 @@ export function MaterialsPage() {
             maxHeight: "calc(100dvh - var(--app-header-offset, 0px) - 1.5rem)",
           }}
         >
-          <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">类别</p>
+          <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">Category</p>
           <CategoryTree
             categories={state.categories}
             counts={counts}
@@ -247,8 +247,8 @@ export function MaterialsPage() {
           <Sheet open={treeOpen} onOpenChange={setTreeOpen}>
             <SheetContent side="left" className="w-80">
               <SheetHeader>
-                <SheetTitle>类别</SheetTitle>
-                <SheetDescription>点一个类别，只看它和它的下级。</SheetDescription>
+                <SheetTitle>Category</SheetTitle>
+                <SheetDescription>Choose a category to see it and its subcategories.</SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
                 <CategoryTree
@@ -270,13 +270,13 @@ export function MaterialsPage() {
                 <Input
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="搜索 SKU、名称或规格，例如 250-200"
+                  placeholder="Search SKU, name, or specs, for example 250-200"
                   className="h-11 w-full min-w-0 bg-white sm:flex-1"
-                  aria-label="搜索物料目录"
+                  aria-label="Search the catalogue"
                   data-testid="catalogue-search"
                 />
                 <Button className="hidden h-11 shrink-0 px-4 sm:inline-flex" onClick={() => setEditing("new")}>
-                  新增物料
+                  Add material
                 </Button>
               </div>
             }
@@ -289,33 +289,33 @@ export function MaterialsPage() {
                   onClick={() => setTreeOpen(true)}
                 >
                   <span className="truncate">
-                    {selectedCategory ? bilingualLabel(selectedCategory.nameZh, selectedCategory.nameEn) : "全部类别"}
+                    {selectedCategory ? bilingualLabel(selectedCategory.nameZh, selectedCategory.nameEn) : "All categories"}
                   </span>
-                  <span className="text-xs text-muted-foreground">筛选</span>
+                  <span className="text-xs text-muted-foreground">Filter</span>
                 </Button>
                 <div className="flex flex-col gap-2 sm:hidden">
                   <Button className="h-11" onClick={() => setEditing("new")}>
-                    新增物料
+                    Add material
                   </Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="w-full sm:w-56">
                     <OptionSelect
-                      label="供应商"
+                      label="Supplier"
                       value={supplierOptions.some((option) => option.value === (supplierId || "all")) ? supplierId || "all" : "all"}
                       onChange={(value) => setParam("supplier", value === "all" ? "" : value)}
                       options={supplierOptions}
                     />
                   </div>
                   <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")} testId="filter-stock">
-                    只看有库存
+                    In stock only
                   </FilterToggle>
                   <FilterToggle
                     pressed={consumableOnly}
                     onClick={() => setParam("consumable", consumableOnly ? "" : "1")}
                     testId="filter-consumable"
                   >
-                    只看耗材
+                    Consumables only
                   </FilterToggle>
                   {filtersActive ? (
                     <button
@@ -334,7 +334,7 @@ export function MaterialsPage() {
                         });
                       }}
                     >
-                      清除筛选
+                      Clear filters
                     </button>
                   ) : null}
                 </div>
@@ -346,31 +346,31 @@ export function MaterialsPage() {
           />
 
           <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
-            {loading ? "正在读取目录…" : `第 ${start}–${end} 条，共 ${total} 条`}
+            {loading ? "Loading catalogue…" : `${start}–${end} of ${total}`}
             {error ? ` · ${error}` : ""}
           </p>
 
           {error ? (
             <Button type="button" variant="outline" className="mb-3 h-10 bg-white" onClick={() => setAttempt((value) => value + 1)}>
-              重试
+              Try again
             </Button>
           ) : null}
 
           {!loading && !error && rows.length === 0 ? (
-            <EmptyState title={filtersActive ? "目录里没有匹配的物料" : "目录还是空的"}>
-              {filtersActive ? "换个关键词，或清除筛选。" : "点「新增物料」添加第一条。如果还没有类别，要先去类别页。"}
+            <EmptyState title={filtersActive ? "No materials match" : "The catalogue is empty"}>
+              {filtersActive ? "Try a different search, or clear the filters." : "Choose Add material for the first one. Add a category first if you do not have any."}
             </EmptyState>
           ) : rows.length === 0 ? null : (
             <>
               <div className={cn("hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block", loading && "opacity-60")}>
-                <Table aria-label="物料目录" className="table-fixed">
+                <Table aria-label="Catalogue" className="table-fixed">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[30%]">SKU / 名称</TableHead>
-                      <TableHead className="w-[18%]">类别</TableHead>
-                      <TableHead className="w-[12%]">库存</TableHead>
-                      <TableHead className="w-[16%]">报价</TableHead>
-                      <TableHead className="w-[24%]">操作</TableHead>
+                      <TableHead className="w-[30%]">SKU / Name</TableHead>
+                      <TableHead className="w-[18%]">Category</TableHead>
+                      <TableHead className="w-[12%]">On hand</TableHead>
+                      <TableHead className="w-[16%]">Price</TableHead>
+                      <TableHead className="w-[24%]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -387,13 +387,13 @@ export function MaterialsPage() {
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-normal text-xs break-words text-muted-foreground">
-                          {categoryPath(state.categories, material.categoryId) || "未分类"}
+                          {categoryPath(state.categories, material.categoryId) || "Uncategorised"}
                         </TableCell>
                         <TableCell className="whitespace-normal tabular-nums">
                           {formatQty(fromCents(onHand.get(material.id) ?? 0))}{" "}
                           <span className="text-xs text-muted-foreground">{getUnit(material.unit).label}</span>
                           {stocked.has(material.id) ? null : (
-                            <span className="mt-1 block text-[11px] text-muted-foreground">未入过库</span>
+                            <span className="mt-1 block text-[11px] text-muted-foreground">Never stocked</span>
                           )}
                         </TableCell>
                         <TableCell className="whitespace-normal text-xs break-words">
@@ -403,7 +403,7 @@ export function MaterialsPage() {
                           <div className="flex flex-wrap gap-1">
                             <ActButtons onAct={(type) => openAct(material, type)} />
                             <Button type="button" variant="outline" size="sm" className="h-9 bg-white" onClick={() => setEditing(material)}>
-                              编辑
+                              Edit
                             </Button>
                           </div>
                         </TableCell>
@@ -427,8 +427,8 @@ export function MaterialsPage() {
                       {summary ? <p className="mt-1 text-sm leading-5 text-[#1f5f78]">{summary}</p> : null}
                       <p className="mt-1 text-xs text-muted-foreground">
                         {joinMeta([
-                          categoryPath(state.categories, material.categoryId) || "未分类",
-                          locationText(material.location),
+                          categoryPath(state.categories, material.categoryId) || "Uncategorised",
+                          displayStoredText(locationText(material.location)),
                         ])}
                       </p>
                       <div className="mt-1">
@@ -438,7 +438,7 @@ export function MaterialsPage() {
                         {formatQty(fromCents(onHand.get(material.id) ?? 0))}
                         <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
                       </p>
-                      {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">未入过库</p>}
+                      {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
                       <div className="mt-1 text-xs">
                         <OfferLine offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} />
                       </div>
@@ -446,7 +446,7 @@ export function MaterialsPage() {
                         <ActButtons block onAct={(type) => openAct(material, type)} />
                       </div>
                       <Button type="button" variant="outline" className="mt-2 h-9 w-full bg-white" onClick={() => setEditing(material)}>
-                        编辑
+                        Edit
                       </Button>
                     </li>
                   );
@@ -458,11 +458,11 @@ export function MaterialsPage() {
           {total > 0 ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted-foreground">
-                第 {page} / {pageCount} 页
+                Page {page} of {pageCount}
               </p>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" className="h-10 bg-white" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                  上一页
+                  Previous
                 </Button>
                 <Button
                   type="button"
@@ -472,7 +472,7 @@ export function MaterialsPage() {
                   onClick={() => setPage(page + 1)}
                   data-testid="catalogue-next"
                 >
-                  下一页
+                  Next
                 </Button>
               </div>
             </div>
@@ -524,13 +524,13 @@ function RecentMaterials({
   return (
     <>
       <details className="sm:hidden">
-        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">最近用过</summary>
+        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Recent</summary>
         <div className="mt-2">
           <RecentChips materials={materials} onHand={onHand} onOpen={onOpen} />
         </div>
       </details>
-      <section className="hidden min-w-0 items-center gap-2 sm:flex" aria-label="最近用过">
-        <h2 className="shrink-0 text-xs font-medium text-muted-foreground">最近用过</h2>
+      <section className="hidden min-w-0 items-center gap-2 sm:flex" aria-label="Recent">
+        <h2 className="shrink-0 text-xs font-medium text-muted-foreground">Recent</h2>
         <RecentChips materials={materials} onHand={onHand} onOpen={onOpen} />
       </section>
     </>
@@ -622,10 +622,10 @@ function SpecLine({ specs }: { specs: Material["specs"] }) {
 
 function OfferLine({ offers, suppliers }: { offers: SupplierProduct[]; suppliers: Supplier[] }) {
   const best = cheapestOffers(offers, offers[0]?.materialId ?? "")[0];
-  if (!best) return <span className="text-muted-foreground">还没有报价</span>;
+  if (!best) return <span className="text-muted-foreground">No price yet</span>;
   return (
     <span>
-      {supplierName(suppliers, best.supplierId)} · {formatAud(best.priceExGst)} 未含 GST
+      {supplierName(suppliers, best.supplierId)} · {formatAud(best.priceExGst)} ex GST
     </span>
   );
 }

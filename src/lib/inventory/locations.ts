@@ -1,7 +1,12 @@
 import type { Material } from "@/lib/inventory/types";
 
-/** 顶墙 F 和右墙 G 转角的一块空地。不是货架，一个货位就能放多种物料。 */
-export const PIPE_AREA_CODE = "水管区";
+/** Corner between top-wall F and right-wall G. One location, not a rack. */
+export const PIPE_AREA_CODE = "Pipe Area";
+const LEGACY_PIPE_AREA_CODE = "水管区";
+
+export function isPipeAreaCode(code: string): boolean {
+  return code === PIPE_AREA_CODE || code === LEGACY_PIPE_AREA_CODE;
+}
 
 /** 仓库平面上的一个货位。`col` 为空是中间小货架。`notes` 是位置备注，不依附物料，空格子也能有。 */
 export interface StorageLocation {

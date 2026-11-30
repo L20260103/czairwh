@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BilingualName } from "@/components/BilingualName";
-import { displayLocation, joinMeta, locationText } from "@/lib/format";
+import { displayLocation, displayStoredText, joinMeta, locationText } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
 import { specSearchText, specSummary } from "@/lib/inventory/specs";
 import {
@@ -94,37 +94,37 @@ export function InventoryPage() {
 
   return (
     <div>
-      <PageHeader title="库存">
+      <PageHeader title="Inventory">
         {showAll
-          ? "正在连同还没入过库的目录物料一起显示。没记过流水的不算缺货。数量来自流水，不在这里直接改。名称显示为「中文 English」。"
-          : "只列出在本仓库有过出入库记录的物料，数量用到 0 的也会留下。供应商目录里还没入过库的货不在这里。数量来自流水，不在这里直接改。低于最低库存的安装耗材排在前面。名称显示为「中文 English」。"}
+          ? "Showing catalogue materials that have never been stocked as well. Items with no movements are not short. Quantities come from history and are not edited here. Names use the English catalogue name when it is set."
+          : "Only materials with a movement in this warehouse. A quantity of 0 stays listed. Catalogue items that have never been stocked are not here. Quantities come from history and are not edited here. Installation consumables below their minimum are listed first. Names use the English catalogue name when it is set."}
       </PageHeader>
       <StickySearch
         search={
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索 SKU、名称、库位"
+            placeholder="Search SKU, name, or location"
             className="h-11 w-full min-w-0 bg-white lg:min-w-48 lg:flex-1"
-            aria-label="搜索库存"
+            aria-label="Search inventory"
           />
         }
         filters={() => (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <div className="w-full sm:w-56">
               <OptionSelect
-                label="类别"
+                label="Category"
                 value={category}
                 onChange={setCategory}
-                options={[{ value: "all", label: "全部类别" }, ...categories]}
+                options={[{ value: "all", label: "All categories" }, ...categories]}
               />
             </div>
             <div className="w-full sm:w-48">
               <OptionSelect
-                label="库位"
+                label="Location"
                 value={location}
                 onChange={setLocation}
-                options={locations.map((l) => ({ value: l, label: l === "all" ? "全部库位" : displayLocation(l) }))}
+                options={locations.map((l) => ({ value: l, label: l === "all" ? "All locations" : displayStoredText(displayLocation(l)) }))}
               />
             </div>
             <Button
@@ -134,7 +134,7 @@ export function InventoryPage() {
               onClick={() => setLowOnly((value) => !value)}
               aria-pressed={lowOnly}
             >
-              只看低于最低
+              Below minimum only
             </Button>
             <Button
               type="button"
@@ -143,28 +143,28 @@ export function InventoryPage() {
               onClick={() => setShowAll((value) => !value)}
               aria-pressed={showAll}
             >
-              显示全部物料
+              Show all materials
             </Button>
           </div>
         )}
       />
       <p className="mb-3 text-xs text-muted-foreground">
-        显示 {rows.length} / {universe.length}
+        Showing {rows.length} / {universe.length}
       </p>
       {universe.length === 0 ? (
-        <EmptyState title={state.materials.length === 0 ? "还没有物料" : "仓库里还没有入过库的物料"}>
+        <EmptyState title={state.materials.length === 0 ? "No materials yet" : "Nothing has been stocked yet"}>
           {state.materials.length === 0 ? (
             <Link href="/materials" className="text-[#1f5f78]">
-              到物料目录新增第一条
+              Add the first one in Catalogue
             </Link>
           ) : (
             <Link href="/move" className="text-[#1f5f78]">
-              到出入库记下第一笔
+              Record the first movement in Stock
             </Link>
           )}
         </EmptyState>
       ) : rows.length === 0 ? (
-        <EmptyState title="没有符合筛选的物料">
+        <EmptyState title="No materials match these filters">
           <button
             type="button"
             className="text-[#1f5f78]"
@@ -176,21 +176,21 @@ export function InventoryPage() {
               setShowAll(false);
             }}
           >
-            清除筛选
+            Clear filters
           </button>
         </EmptyState>
       ) : (
         <>
           <div className="hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block">
-            <Table aria-label="库存列表" className="table-fixed">
+            <Table aria-label="Inventory" className="table-fixed">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[30%]">SKU / 名称</TableHead>
-                  <TableHead className="w-[22%]">类别</TableHead>
-                  <TableHead className="w-[14%]">库位</TableHead>
-                  <TableHead className="w-[14%]">当前库存</TableHead>
-                  <TableHead className="w-[8%]">最低</TableHead>
-                  <TableHead className="w-[12%]">记账</TableHead>
+                  <TableHead className="w-[30%]">SKU / Name</TableHead>
+                  <TableHead className="w-[22%]">Category</TableHead>
+                  <TableHead className="w-[14%]">Location</TableHead>
+                  <TableHead className="w-[14%]">On hand</TableHead>
+                  <TableHead className="w-[8%]">Min</TableHead>
+                  <TableHead className="w-[12%]">Record</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -204,7 +204,7 @@ export function InventoryPage() {
                       <div className="mt-1 text-xs text-muted-foreground">{material.sku}</div>
                     </TableCell>
                     <TableCell>{categoryPath(state.categories, material.categoryId)}</TableCell>
-                    <TableCell>{displayLocation(material.location)}</TableCell>
+                    <TableCell>{displayStoredText(displayLocation(material.location))}</TableCell>
                     <TableCell className="text-base font-semibold whitespace-nowrap tabular-nums">
                       {formatQty(qty)}{" "}
                       <span className="text-xs font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
@@ -212,9 +212,9 @@ export function InventoryPage() {
                     <TableCell className="whitespace-nowrap tabular-nums">{formatQty(material.minStock)}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        <MoveLink id={material.id} type="receipt" label="入库" />
-                        <MoveLink id={material.id} type="issue" label="出库" />
-                        <MoveLink id={material.id} type="return" label="退库" />
+                        <MoveLink id={material.id} type="receipt" label="Receipt" />
+                        <MoveLink id={material.id} type="issue" label="Issue" />
+                        <MoveLink id={material.id} type="return" label="Return" />
                       </div>
                     </TableCell>
                   </TableRow>
@@ -232,18 +232,18 @@ export function InventoryPage() {
                   </h2>
                   <SpecSummary specs={material.specs} />
                   <p className="text-xs text-muted-foreground">
-                    {joinMeta([categoryPath(state.categories, material.categoryId), locationText(material.location)])}
+                    {joinMeta([categoryPath(state.categories, material.categoryId), displayStoredText(locationText(material.location))])}
                   </p>
                 </div>
                 <p className="mt-3 text-3xl font-semibold whitespace-nowrap tabular-nums">
                   {formatQty(qty)}
                   <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">最低 {formatQty(material.minStock)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Min {formatQty(material.minStock)}</p>
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <MoveLink id={material.id} type="receipt" label="入库" block />
-                  <MoveLink id={material.id} type="issue" label="出库" block />
-                  <MoveLink id={material.id} type="return" label="退库" block />
+                  <MoveLink id={material.id} type="receipt" label="Receipt" block />
+                  <MoveLink id={material.id} type="issue" label="Issue" block />
+                  <MoveLink id={material.id} type="return" label="Return" block />
                 </div>
               </li>
             ))}
