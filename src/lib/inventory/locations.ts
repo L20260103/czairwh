@@ -8,6 +8,14 @@ export function isPipeAreaCode(code: string): boolean {
   return code === PIPE_AREA_CODE || code === LEGACY_PIPE_AREA_CODE;
 }
 
+/** 只有这个货位代码是固定回收箱。别的格子即使备注相同也不锁。 */
+export const RECYCLING_BIN_CODE = "I1-1";
+export const RECYCLING_BIN_LABEL = "Recycling bin";
+
+export function isRecyclingBinCode(code: string): boolean {
+  return code === RECYCLING_BIN_CODE;
+}
+
 /** 仓库平面上的一个货位。`col` 为空是中间小货架。`notes` 是位置备注，不依附物料，空格子也能有。 */
 export interface StorageLocation {
   code: string;
