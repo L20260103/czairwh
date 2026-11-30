@@ -22,7 +22,7 @@ export function ShowMore({ onClick }: { onClick: () => void }) {
   return (
     <div className="mt-4 flex justify-center">
       <Button type="button" variant="outline" className="h-11 bg-white px-4" onClick={onClick}>
-        显示更多 / Show more
+        Show more
       </Button>
     </div>
   );

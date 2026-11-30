@@ -9,8 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BilingualName } from "@/components/BilingualName";
-import { bilingualLabel, formatAud, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName, defaultRecipientName, preferredSupplierId, RECIPIENT_PLACEHOLDER } from "@/lib/inventory/catalog";
+import { bilingualLabel, displayStoredText, formatAud, movementTypeLabel } from "@/lib/format";
+import { defaultOperatorName, defaultRecipientName, preferredSupplierId } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, toCents, validateMovement } from "@/lib/inventory/inventory";
 import type { Material, MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
@@ -90,7 +90,7 @@ export function CatalogueMovementDialog({
   const supplierOptions = useMemo(() => {
     const suppliers = state.suppliers.slice().sort((a, b) => a.name.localeCompare(b.name, "zh"));
     return [
-      { value: "none", label: suppliers.length === 0 ? "还没有供应商" : "不指定供应商" },
+      { value: "none", label: suppliers.length === 0 ? "No suppliers yet" : "No supplier" },
       ...suppliers.map((supplier) => {
         const offer = state.supplierProducts
           .filter((item) => item.supplierId === supplier.id && item.materialId === material.id)
@@ -116,7 +116,7 @@ export function CatalogueMovementDialog({
       typeof maxLocationQuantity === "number" &&
       toCents(validation.value.quantity) > toCents(maxLocationQuantity)
     ) {
-      setSubmitError(`本位置只有 ${formatQty(maxLocationQuantity)} ${unit.label}。`);
+      setSubmitError(`Only ${formatQty(maxLocationQuantity)} ${unit.label} on this cell.`);
       return;
     }
     const result = await record(draft);
@@ -130,18 +130,18 @@ export function CatalogueMovementDialog({
   }
 
   const title = movementTypeLabel(type);
-  const submitLabel = type === "receipt" ? "确认入库" : type === "issue" ? "确认出库" : "确认退库";
+  const submitLabel = type === "receipt" ? "Save receipt" : type === "issue" ? "Save issue" : "Save return";
   const banner = fieldError("form") || submitError || (submitted ? fieldError("quantity") || fieldError("jobNumber") : undefined);
   const form = (
         <form onSubmit={handleSubmit} noValidate className="grid gap-4">
           <FormField
-            label="数量"
+            label="Quantity"
             htmlFor="catalogue-quantity"
             error={fieldError("quantity", quantity.trim().length > 0)}
             hint={
               type === "issue" && typeof maxLocationQuantity === "number"
-                ? `单位「${unit.label}」。不能超过本位置 ${formatQty(maxLocationQuantity)} ${unit.label}，也不能超过总库存。`
-                : `单位「${unit.label}」${unit.integer ? "只接受整数" : "最多两位小数"}。不能为 0 或负数。`
+                ? `Unit ${unit.label}. No more than ${formatQty(maxLocationQuantity)} ${unit.label} on this cell, and not above on hand.`
+                : `Unit ${unit.label}. ${unit.integer ? "Whole numbers only" : "Up to two decimal places"}. Cannot be 0 or negative.`
             }
           >
             <Input
@@ -149,7 +149,7 @@ export function CatalogueMovementDialog({
               inputMode="decimal"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              placeholder={unit.integer ? "例如 2" : "例如 2.5"}
+              placeholder={unit.integer ? "e.g. 2" : "e.g. 2.5"}
               className="h-11 tabular-nums"
               autoComplete="off"
               aria-invalid={!!fieldError("quantity", quantity.trim().length > 0)}
@@ -157,12 +157,12 @@ export function CatalogueMovementDialog({
           </FormField>
 
           {type !== "receipt" ? (
-            <FormField label="工单号" htmlFor="catalogue-job" error={fieldError("jobNumber", jobNumber.trim().length > 0)}>
+            <FormField label="Job" htmlFor="catalogue-job" error={fieldError("jobNumber", jobNumber.trim().length > 0)}>
               <Input
                 id="catalogue-job"
                 value={jobNumber}
                 onChange={(event) => setJobNumber(event.target.value)}
-                placeholder="例如 CZ-JOB-2401"
+                placeholder="e.g. CZ-JOB-2401"
                 className="h-11"
                 autoComplete="off"
                 aria-invalid={!!fieldError("jobNumber", jobNumber.trim().length > 0)}
@@ -172,18 +172,18 @@ export function CatalogueMovementDialog({
 
           {type === "issue" ? (
             <FormField
-              label="领用人"
+              label="Recipient"
               htmlFor="catalogue-recipient"
               error={fieldError("recipient")}
-              hint="出库必填。从在职员工里选择，不会自动带上上次的领用人。"
+              hint="Required for an issue. Choose active staff. The previous recipient is not filled in."
             >
               <EmployeeNameSelect
                 id="catalogue-recipient"
-                label="领用人"
+                label="Recipient"
                 value={recipient}
                 onChange={setRecipient}
                 employees={state.employees}
-                placeholder={RECIPIENT_PLACEHOLDER}
+                placeholder="Select recipient"
                 invalid={!!fieldError("recipient")}
               />
             </FormField>
@@ -191,29 +191,29 @@ export function CatalogueMovementDialog({
 
           {type === "return" ? (
             <FormField
-              label="退回人（可选）"
+              label="Returned by (optional)"
               htmlFor="catalogue-recipient"
               error={fieldError("recipient")}
-              hint="可以不填。从在职员工里选择，不会自动带上上次的领用人。"
+              hint="Optional. Choose active staff. The previous recipient is not filled in."
             >
               <EmployeeNameSelect
                 id="catalogue-recipient"
-                label="退回人"
+                label="Returned by"
                 value={recipient}
                 onChange={setRecipient}
                 employees={state.employees}
                 allowEmpty
-                placeholder={RECIPIENT_PLACEHOLDER}
+                placeholder="Select recipient"
                 invalid={!!fieldError("recipient")}
               />
             </FormField>
           ) : null}
 
           {type === "receipt" ? (
-            <FormField label="供应商" htmlFor="catalogue-supplier" error={fieldError("supplierId")} hint="有报价时会先选最低的那一家，可以改。">
+            <FormField label="Supplier" htmlFor="catalogue-supplier" error={fieldError("supplierId")} hint="The lowest price is selected first. You can change it.">
               <OptionSelect
                 id="catalogue-supplier"
-                label="供应商"
+                label="Supplier"
                 value={supplierId}
                 onChange={setSupplierId}
                 options={supplierOptions}
@@ -231,30 +231,30 @@ export function CatalogueMovementDialog({
             />
           )}
 
-          <FormField label="操作人" htmlFor="catalogue-operator" error={fieldError("operator")}>
+          <FormField label="Operator" htmlFor="catalogue-operator" error={fieldError("operator")}>
             <EmployeeNameSelect
               id="catalogue-operator"
-              label="操作人"
+              label="Operator"
               value={operator}
               onChange={setOperator}
               employees={state.employees}
-              placeholder="选择操作人"
+              placeholder="Select operator"
               invalid={!!fieldError("operator")}
             />
           </FormField>
 
-          <FormField label="参考单号（可选）" htmlFor="catalogue-reference" error={fieldError("reference")}>
+          <FormField label="Reference (optional)" htmlFor="catalogue-reference" error={fieldError("reference")}>
             <Input
               id="catalogue-reference"
               value={reference}
               onChange={(event) => setReference(event.target.value)}
-              placeholder="送货单或参考号"
+              placeholder="Delivery note or reference"
               className="h-11"
               autoComplete="off"
             />
           </FormField>
 
-          <FormField label="备注（可选）" htmlFor="catalogue-notes" error={fieldError("notes")}>
+          <FormField label="Notes (optional)" htmlFor="catalogue-notes" error={fieldError("notes")}>
             <Textarea
               id="catalogue-notes"
               value={notes}
@@ -265,7 +265,7 @@ export function CatalogueMovementDialog({
 
           {type === "return" && jobBalance ? (
             <p className="text-xs leading-5 text-muted-foreground">
-              此工单已出库 {formatQty(jobBalance.issued)}，已退 {formatQty(jobBalance.returned)}，还可退 {formatQty(jobBalance.returnable)}。
+              Issued on this job {formatQty(jobBalance.issued)}, returned {formatQty(jobBalance.returned)}, returnable {formatQty(jobBalance.returnable)}.
             </p>
           ) : null}
 
@@ -273,7 +273,7 @@ export function CatalogueMovementDialog({
             <p className="rounded-lg bg-[#f3f8fb] px-3 py-2 text-sm text-[#1c3144]" role="status">
               {title} {formatQty(validation.value.quantity)} {unit.label}
               <span className="mt-1 block tabular-nums">
-                库存 {formatQty(validation.value.before)} → {formatQty(validation.value.after)}
+                On hand {formatQty(validation.value.before)} → {formatQty(validation.value.after)}
               </span>
             </p>
           ) : null}
@@ -286,10 +286,10 @@ export function CatalogueMovementDialog({
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" className="h-11 bg-white" onClick={onClose}>
-              取消
+              Cancel
             </Button>
             <Button type="submit" className="h-11 px-4" disabled={submitting} data-testid="catalogue-submit-movement">
-              {submitting ? "正在记账…" : submitLabel}
+              {submitting ? "Saving…" : submitLabel}
             </Button>
           </div>
         </form>
@@ -307,10 +307,10 @@ export function CatalogueMovementDialog({
         <p className="text-sm font-medium text-[#1c3144]">{title}</p>
         <div className="mt-1 mb-3">
           <p className="text-xs leading-5 text-muted-foreground">
-            {material.sku} · 库存 {formatQty(onHand)} {unit.label}
-            {lockedLocationCode ? ` · ${lockedLocationCode}` : ""}
+            {material.sku} · On hand {formatQty(onHand)} {unit.label}
+            {lockedLocationCode ? ` · ${displayStoredText(lockedLocationCode)}` : ""}
             {type === "issue" && typeof maxLocationQuantity === "number"
-              ? ` · 本位置最多 ${formatQty(maxLocationQuantity)} ${unit.label}`
+              ? ` · At most ${formatQty(maxLocationQuantity)} ${unit.label} here`
               : ""}
           </p>
           {notice ? <p className="mt-1 text-xs leading-5 text-[#1c3144]">{notice}</p> : null}
@@ -336,12 +336,9 @@ export function CatalogueMovementDialog({
             <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} className="mt-1 block font-normal" />
           </DialogTitle>
           <DialogDescription>
-            {material.sku} · 当前库存 {formatQty(onHand)} {unit.label}
-            {lockedLocationCode ? ` · 货位 ${lockedLocationCode}` : ""}
-            {type === "issue" && typeof maxLocationQuantity === "number"
-              ? ` · 本位置最多 ${formatQty(maxLocationQuantity)} ${unit.label}`
-              : ""}
-            。记入和出入库页同一本流水。
+            {`${material.sku} · On hand ${formatQty(onHand)} ${unit.label}${lockedLocationCode ? ` · Location ${displayStoredText(lockedLocationCode)}` : ""}${
+              type === "issue" && typeof maxLocationQuantity === "number" ? ` · At most ${formatQty(maxLocationQuantity)} ${unit.label} here` : ""
+            }. Saved to the same history as the stock page.`}
           </DialogDescription>
         </DialogHeader>
         {form}

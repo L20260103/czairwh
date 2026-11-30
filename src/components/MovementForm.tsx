@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BilingualName } from "@/components/BilingualName";
-import { formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName, defaultRecipientName, RECIPIENT_PLACEHOLDER } from "@/lib/inventory/catalog";
+import { displayStoredText, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
+import { defaultOperatorName, defaultRecipientName } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
@@ -19,9 +19,9 @@ import { useInventory } from "@/store/InventoryProvider";
 import { useRecordMovement } from "@/store/useRecordMovement";
 
 const MOVEMENT_TYPES: { id: MovementType; label: string; hint: string }[] = [
-  { id: "receipt", label: "入库", hint: "到货、期初或盘盈" },
-  { id: "issue", label: "出库", hint: "领到工单上" },
-  { id: "return", label: "退库", hint: "工单余料退回" },
+  { id: "receipt", label: "Receipt", hint: "Goods in, opening stock, or a gain" },
+  { id: "issue", label: "Issue", hint: "Issued to a job" },
+  { id: "return", label: "Return", hint: "Unused goods back from a job" },
 ];
 
 /** 入库 / 出库 / 退库表单 + 右侧预览。 */
@@ -115,12 +115,12 @@ export function MovementForm({
     setSubmitted(false);
   }
 
-  const submitLabel = type === "receipt" ? "确认入库" : type === "issue" ? "确认出库" : "确认退库";
+  const submitLabel = type === "receipt" ? "Save receipt" : type === "issue" ? "Save issue" : "Save return";
 
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
-        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="记账类型">
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Movement type">
           {MOVEMENT_TYPES.map((option) => {
             const checked = type === option.id;
             return (
@@ -147,22 +147,22 @@ export function MovementForm({
         {fieldError("type") ? <p className="mt-2 text-xs text-destructive">{fieldError("type")}</p> : null}
         {unknownMaterial ? (
           <p className="mt-3 text-xs text-[#8a4b16]" role="status">
-            链接里的物料不在目录中，请重新选择。
+            The material in this link is not in the catalogue. Choose another.
           </p>
         ) : null}
 
         <div className="mt-4 grid gap-4">
           <FormField
-            label="物料"
+            label="Material"
             htmlFor="material-search"
             error={fieldError("materialId")}
-            hint="可搜 SKU、名称、库位或型号。停用物料不会出现在这里。"
+            hint="Search SKU, name, location, or model. Inactive materials stay hidden."
           >
             <Input
               id="material-search"
               value={materialQuery}
               onChange={(event) => setMaterialQuery(event.target.value)}
-              placeholder="搜索 22mm、CZ-CU、冷媒柜"
+              placeholder="Search 22mm or CZ-CU"
               className="h-11"
               autoComplete="off"
               aria-invalid={!!fieldError("materialId")}
@@ -170,10 +170,10 @@ export function MovementForm({
           </FormField>
           <ul
             className="grid max-h-40 gap-1 overflow-auto rounded-lg border border-[#d5dee6] p-1 sm:max-h-56"
-            aria-label="物料候选"
+            aria-label="Material matches"
           >
             {candidates.length === 0 ? (
-              <li className="px-2 py-3 text-sm text-muted-foreground">没有匹配的物料。</li>
+              <li className="px-2 py-3 text-sm text-muted-foreground">No matching materials.</li>
             ) : (
               candidates.map((candidate) => {
                 const selected = candidate.id === materialId;
@@ -191,7 +191,7 @@ export function MovementForm({
                       <span className="min-w-0">
                         <BilingualName nameZh={candidate.nameZh} nameEn={candidate.nameEn} className="block text-sm font-medium" />
                         <span className="block text-xs text-muted-foreground">
-                          {joinMeta([candidate.sku, locationText(candidate.location)])}
+                          {joinMeta([candidate.sku, displayStoredText(locationText(candidate.location))])}
                         </span>
                       </span>
                       <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
@@ -205,13 +205,13 @@ export function MovementForm({
           </ul>
 
           <FormField
-            label="数量"
+            label="Quantity"
             htmlFor="quantity"
             error={fieldError("quantity", quantity.trim().length > 0)}
             hint={
               material
-                ? `单位「${getUnit(material.unit).label}」${getUnit(material.unit).integer ? "只接受整数" : "最多两位小数"}。不能为 0 或负数。`
-                : "先选择物料。"
+                ? `Unit ${getUnit(material.unit).label}. ${getUnit(material.unit).integer ? "Whole numbers only" : "Up to two decimal places"}. Cannot be 0 or negative.`
+                : "Choose a material first."
             }
           >
             <Input
@@ -219,7 +219,7 @@ export function MovementForm({
               inputMode="decimal"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              placeholder={material && !getUnit(material.unit).integer ? "例如 2.5" : "例如 2"}
+              placeholder={material && !getUnit(material.unit).integer ? "e.g. 2.5" : "e.g. 2"}
               className="h-11 tabular-nums"
               autoComplete="off"
               aria-invalid={!!fieldError("quantity", quantity.trim().length > 0)}
@@ -228,16 +228,16 @@ export function MovementForm({
 
           {type !== "receipt" ? (
             <FormField
-              label="工单号"
+              label="Job"
               htmlFor="job-number"
               error={fieldError("jobNumber", jobNumber.trim().length > 0)}
-              hint="手填。真实单号规则还没定。"
+              hint="Typed in. There is no fixed job-number format yet."
             >
               <Input
                 id="job-number"
                 value={jobNumber}
                 onChange={(event) => setJobNumber(event.target.value)}
-                placeholder="例如 CZ-JOB-2401"
+                placeholder="e.g. CZ-JOB-2401"
                 className="h-11"
                 autoComplete="off"
                 aria-invalid={!!fieldError("jobNumber", jobNumber.trim().length > 0)}
@@ -247,18 +247,18 @@ export function MovementForm({
 
           {type === "issue" ? (
             <FormField
-              label="领用人"
+              label="Recipient"
               htmlFor="recipient"
               error={fieldError("recipient")}
-              hint="出库必填。从在职员工里选择，不会自动带上上次的领用人。"
+              hint="Required for an issue. Choose active staff. The previous recipient is not filled in."
             >
               <EmployeeNameSelect
                 id="recipient"
-                label="领用人"
+                label="Recipient"
                 value={recipient}
                 onChange={setRecipient}
                 employees={state.employees}
-                placeholder={RECIPIENT_PLACEHOLDER}
+                placeholder="Select recipient"
                 invalid={!!fieldError("recipient")}
               />
             </FormField>
@@ -266,19 +266,19 @@ export function MovementForm({
 
           {type === "return" ? (
             <FormField
-              label="退回人（可选）"
+              label="Returned by (optional)"
               htmlFor="recipient"
               error={fieldError("recipient")}
-              hint="可以不填。从在职员工里选择，不会自动带上上次的领用人。"
+              hint="Optional. Choose active staff. The previous recipient is not filled in."
             >
               <EmployeeNameSelect
                 id="recipient"
-                label="退回人"
+                label="Returned by"
                 value={recipient}
                 onChange={setRecipient}
                 employees={state.employees}
                 allowEmpty
-                placeholder={RECIPIENT_PLACEHOLDER}
+                placeholder="Select recipient"
                 invalid={!!fieldError("recipient")}
               />
             </FormField>
@@ -286,16 +286,16 @@ export function MovementForm({
 
           {type === "receipt" ? (
             <FormField
-              label="参考单号（可选）"
+              label="Reference (optional)"
               htmlFor="reference"
               error={fieldError("reference")}
-              hint="送货单或供应商文字。这里没有供应商档案。"
+              hint="Delivery note or other reference."
             >
               <Input
                 id="reference"
                 value={reference}
                 onChange={(event) => setReference(event.target.value)}
-                placeholder="例如送货单 DN-1102"
+                placeholder="e.g. DN-1102"
                 className="h-11"
                 autoComplete="off"
               />
@@ -303,14 +303,14 @@ export function MovementForm({
           ) : null}
 
           {type === "receipt" ? (
-            <FormField label="供应商（可选）" htmlFor="movement-supplier" error={fieldError("supplierId")} hint="入库可以记下是哪家供应商来的货。">
+            <FormField label="Supplier (optional)" htmlFor="movement-supplier" error={fieldError("supplierId")} hint="You can record which supplier sent the goods.">
               <OptionSelect
                 id="movement-supplier"
-                label="供应商"
+                label="Supplier"
                 value={supplierId}
                 onChange={setSupplierId}
                 options={[
-                  { value: "none", label: state.suppliers.length === 0 ? "还没有供应商" : "不指定供应商" },
+                  { value: "none", label: state.suppliers.length === 0 ? "No suppliers yet" : "No supplier" },
                   ...state.suppliers.map((supplier) => {
                     const offer = state.supplierProducts
                       .filter((item) => item.supplierId === supplier.id && item.materialId === materialId)
@@ -334,28 +334,28 @@ export function MovementForm({
           />
 
           <FormField
-            label="操作人"
+            label="Operator"
             htmlFor="operator"
             error={fieldError("operator")}
-            hint="从在职员工里选。不在名单上的旧值会留在这里，直到你改选别人。没有登录，这个名字不能证明是谁操作的。"
+            hint="Choose active staff. A value that is not on the list stays until you pick someone else. There is no sign-in, so this name does not prove who did it."
           >
             <EmployeeNameSelect
               id="operator"
-              label="操作人"
+              label="Operator"
               value={operator}
               onChange={setOperator}
               employees={state.employees}
-              placeholder="选择操作人"
+              placeholder="Select operator"
               invalid={!!fieldError("operator")}
             />
           </FormField>
 
-          <FormField label="备注（可选）" htmlFor="notes" error={fieldError("notes")}>
+          <FormField label="Notes (optional)" htmlFor="notes" error={fieldError("notes")}>
             <Textarea
               id="notes"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="例如 二楼机房，或写明为什么和上一笔看起来一样"
+              placeholder="e.g. level 2 plant room, or why this looks like the previous line"
               className="min-h-20"
             />
           </FormField>
@@ -369,35 +369,35 @@ export function MovementForm({
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button type="submit" className="h-11 px-5" disabled={submitting} data-testid="submit-movement">
-            {submitting ? "正在记账…" : submitLabel}
+            {submitting ? "Saving…" : submitLabel}
           </Button>
           <p className="text-xs leading-5 text-muted-foreground">
-            数量、物料和类型记账后不能改。操作人、工单、领用、参考和备注可以在流水里改。数量为 0、负数、超过库存，或退库超过该工单领用时，不会写入流水。
+            Quantity, material, and type cannot be changed after saving. Operator, job, recipient, reference, and notes can be edited in History. A quantity of 0, a negative, more than on hand, or a return above what the job issued is not saved.
           </p>
         </div>
       </div>
 
       <aside className="h-fit rounded-xl bg-[#1c3144] p-4 text-[#e7eef5] xl:sticky xl:top-28">
-        <p className="text-xs tracking-wide text-[#b7c6d4]">本笔预览</p>
+        <p className="text-xs tracking-wide text-[#b7c6d4]">Preview</p>
         {material ? (
           <div className="mt-3 space-y-3">
             <div>
               <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} className="text-base font-semibold" />
               <p className="text-xs text-[#b7c6d4]">
-                {joinMeta([material.sku, locationText(material.location)])}
+                {joinMeta([material.sku, displayStoredText(locationText(material.location))])}
               </p>
             </div>
             <div data-testid="stock-preview">
-              <p className="text-xs text-[#b7c6d4]">当前库存</p>
+              <p className="text-xs text-[#b7c6d4]">On hand</p>
               <p className="text-3xl font-semibold tabular-nums">
                 {formatQty(onHand)}
                 <span className="ml-1 text-sm font-normal text-[#b7c6d4]">{getUnit(material.unit).label}</span>
               </p>
-              <p className="text-xs text-[#b7c6d4]">最低库存 {formatQty(material.minStock)}</p>
+              <p className="text-xs text-[#b7c6d4]">Min {formatQty(material.minStock)}</p>
             </div>
             {type === "return" && jobBalance ? (
               <p className="text-xs leading-5 text-[#d7e4ee]">
-                此工单已出库 {formatQty(jobBalance.issued)}，已退 {formatQty(jobBalance.returned)}，还可退 {formatQty(jobBalance.returnable)}。
+                Issued on this job {formatQty(jobBalance.issued)}, returned {formatQty(jobBalance.returned)}, returnable {formatQty(jobBalance.returnable)}.
               </p>
             ) : null}
             {validation.ok ? (
@@ -414,12 +414,12 @@ export function MovementForm({
                   errors.materialId ||
                   errors.operator ||
                   errors.recipient ||
-                  "把必填项补齐后，这里会显示变动前和变动后。"}
+                  "Fill in the required fields to see before and after."}
               </p>
             )}
           </div>
         ) : (
-          <p className="mt-3 text-sm text-[#b7c6d4]">选择物料后，这里显示库存和记账结果。</p>
+          <p className="mt-3 text-sm text-[#b7c6d4]">Choose a material to see on hand and the result.</p>
         )}
       </aside>
     </form>

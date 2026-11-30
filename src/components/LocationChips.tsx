@@ -1,3 +1,4 @@
+import { displayStoredText } from "@/lib/format";
 import { Link } from "@/lib/router";
 import { useLocations } from "@/store/LocationProvider";
 
@@ -21,7 +22,7 @@ export function LocationChips({ materialId, emptyLabel }: { materialId: string; 
             href={`/map?loc=${encodeURIComponent(code)}`}
             className="inline-flex rounded-full bg-[#fff4e8] px-2 py-0.5 text-[11px] font-medium text-[#8a4b16] ring-1 ring-[#e7c39a] hover:ring-[#c4844a]"
           >
-            {code}
+            {displayStoredText(code)}
           </Link>
         </li>
       ))}

@@ -26,17 +26,12 @@ export function MaterialSpecs({ rows, onChange }: { rows: SpecEditRow[]; onChang
       {visible.length > 0 ? (
         <>
           <h3 id="material-specs" className="text-sm font-semibold text-[#1c3144]">
-            技术参数 / Specs
+            Specs
           </h3>
           <dl className="mt-3 grid grid-cols-[minmax(6.75rem,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2">
             {visible.map((entry) => (
               <Fragment key={entry.key}>
-                <dt>
-                  <span className="block text-[13px] font-medium leading-5 text-[#1c3144]">{entry.label.primary}</span>
-                  {entry.label.secondary ? (
-                    <span className="block text-[11px] leading-4 text-muted-foreground">{entry.label.secondary}</span>
-                  ) : null}
-                </dt>
+                <dt className="text-[13px] font-medium leading-5 text-[#1c3144]">{entry.label.secondary || entry.label.primary}</dt>
                 <dd className="min-w-0 self-center break-words text-sm leading-5 text-[#1c3144]">{entry.text}</dd>
               </Fragment>
             ))}
@@ -45,35 +40,35 @@ export function MaterialSpecs({ rows, onChange }: { rows: SpecEditRow[]; onChang
       ) : null}
       <details className={visible.length > 0 ? "mt-3 border-t border-[#d5e3ea] pt-3" : undefined}>
         <summary className="cursor-pointer text-sm font-medium text-[#1f5f78]">
-          {visible.length > 0 ? "编辑参数 / Edit specs" : "添加技术参数 / Add specs"}
+          {visible.length > 0 ? "Edit specs" : "Add specs"}
         </summary>
-        <div className="mt-3 grid gap-2" aria-label="技术参数键值">
+        <div className="mt-3 grid gap-2" aria-label="Spec rows">
           {rows.map((row, index) => (
             <div key={row.id} className="grid gap-2 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_auto]">
               <Input
                 value={row.key}
                 onChange={(event) => update(row.id, { key: event.target.value })}
                 className="h-10 bg-white"
-                placeholder="参数名，例如 refrigerant"
-                aria-label={`参数名 ${index + 1}`}
+                placeholder="Name, e.g. refrigerant"
+                aria-label={`Spec name ${index + 1}`}
                 autoComplete="off"
               />
               <Input
                 value={row.value}
                 onChange={(event) => update(row.id, { value: event.target.value })}
                 className="h-10 bg-white"
-                placeholder="参数值"
-                aria-label={`参数值 ${index + 1}`}
+                placeholder="Value"
+                aria-label={`Spec value ${index + 1}`}
                 autoComplete="off"
               />
               <Button type="button" variant="outline" className="h-10 bg-white" onClick={() => remove(row.id)}>
-                移除
+                Remove
               </Button>
             </div>
           ))}
           <div>
             <Button type="button" variant="outline" className="h-10 bg-white" onClick={add}>
-              添加一行
+              Add row
             </Button>
           </div>
         </div>

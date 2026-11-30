@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronDownIcon } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { displayStoredText } from "@/lib/format";
 import { compareEmployees } from "@/lib/inventory/catalog";
 import { normalizeText } from "@/lib/inventory/inventory";
 import type { Employee } from "@/lib/inventory/types";
@@ -37,7 +38,7 @@ export function EmployeeNameSelect({
   employees,
   disabled,
   allowEmpty = false,
-  placeholder = "选择员工",
+  placeholder = "Select staff",
   invalid,
 }: {
   id?: string;
@@ -67,10 +68,14 @@ export function EmployeeNameSelect({
   const known = active.some((employee) => normalizeText(employee.name) === normalizeText(value));
   const legacy = value.trim() && !known ? value : "";
   const query = search.trim().toLowerCase();
-  const matches = (name: string) => !query || name.toLowerCase().includes(query);
-  const visible = active.filter((employee) => matches(employee.name));
-  const showLegacy = !!legacy && matches(legacy);
-  const showEmpty = allowEmpty && (!query || "不填".includes(query));
+  const emptyLabel = "None";
+  const matchesName = (name: string) => {
+    if (!query) return true;
+    return name.toLowerCase().includes(query) || displayStoredText(name).toLowerCase().includes(query);
+  };
+  const visible = active.filter((employee) => matchesName(employee.name));
+  const showLegacy = !!legacy && matchesName(legacy);
+  const showEmpty = allowEmpty && (!query || emptyLabel.toLowerCase().includes(query));
   const options: { key: string; name: string; kind: "empty" | "legacy" | "employee" }[] = [
     ...(showEmpty ? [{ key: "empty", name: "", kind: "empty" as const }] : []),
     ...(showLegacy ? [{ key: `legacy:${legacy}`, name: legacy, kind: "legacy" as const }] : []),
@@ -157,7 +162,7 @@ export function EmployeeNameSelect({
           >
             <ul id={listId} role="listbox" aria-label={label} className="overflow-auto p-1" style={{ maxHeight: box.maxHeight }}>
               {options.length === 0 ? (
-                <li className="px-2 py-3 text-sm text-muted-foreground">没有匹配的员工。</li>
+                <li className="px-2 py-3 text-sm text-muted-foreground">No matching staff.</li>
               ) : (
                 options.map((option, index) => {
                   const selected = option.kind === "empty" ? value.trim() === "" : normalizeText(option.name) === normalizeText(value);
@@ -181,9 +186,9 @@ export function EmployeeNameSelect({
                         }}
                         onMouseEnter={() => setHighlight(index)}
                       >
-                        <span>{option.kind === "empty" ? "不填" : option.name}</span>
+                        <span>{option.kind === "empty" ? emptyLabel : displayStoredText(option.name)}</span>
                         {option.kind === "legacy" ? (
-                          <span className="shrink-0 text-[11px] text-muted-foreground">当前值，不在名单</span>
+                          <span className="shrink-0 text-[11px] text-muted-foreground">Not on the list</span>
                         ) : null}
                       </button>
                     </li>
@@ -192,7 +197,7 @@ export function EmployeeNameSelect({
               )}
             </ul>
             <p className="border-t border-[#e4ebf0] px-2 py-1.5 text-xs text-muted-foreground">
-              共 {active.length} 名在职员工 / active staff
+              {active.length} active
             </p>
           </div>,
           document.body,
@@ -223,7 +228,7 @@ export function EmployeeNameSelect({
           !value.trim() && "text-muted-foreground",
         )}
       >
-        <span className="min-w-0 flex-1 truncate">{value.trim() ? value : placeholder}</span>
+        <span className="min-w-0 flex-1 truncate">{value.trim() ? displayStoredText(value) : placeholder}</span>
         <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </button>
       {open ? (
@@ -235,8 +240,8 @@ export function EmployeeNameSelect({
             setHighlight(0);
           }}
           onKeyDown={onSearchKeyDown}
-          placeholder="搜索姓名 / Search name"
-          aria-label={`搜索${label}`}
+          placeholder="Search name"
+          aria-label={`Search ${label}`}
           aria-controls={listId}
           aria-expanded={open}
           autoComplete="off"

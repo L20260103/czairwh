@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { CellDetailSheet } from "@/components/CellDetailSheet";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { bilingualLabel, displayStoredText } from "@/lib/format";
 import { formatQty } from "@/lib/inventory/inventory";
 import { cellAt, columnKeys, levelsDescending, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import { getUnit } from "@/lib/inventory/units";
@@ -48,16 +49,16 @@ export function BaySheet({
           style={desktop ? { width: "min(34rem, 100vw)" } : { maxHeight: "85dvh" }}
         >
           <SheetHeader className="border-b border-[#d5dee6] pr-12">
-            <SheetTitle>{shelf ? bay : `${bay}格`}</SheetTitle>
+            <SheetTitle>{shelf ? displayStoredText(bay) : `Bay ${displayStoredText(bay)}`}</SheetTitle>
             <SheetDescription>
-              {zone}
+              {displayStoredText(zone)}
               {zone ? " · " : ""}
-              正面，上层在上
+              Front view. Upper levels at the top.
             </SheetDescription>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             {cells.length === 0 ? (
-              <p className="text-sm text-muted-foreground">这个货架没有货位数据。</p>
+              <p className="text-sm text-muted-foreground">This bay has no cells.</p>
             ) : (
               <FrontView
                 cells={cells}
@@ -108,7 +109,7 @@ function FrontView({
           if (!cell) return null;
           return (
             <div key={cell.code}>
-              <p className="mb-1 text-xs text-muted-foreground">第{level}层</p>
+              <p className="mb-1 text-xs text-muted-foreground">Level {level}</p>
               <LocationCell
                 cell={cell}
                 items={byCode.get(cell.code) ?? []}
@@ -128,7 +129,7 @@ function FrontView({
       <div />
       {cols.map((col) => (
         <div key={String(col)} className="pb-1 text-center text-xs text-muted-foreground">
-          {col == null ? "" : `第${col}列`}
+          {col == null ? "" : `Col ${col}`}
         </div>
       ))}
       {levels.map((level) => (
@@ -166,7 +167,7 @@ function LevelRow({
 }) {
   return (
     <>
-      <div className="pt-2 text-xs whitespace-nowrap text-muted-foreground">第{level}层</div>
+      <div className="pt-2 text-xs whitespace-nowrap text-muted-foreground">Level {level}</div>
       {cols.map((col) => {
         const cell = cellAt(cells, col, level);
         if (!cell) return <div key={`${col}-${level}`} />;
@@ -215,10 +216,10 @@ function LocationCell({
         active ? "ring-2 ring-[#143044]" : highlighted ? "ring-2 ring-[#1f5f78]" : "",
       )}
     >
-      <p className="font-semibold text-[#1c3144]">{cell.code}</p>
+      <p className="font-semibold text-[#1c3144]">{displayStoredText(cell.code)}</p>
       {items.map((item) => {
         const material = state.materials.find((entry) => entry.id === item.materialId);
-        const name = material ? material.nameZh.trim() || material.nameEn.trim() || material.sku : "未知物料";
+        const name = material ? bilingualLabel(material.nameZh, material.nameEn) || material.sku : "Unknown material";
         const unit = material ? getUnit(material.unit).label : "";
         return (
           <p key={item.id} className="mt-1 text-xs leading-4 text-[#1c3144]">
@@ -232,7 +233,7 @@ function LocationCell({
       })}
       {note ? (
         <p className="mt-1 truncate text-xs leading-4 text-[#1c3144]" data-testid="location-note">
-          {note}
+          {displayStoredText(note)}
         </p>
       ) : null}
     </button>

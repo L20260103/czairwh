@@ -61,7 +61,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
       return;
     }
     if (specRows.some((row) => !row.key.trim() && row.value.trim())) {
-      const message = "技术参数写了值，但参数名是空的。";
+      const message = "A spec value is missing its name.";
       setErrors({ form: message });
       toast.error(message);
       return;
@@ -77,10 +77,10 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
       if (!result.ok) {
         if (result.materialId) setPersistedId(result.materialId);
         setErrors(result.errors);
-        toast.error(result.errors.form ?? result.errors.offers ?? "请先改掉标红的字段");
+        toast.error(result.errors.form ?? result.errors.offers ?? "Fix the highlighted fields");
         return;
       }
-      toast.success(persistedId ? "物料已更新" : "物料已加入目录");
+      toast.success(persistedId ? "Material updated" : "Material added");
       onClose();
     } finally {
       setSaving(false);
@@ -94,7 +94,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
       toast.error(result.error);
       return;
     }
-    toast.success("物料已从目录删除");
+    toast.success("Material deleted");
     onClose();
   }
 
@@ -102,17 +102,17 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-2xl" style={{ maxWidth: "42rem" }}>
         <DialogHeader>
-          <DialogTitle>{persistedId ? "编辑物料" : "新增物料"}</DialogTitle>
-          <DialogDescription>中文名和英文名至少填一个，两边都有时显示为「中文 English」。保存后所有打开这个网址的人都会看到。</DialogDescription>
+          <DialogTitle>{persistedId ? "Edit material" : "Add material"}</DialogTitle>
+          <DialogDescription>Enter a Chinese name, an English name, or both. The catalogue shows the English name when one is set. Everyone who opens this site sees the saved material.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
-          <FormField label="SKU" htmlFor="sku" error={errors.sku} hint={locked ? "已有流水，SKU 不能改。" : "字母、数字和连字符。"}>
+          <FormField label="SKU" htmlFor="sku" error={errors.sku} hint={locked ? "This material has movements, so the SKU cannot change." : "Letters, numbers, and hyphens."}>
             <Input id="sku" value={sku} onChange={(event) => setSku(event.target.value)} readOnly={locked} className="h-11" aria-invalid={!!errors.sku} />
           </FormField>
-          <FormField label="中文名" htmlFor="material-name-zh" error={errors.nameZh} hint="可以只填英文名。">
+          <FormField label="Chinese name" htmlFor="material-name-zh" error={errors.nameZh} hint="The English name is enough on its own.">
             <Input id="material-name-zh" value={nameZh} onChange={(event) => setNameZh(event.target.value)} className="h-11" aria-invalid={!!errors.nameZh} />
           </FormField>
-          <FormField label="英文名" htmlFor="material-name-en" error={errors.nameEn}>
+          <FormField label="English name" htmlFor="material-name-en" error={errors.nameEn}>
             <Input id="material-name-en" value={nameEn} onChange={(event) => setNameEn(event.target.value)} className="h-11" aria-invalid={!!errors.nameEn} />
           </FormField>
           <MaterialSpecs
@@ -122,25 +122,25 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               setSpecRows(next);
             }}
           />
-          <FormField label="类别" htmlFor="category" error={errors.categoryId} hint="从类别表里选。没有写死的类别清单。">
+          <FormField label="Category" htmlFor="category" error={errors.categoryId} hint="Choose from the category list.">
             {state.categories.length === 0 ? (
               <p className="text-sm text-[#8a4b16]">
-                还没有类别。请先到<Link href="/categories" className="text-[#1f5f78]">类别</Link>新增。
+                No categories yet. Add one on the <Link href="/categories" className="text-[#1f5f78]">Categories</Link> page.
               </p>
             ) : (
               <OptionSelect
                 id="category"
-                label="类别"
+                label="Category"
                 value={categoryId}
                 onChange={setCategoryId}
-                options={[{ value: "none", label: "请选择类别" }, ...categorySelectOptions(state.categories)]}
+                options={[{ value: "none", label: "Choose a category" }, ...categorySelectOptions(state.categories)]}
               />
             )}
           </FormField>
-          <FormField label="单位" htmlFor="unit" error={errors.unit} hint={locked ? "已有流水，单位不能改。" : "个数类只能整数记账，米和千克可以有小数。"}>
+          <FormField label="Unit" htmlFor="unit" error={errors.unit} hint={locked ? "This material has movements, so the unit cannot change." : "Piece-type units are whole numbers. Metres and kilograms can have decimals."}>
             <OptionSelect
               id="unit"
-              label="单位"
+              label="Unit"
               value={unit}
               disabled={locked}
               onChange={(value) => {
@@ -148,11 +148,11 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               }}
               options={UNITS.map((item) => ({
                 value: item.code,
-                label: `${item.label} · ${item.en} · ${item.integer ? "整数" : "可含小数"}`,
+                label: `${item.label} · ${item.integer ? "Whole number" : "Decimals"}`,
               }))}
             />
           </FormField>
-          <FormField label="存放位置（选填） / Location (optional)" htmlFor="location" error={errors.location} hint="可以不填。最多 40 个字。">
+          <FormField label="Location (optional)" htmlFor="location" error={errors.location} hint="Optional. Up to 40 characters.">
             <Input id="location" value={location} onChange={(event) => setLocation(event.target.value)} list="location-options" maxLength={40} className="h-11" aria-invalid={!!errors.location} />
             <datalist id="location-options">
               {LOCATION_SUGGESTIONS.map((option) => (
@@ -160,46 +160,46 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               ))}
             </datalist>
           </FormField>
-          <FormField label="最低库存" htmlFor="min-stock" error={errors.minStock} hint="填 0 表示不监控。不会改变现存数量。">
+          <FormField label="Minimum" htmlFor="min-stock" error={errors.minStock} hint="0 means do not watch it. This does not change on hand.">
             <Input id="min-stock" inputMode="decimal" value={minStock} onChange={(event) => setMinStock(event.target.value)} className="h-11 tabular-nums" aria-invalid={!!errors.minStock} />
           </FormField>
-          <FormField label="备注" htmlFor="material-note" error={errors.note}>
+          <FormField label="Notes" htmlFor="material-note" error={errors.note}>
             <Textarea id="material-note" value={note} onChange={(event) => setNote(event.target.value)} />
           </FormField>
           <SupplierOffersEditor offers={offers} suppliers={state.suppliers} onChange={setOffers} />
           {errors.offers ? <p className="text-sm text-destructive">{errors.offers}</p> : null}
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant={active ? "default" : "outline"} onClick={() => setActive(true)}>
-              启用
+              Active
             </Button>
             <Button type="button" variant={active ? "outline" : "default"} onClick={() => setActive(false)}>
-              停用
+              Inactive
             </Button>
           </div>
           {errors.form ? <p className="text-sm text-destructive">{errors.form}</p> : null}
           <DialogFooter>
             {persistedId && !locked && !confirmDelete ? (
               <Button type="button" variant="destructive" onClick={() => setConfirmDelete(true)}>
-                删除
+                Delete
               </Button>
             ) : null}
             <Button type="button" variant="outline" onClick={onClose}>
-              取消
+              Cancel
             </Button>
             <Button type="submit" disabled={saving || state.categories.length === 0}>
-              {saving ? "正在保存…" : "保存物料"}
+              {saving ? "Saving…" : "Save material"}
             </Button>
           </DialogFooter>
-          {locked ? <p className="text-xs text-muted-foreground">已有流水，不能删除。可以停用，历史仍保留。有报价时也要先移除报价才能删除。</p> : null}
+          {locked ? <p className="text-xs text-muted-foreground">This material has movements, so it cannot be deleted. You can mark it inactive. History stays. Remove prices before deleting a material that has them.</p> : null}
           {confirmDelete ? (
             <div className="rounded-lg bg-[#fff1ef] p-3 text-sm text-[#8d2f2f]">
-              <p>删除后这条目录就没了。它还没有任何流水。若还有供应商报价，需要先移除。</p>
+              <p>This removes the catalogue row. It has no movements. Remove supplier prices first if there are any.</p>
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
-                  取消删除
+                  Keep
                 </Button>
                 <Button type="button" variant="destructive" onClick={() => void handleDelete()}>
-                  确认删除
+                  Delete
                 </Button>
               </div>
             </div>

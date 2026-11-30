@@ -6,8 +6,8 @@ import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { formatMelbourneTime, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName, RECIPIENT_PLACEHOLDER } from "@/lib/inventory/catalog";
+import { bilingualLabel, displayStoredText, formatMelbourneTime, movementTypeLabel } from "@/lib/format";
+import { defaultOperatorName } from "@/lib/inventory/catalog";
 import {
   MAP_PLACE_REFERENCE,
   MAP_REMOVE_REFERENCE,
@@ -32,7 +32,7 @@ type Action = "issue" | "receipt" | "return" | "place" | "count" | "move" | "edi
 type IssueFields = { jobNumber: string; recipient: string; reference: string };
 
 function movementError(errors: MovementErrors): string {
-  return errors.form ?? errors.quantity ?? errors.jobNumber ?? errors.recipient ?? errors.operator ?? errors.reference ?? "没能记账";
+  return errors.form ?? errors.quantity ?? errors.jobNumber ?? errors.recipient ?? errors.operator ?? errors.reference ?? "Could not save";
 }
 
 function locatedQuantity(placements: MaterialPlacement[], materialId: string): number {
@@ -94,7 +94,7 @@ export function CellDetailSheet({
       >
         <SheetHeader className="border-b border-[#d5dee6] pr-12">
           <SheetTitle>{cell.code}</SheetTitle>
-          <SheetDescription>{noted ? cell.notes : selected ? "本位置物料" : "空"}</SheetDescription>
+          <SheetDescription>{noted ? displayStoredText(cell.notes) : selected ? "On this cell" : "Empty"}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           {items.length > 0 ? (
@@ -109,7 +109,7 @@ export function CellDetailSheet({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">这个格子没有物料。</p>
+            <p className="text-sm text-muted-foreground">Nothing on this cell.</p>
           )}
 
           <div className="mt-4 grid grid-cols-3 gap-2">
@@ -121,7 +121,7 @@ export function CellDetailSheet({
               data-testid="cell-action-issue"
               onClick={() => toggle("issue")}
             >
-              出库
+              Issue
             </Button>
             <Button
               type="button"
@@ -131,7 +131,7 @@ export function CellDetailSheet({
               data-testid="cell-action-receipt"
               onClick={() => toggle("receipt")}
             >
-              入库
+              Receipt
             </Button>
             <Button
               type="button"
@@ -140,7 +140,7 @@ export function CellDetailSheet({
               data-testid="cell-action-place"
               onClick={() => toggle("place")}
             >
-              放入物料
+              Place material
             </Button>
           </div>
 
@@ -152,30 +152,30 @@ export function CellDetailSheet({
             data-testid="cell-action-more"
             onClick={() => setMore((open) => !open)}
           >
-            更多
+            More
           </Button>
           {more ? (
             <div className="mt-2 flex flex-wrap gap-2">
               <MoreButton disabled={!material} pressed={materialAction === "return"} onClick={() => toggle("return")}>
-                退库
+                Return
               </MoreButton>
               <MoreButton disabled={!material} pressed={materialAction === "count"} onClick={() => toggle("count")}>
-                盘点
+                Stocktake
               </MoreButton>
               <MoreButton disabled={!material} pressed={materialAction === "move"} onClick={() => toggle("move")}>
-                移到别处
+                Move
               </MoreButton>
               <MoreButton disabled={!material} pressed={materialAction === "issue" && issuePreset?.reference === MAP_REMOVE_REFERENCE} onClick={openRemoval}>
-                移出
+                Remove
               </MoreButton>
               <MoreButton disabled={!material} pressed={materialAction === "edit"} onClick={() => toggle("edit")}>
-                编辑
+                Edit
               </MoreButton>
               <MoreButton disabled={!selected} pressed={materialAction === "history"} onClick={() => toggle("history")}>
-                本位置记录
+                History
               </MoreButton>
               <MoreButton pressed={action === "note"} onClick={() => toggle("note")} testId="cell-action-note">
-                备注
+                Note
               </MoreButton>
             </div>
           ) : null}
@@ -201,11 +201,11 @@ export function CellDetailSheet({
               initialReference={materialAction === "issue" ? (issuePreset?.reference ?? "") : ""}
               notice={
                 materialAction === "receipt"
-                  ? "新到货，总库存会增加。已在库的请用放入物料。"
+                  ? "New goods. On hand increases. Stock already in the warehouse uses Place material."
                   : materialAction === "return"
-                    ? "退回这个格子，总库存一起增加。"
+                    ? "Returned onto this cell. On hand increases too."
                     : issuePreset?.reference === MAP_REMOVE_REFERENCE
-                      ? "移出并出库，总库存减少。参考单号和备注分开写。"
+                      ? "Removes the goods and issues them. On hand decreases. Keep reference and notes separate."
                       : undefined
               }
               onClose={() => setAction(null)}
@@ -251,10 +251,10 @@ export function CellDetailSheet({
                   });
                   setBusy(false);
                   if (!saved.ok) {
-                    toast.error(`已出库，货位数量没改成。（${saved.error}）`);
+                    toast.error(`Issued, but the cell quantity was not updated. (${saved.error})`);
                     return;
                   }
-                  toast.success(quantity > 0 ? "已出库" : `已从 ${cell.code} 出库`);
+                  toast.success(quantity > 0 ? "Issued" : `Issued from ${displayStoredText(cell.code)}`);
                   setAction(null);
                   return;
                 }
@@ -294,11 +294,11 @@ export function CellDetailSheet({
                   setBusy(false);
                   if (!saved.ok) {
                     toast.error(
-                      split.receipt > 0 ? `已入库，但格子数量没改成。再保存一次即可，不会重复入库。（${saved.error}）` : saved.error,
+                      split.receipt > 0 ? `Received, but the cell quantity was not updated. Save again. It will not receipt twice. (${saved.error})` : saved.error,
                     );
                     return;
                   }
-                  toast.success(split.receipt > 0 ? `已改数量，入库 ${formatQty(split.receipt)}` : "已改这个货位的数量");
+                  toast.success(split.receipt > 0 ? `Quantity updated. Receipt ${formatQty(split.receipt)}` : "Cell quantity updated");
                   setAction(null);
                   return;
                 }
@@ -314,7 +314,7 @@ export function CellDetailSheet({
                   toast.error(saved.error);
                   return;
                 }
-                toast.success("已改这个货位的数量");
+                toast.success("Cell quantity updated");
                 setAction(null);
               }}
             />
@@ -339,7 +339,7 @@ export function CellDetailSheet({
                   toast.error(result.error);
                   return;
                 }
-                toast.success(`已移到 ${toCode}`);
+                toast.success(`Moved to ${displayStoredText(toCode)}`);
                 setAction(null);
               }}
             />
@@ -354,7 +354,7 @@ export function CellDetailSheet({
               onSave={async (counted) => {
                 const diff = toCents(counted) - toCents(selected.quantity);
                 if (diff === 0) {
-                  toast.success("数量没有变化");
+                  toast.success("Quantity unchanged");
                   setAction(null);
                   return;
                 }
@@ -375,10 +375,10 @@ export function CellDetailSheet({
                 });
                 setBusy(false);
                 if (!result.ok) {
-                  toast.error(result.errors.form ?? result.errors.quantity ?? result.errors.reference ?? "没能盘点");
+                  toast.error(result.errors.form ?? result.errors.quantity ?? result.errors.reference ?? "Could not save the stocktake");
                   return;
                 }
-                toast.success(diff > 0 ? "已按盘点入库" : "已按盘点出库");
+                toast.success(diff > 0 ? "Stocktake in saved" : "Stocktake out saved");
                 setAction(null);
               }}
             />
@@ -411,7 +411,7 @@ function MaterialRow({
     0,
   );
   const unplaced = toCents(onHand) - located;
-  const name = material ? material.nameZh.trim() || material.nameEn.trim() || material.sku : "物料已不在目录里";
+  const name = material ? bilingualLabel(material.nameZh, material.nameEn) || material.sku : "Missing material";
 
   return (
     <li>
@@ -426,20 +426,20 @@ function MaterialRow({
       >
         <span className="block text-sm font-medium text-[#1c3144]">{name}</span>
         <span className="mt-0.5 block text-xs font-medium text-[#1c3144]" data-testid="location-qty">
-          本位置 {formatQty(placement.quantity)}
+          Here {formatQty(placement.quantity)}
           {unit ? ` ${unit.label}` : ""}
         </span>
         {material && unplaced > 0 ? (
           <span className="mt-0.5 block text-xs text-[#8a4b16]">
-            另有 {formatQty(fromCents(unplaced))} {unit?.label} 未定位
+            {formatQty(fromCents(unplaced))} {unit?.label} unlocated
           </span>
         ) : null}
         {material && unplaced < 0 ? (
           <span className="mt-0.5 block text-xs text-[#8a4b16]">
-            货位合计比库存多 {formatQty(fromCents(-unplaced))} {unit?.label}
+            Located total is {formatQty(fromCents(-unplaced))} {unit?.label} above on hand
           </span>
         ) : null}
-        {placement.notes ? <span className="mt-0.5 block text-xs text-[#5d6e7c]">{placement.notes}</span> : null}
+        {placement.notes ? <span className="mt-0.5 block text-xs text-[#5d6e7c]">{displayStoredText(placement.notes)}</span> : null}
       </button>
     </li>
   );
@@ -487,7 +487,7 @@ function LocationNoteForm({ cell, onClose }: { cell: StorageLocation; onClose: (
       toast.error(result.error);
       return;
     }
-    toast.success(next.trim() ? "已保存位置备注" : "已清除位置备注");
+    toast.success(next.trim() ? "Note saved" : "Note cleared");
     onClose();
   }
 
@@ -502,8 +502,8 @@ function LocationNoteForm({ cell, onClose }: { cell: StorageLocation; onClose: (
       <Input
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
-        placeholder="位置备注，可不放物料"
-        aria-label="位置备注"
+        placeholder="Location note. A cell can be empty."
+        aria-label="Location note"
         data-testid="location-note-input"
         maxLength={80}
         className="h-10 bg-white"
@@ -511,15 +511,15 @@ function LocationNoteForm({ cell, onClose }: { cell: StorageLocation; onClose: (
       />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" className="h-9" disabled={busy} data-testid="location-note-save">
-          保存
+          Save
         </Button>
         {hasNote ? (
           <Button type="button" variant="outline" className="h-9 bg-white" disabled={busy} onClick={() => void save("")}>
-            清除
+            Clear
           </Button>
         ) : null}
         <Button type="button" variant="outline" className="h-9 bg-white" disabled={busy} onClick={onClose}>
-          取消
+          Cancel
         </Button>
       </div>
     </form>
@@ -603,47 +603,48 @@ function MaterialPicker({
     const result = await placeMaterial({ materialId: picked.id, locationCode, quantity: parsed.value, notes: note });
     setBusy(false);
     if (!result.ok) {
-      toast.error(split.receipt > 0 ? `已入库，但没放进格子。再放一次即可，不会重复入库。（${result.error}）` : result.error);
+      toast.error(split.receipt > 0 ? `Received, but it was not placed. Place again. It will not receipt twice. (${result.error})` : result.error);
       return;
     }
-    if (split.receipt <= 0) toast.success(`已放入 ${locationCode}`);
-    else if (toCents(split.receipt) === toCents(parsed.value)) toast.success(`已放入 ${locationCode}，入库 ${formatQty(split.receipt)}`);
-    else toast.success(`已放入 ${locationCode}，其中入库 ${formatQty(split.receipt)}`);
+    const placedOn = displayStoredText(locationCode);
+    if (split.receipt <= 0) toast.success(`Placed on ${placedOn}`);
+    else if (toCents(split.receipt) === toCents(parsed.value)) toast.success(`Placed on ${placedOn}. Receipt ${formatQty(split.receipt)}`);
+    else toast.success(`Placed on ${placedOn}. Receipt ${formatQty(split.receipt)} of it`);
     onAdded();
   }
 
   return (
     <div className="mt-3 grid gap-2">
-      <p className="text-[11px] leading-4 text-muted-foreground">未上架的库存直接归到这个格子。超出的部分才入库，操作人 Jack Li。工地退回请用退库。</p>
+      <p className="text-[11px] leading-4 text-muted-foreground">Unlocated stock goes on this cell first. Only the extra quantity is received. Operator Jack Li. Returns from a job use Return.</p>
       <Input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="名称或 SKU"
-        aria-label={`在 ${locationCode} 搜索物料`}
+        placeholder="Name or SKU"
+        aria-label={`Search materials on ${displayStoredText(locationCode)}`}
         className="h-10 bg-white"
         autoFocus
       />
       <Input
         value={note}
         onChange={(event) => setNote(event.target.value)}
-        placeholder="备注（选填）"
-        aria-label="货位备注"
+        placeholder="Notes (optional)"
+        aria-label="Location note"
         maxLength={80}
         className="h-10 bg-white"
       />
-      {needle && matches.length === 0 ? <p className="text-xs text-muted-foreground">没有匹配的物料。</p> : null}
+      {needle && matches.length === 0 ? <p className="text-xs text-muted-foreground">No matching materials.</p> : null}
       {picked ? (
         <div className="grid gap-2 rounded-md bg-white p-2 ring-1 ring-[#d5dee6]">
-          <p className="text-sm font-medium text-[#1c3144]">{picked.nameZh || picked.nameEn}</p>
+          <p className="text-sm font-medium text-[#1c3144]">{bilingualLabel(picked.nameZh, picked.nameEn) || picked.sku}</p>
           <Input
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
-            aria-label="放入数量"
+            aria-label="Quantity"
             inputMode="decimal"
             className="h-9 bg-white tabular-nums"
           />
           <Button type="button" className="h-9" disabled={busy} onClick={() => void add()}>
-            放入
+            Place
           </Button>
         </div>
       ) : null}
@@ -657,21 +658,19 @@ function MaterialPicker({
               className="w-full rounded-md bg-white px-2 py-1.5 text-left ring-1 ring-[#d5dee6] hover:ring-[#1f5f78] disabled:opacity-50"
             >
               <span className="block text-sm font-medium text-[#1c3144]">
-                {material.nameZh || material.nameEn}
-                {material.active ? "" : " · 已停用"}
+                {bilingualLabel(material.nameZh, material.nameEn) || material.sku}
+                {material.active ? "" : " · Inactive"}
               </span>
               <span className="block text-xs text-muted-foreground">
-                {material.sku}
-                {material.nameEn && material.nameZh ? ` · ${material.nameEn}` : ""} · 库存 {formatQty(fromCents(onHandCents(state, material.id)))}{" "}
-                {getUnit(material.unit).label}
+                {material.sku} · On hand {formatQty(fromCents(onHandCents(state, material.id)))} {getUnit(material.unit).label}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {more ? <p className="text-xs text-muted-foreground">还有更多，请再缩小一点。</p> : null}
+      {more ? <p className="text-xs text-muted-foreground">More matches. Narrow the search.</p> : null}
       <Button type="button" variant="outline" className="h-9 bg-white" onClick={onCancel}>
-        取消
+        Cancel
       </Button>
     </div>
   );
@@ -712,7 +711,7 @@ function EditForm({
           return;
         }
         if (decreasing && (!jobNumber.trim() || !recipient.trim())) {
-          setError("减少数量要出库，请填工单号和领用人。");
+          setError("A lower quantity is an issue. Enter the job and recipient.");
           return;
         }
         setError(null);
@@ -723,35 +722,35 @@ function EditForm({
         );
       }}
     >
-      <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="本位置数量" className="h-9 bg-white tabular-nums" inputMode="decimal" />
-      <Input value={notes} onChange={(event) => setNotes(event.target.value)} aria-label="货位备注" placeholder="货位备注（选填）" maxLength={80} className="h-9 bg-white" />
+      <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="Quantity on this cell" className="h-9 bg-white tabular-nums" inputMode="decimal" />
+      <Input value={notes} onChange={(event) => setNotes(event.target.value)} aria-label="Location note" placeholder="Location note (optional)" maxLength={80} className="h-9 bg-white" />
       {decreasing ? (
         <>
-          <Input value={jobNumber} onChange={(event) => setJobNumber(event.target.value)} aria-label="工单号" placeholder="工单号" className="h-9 bg-white" />
+          <Input value={jobNumber} onChange={(event) => setJobNumber(event.target.value)} aria-label="Job" placeholder="Job" className="h-9 bg-white" />
           <EmployeeNameSelect
-            label="领用人"
+            label="Recipient"
             value={recipient}
             onChange={setRecipient}
             employees={employees}
-            placeholder={RECIPIENT_PLACEHOLDER}
+            placeholder="Select recipient"
           />
           <Input
             value={reference}
             onChange={(event) => setReference(event.target.value)}
-            aria-label="参考单号"
-            placeholder="参考单号（选填）"
+            aria-label="Reference"
+            placeholder="Reference (optional)"
             maxLength={80}
             className="h-9 bg-white"
           />
-          <p className="text-[11px] leading-4 text-muted-foreground">减少的数量会出库。操作人 {operatorName}。参考单号和备注分开写，货位备注不会抄进流水。</p>
+          <p className="text-[11px] leading-4 text-muted-foreground">The reduction is issued. Operator {displayStoredText(operatorName)}. Do not copy the location note into the reference or the movement notes.</p>
         </>
       ) : (
-        <p className="text-[11px] leading-4 text-muted-foreground">数量增加时，未上架的先归位，多出来的才入库。工地退回请用退库。操作人 {operatorName}。</p>
+        <p className="text-[11px] leading-4 text-muted-foreground">A higher quantity uses unlocated stock first. Only the extra is a receipt. A job return uses Return. Operator {displayStoredText(operatorName)}.</p>
       )}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
-        <Button type="submit" className="h-8 px-3" disabled={busy}>保存</Button>
-        <Button type="button" variant="outline" className="h-8 bg-white" onClick={onClose}>取消</Button>
+        <Button type="submit" className="h-8 px-3" disabled={busy}>Save</Button>
+        <Button type="button" variant="outline" className="h-8 bg-white" onClick={onClose}>Cancel</Button>
       </div>
     </form>
   );
@@ -777,7 +776,9 @@ function MoveForm({
   const [error, setError] = useState<string | null>(null);
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return codes.filter((code) => !needle || code.toLowerCase().includes(needle)).slice(0, 8);
+    return codes
+      .filter((code) => !needle || code.toLowerCase().includes(needle) || displayStoredText(code).toLowerCase().includes(needle))
+      .slice(0, 8);
   }, [codes, query]);
   return (
     <form
@@ -790,34 +791,35 @@ function MoveForm({
           return;
         }
         if (toCents(parsed.value) > toCents(placement.quantity)) {
-          setError(`本位置只有 ${formatQty(placement.quantity)}。`);
+          setError(`Only ${formatQty(placement.quantity)} on this cell.`);
           return;
         }
-        const toCode = query.trim();
-        if (!codes.includes(toCode)) {
-          setError("请从列表里选一个货位。");
+        const typed = query.trim();
+        const toCode = codes.find((code) => code === typed || displayStoredText(code) === typed);
+        if (!toCode) {
+          setError("Pick a cell from the list.");
           return;
         }
         setError(null);
         void onSave(parsed.value, toCode);
       }}
     >
-      <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="移动数量" className="h-9 bg-white tabular-nums" inputMode="decimal" />
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="目标货位" placeholder="目标货位，例如 C2-3" className="h-9 bg-white" />
+      <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="Quantity to move" className="h-9 bg-white tabular-nums" inputMode="decimal" />
+      <Input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Destination" placeholder="Destination, e.g. C2-3" className="h-9 bg-white" />
       <ul className="grid gap-1">
         {matches.map((code) => (
           <li key={code}>
-            <button type="button" className="w-full rounded-md bg-white px-2 py-1 text-left text-xs ring-1 ring-[#d5dee6]" onClick={() => setQuery(code)}>
-              {code}
+            <button type="button" className="w-full rounded-md bg-white px-2 py-1 text-left text-xs ring-1 ring-[#d5dee6]" onClick={() => setQuery(displayStoredText(code))}>
+              {displayStoredText(code)}
             </button>
           </li>
         ))}
       </ul>
-      <p className="text-[11px] text-muted-foreground">只换格子，不改总库存。</p>
+      <p className="text-[11px] text-muted-foreground">Changes the cell only. On hand stays the same.</p>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
-        <Button type="submit" className="h-8 px-3" disabled={busy}>移动</Button>
-        <Button type="button" variant="outline" className="h-8 bg-white" onClick={onClose}>取消</Button>
+        <Button type="submit" className="h-8 px-3" disabled={busy}>Move</Button>
+        <Button type="button" variant="outline" className="h-8 bg-white" onClick={onClose}>Cancel</Button>
       </div>
     </form>
   );
@@ -840,7 +842,6 @@ function CountForm({
 }) {
   const [quantity, setQuantity] = useState(formatQty(placement.quantity));
   const [error, setError] = useState<string | null>(null);
-  const unit = getUnit(unitCode);
   return (
     <form
       className="mt-3 grid gap-2"
@@ -855,14 +856,14 @@ function CountForm({
         void onSave(parsed.value);
       }}
     >
-      <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="盘点数量" className="h-9 bg-white tabular-nums" inputMode="decimal" />
+      <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="Counted quantity" className="h-9 bg-white tabular-nums" inputMode="decimal" />
       <p className="text-[11px] leading-4 text-muted-foreground">
-        和本位置 {formatQty(placement.quantity)} {unit.label} 不一样时，多的记盘点入库，少的记盘点出库。操作人 {operator}，不用领用人。
+        If the count differs, the extra is stocktake in and the shortfall is stocktake out. Operator {displayStoredText(operator)}. No recipient.
       </p>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
-        <Button type="submit" className="h-8 px-3" disabled={busy}>确认盘点</Button>
-        <Button type="button" variant="outline" className="h-8 bg-white" onClick={onClose}>取消</Button>
+        <Button type="submit" className="h-8 px-3" disabled={busy}>Save</Button>
+        <Button type="button" variant="outline" className="h-8 bg-white" onClick={onClose}>Cancel</Button>
       </div>
     </form>
   );
@@ -877,7 +878,7 @@ function HistoryList({ materialId, locationCode }: { materialId: string; locatio
     .slice()
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.id.localeCompare(a.id))
     .slice(0, 6);
-  if (rows.length === 0) return <p className="mt-3 text-xs text-muted-foreground">这个货位还没有流水。</p>;
+  if (rows.length === 0) return <p className="mt-3 text-xs text-muted-foreground">No history for this cell.</p>;
   return (
     <ul className="mt-3 grid gap-1">
       {rows.map((row) => (
@@ -885,7 +886,7 @@ function HistoryList({ materialId, locationCode }: { materialId: string; locatio
           <span className="text-muted-foreground">{formatMelbourneTime(row.at)}</span> {movementTypeLabel(row.type)}{" "}
           {row.type === "issue" ? "−" : "+"}
           {formatQty(row.quantity)} {unit}
-          {row.reference ? ` · ${row.reference}` : ""}
+          {row.reference ? ` · ${displayStoredText(row.reference)}` : ""}
         </li>
       ))}
     </ul>

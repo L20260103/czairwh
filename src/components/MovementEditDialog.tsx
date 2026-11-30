@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { bilingualLabel, formatMelbourneTime, locationText, movementTypeLabel } from "@/lib/format";
+import { bilingualLabel, displayStoredText, formatMelbourneTime, locationText, movementTypeLabel } from "@/lib/format";
 import { formatQty, MAX_LENGTH } from "@/lib/inventory/inventory";
 import type { DerivedMovement, Material, MovementTextErrors } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
@@ -46,10 +46,10 @@ export function MovementEditDialog({
       const result = await saveMovementText(movement.id, { operator, jobNumber, recipient, reference, notes });
       if (!result.ok) {
         setErrors(result.errors);
-        toast.error(result.errors.form ?? "请先改掉标红的字段");
+        toast.error(result.errors.form ?? "Fix the highlighted fields");
         return;
       }
-      toast.success("流水已更新");
+      toast.success("Movement updated");
       onClose();
     } finally {
       savingRef.current = false;
@@ -61,73 +61,73 @@ export function MovementEditDialog({
     <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent className="sm:max-w-lg" style={{ maxWidth: "32rem" }}>
         <DialogHeader>
-          <DialogTitle>编辑流水 / Edit movement</DialogTitle>
+          <DialogTitle>Edit movement</DialogTitle>
           <DialogDescription>
-            只能改操作人、工单号、领用人、参考单号和备注（operator, job, recipient, reference, notes）。数量、物料、类型、时间和变动前后不能改。库存仍是全部流水相加。
+            You can change the operator, job, recipient, reference, and notes. Quantity, material, type, time, and the before and after quantities stay fixed. On hand is still the sum of every movement.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-3" noValidate>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg bg-[#f4f7f9] p-2.5 text-xs" data-locked-fields="true">
             <div>
-              <dt className="text-muted-foreground">时间 / Time</dt>
+              <dt className="text-muted-foreground">Time</dt>
               <dd>{formatMelbourneTime(movement.at)}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">类型 / Type</dt>
+              <dt className="text-muted-foreground">Type</dt>
               <dd>{movementTypeLabel(movement.type)}</dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-muted-foreground">物料 / Material</dt>
-              <dd>{material ? `${bilingualLabel(material.nameZh, material.nameEn)} · ${material.sku}` : "已缺失物料"}</dd>
-              {material ? <dd className="text-muted-foreground">{locationText(material.location) || "库位未填"}</dd> : null}
+              <dt className="text-muted-foreground">Material</dt>
+              <dd>{material ? `${bilingualLabel(material.nameZh, material.nameEn)} · ${material.sku}` : "Missing material"}</dd>
+              {material ? <dd className="text-muted-foreground">{displayStoredText(locationText(material.location)) || "No location"}</dd> : null}
             </div>
             <div>
-              <dt className="text-muted-foreground">数量 / Quantity</dt>
+              <dt className="text-muted-foreground">Quantity</dt>
               <dd className="tabular-nums">
                 {signed} {unitLabel}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">变动前 → 后 / Before → after</dt>
+              <dt className="text-muted-foreground">Before → after</dt>
               <dd className="tabular-nums">
                 {formatQty(movement.derivedBefore)} → {formatQty(movement.derivedAfter)} {unitLabel}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-muted-foreground">供应商 / Supplier</dt>
+              <dt className="text-muted-foreground">Supplier</dt>
               <dd>{supplierLabel || "—"}</dd>
             </div>
           </dl>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField
-              label="操作人 / Operator"
+              label="Operator"
               htmlFor="movement-edit-operator"
               error={errors.operator}
-              hint={`从在职员工里选。必填，最多 ${MAX_LENGTH.operator} 个字。不在名单上的当前值会保留。`}
+              hint={`Choose active staff. Required, up to ${MAX_LENGTH.operator} characters. A current value that is not on the list is kept.`}
             >
               <EmployeeNameSelect
                 id="movement-edit-operator"
-                label="操作人"
+                label="Operator"
                 value={operator}
                 onChange={setOperator}
                 employees={state.employees}
-                placeholder="选择操作人"
+                placeholder="Select operator"
                 invalid={!!errors.operator}
               />
             </FormField>
 
             <FormField
-              label="工单号 / Job"
+              label="Job"
               htmlFor="movement-edit-job"
               error={errors.jobNumber}
-              hint={receipt ? "入库不记工单号，不能改。" : `出库和退库必填，最多 ${MAX_LENGTH.job} 个字。`}
+              hint={receipt ? "Receipts do not store a job number." : `Required for issues and returns, up to ${MAX_LENGTH.job} characters.`}
             >
               <Input
                 id="movement-edit-job"
                 value={receipt ? "" : jobNumber}
                 onChange={(event) => setJobNumber(event.target.value)}
-                placeholder={receipt ? "入库无工单" : "例如 CZ-JOB-2401"}
+                placeholder={receipt ? "No job on a receipt" : "e.g. CZ-JOB-2401"}
                 className="h-11"
                 autoComplete="off"
                 readOnly={receipt}
@@ -140,22 +140,22 @@ export function MovementEditDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField
-              label="领用人 / Recipient"
+              label="Recipient"
               htmlFor="movement-edit-recipient"
               error={errors.recipient}
               hint={
                 receipt
-                  ? "入库不记领用人，不能改。"
+                  ? "Receipts do not store a recipient."
                   : movement.type === "issue"
-                    ? `出库必填，最多 ${MAX_LENGTH.recipient} 个字。`
-                    : `退库可以不填，最多 ${MAX_LENGTH.recipient} 个字。`
+                    ? `Required for an issue, up to ${MAX_LENGTH.recipient} characters.`
+                    : `Optional for a return, up to ${MAX_LENGTH.recipient} characters.`
               }
             >
               {receipt ? (
                 <Input
                   id="movement-edit-recipient"
                   value=""
-                  placeholder="入库无领用人"
+                  placeholder="No recipient on a receipt"
                   className="h-11"
                   readOnly
                   disabled
@@ -164,28 +164,28 @@ export function MovementEditDialog({
               ) : (
                 <EmployeeNameSelect
                   id="movement-edit-recipient"
-                  label="领用人"
+                  label="Recipient"
                   value={recipient}
                   onChange={setRecipient}
                   employees={state.employees}
                   allowEmpty={movement.type === "return"}
-                  placeholder={movement.type === "return" ? "可以不填" : "谁拿走这批料"}
+                  placeholder={movement.type === "return" ? "Optional" : "Who took the goods"}
                   invalid={!!errors.recipient}
                 />
               )}
             </FormField>
 
             <FormField
-              label="参考单号 / Reference"
+              label="Reference"
               htmlFor="movement-edit-reference"
               error={errors.reference}
-              hint={`可选，最多 ${MAX_LENGTH.reference} 个字。供应商显示在上面，这里不改。`}
+              hint={`Optional, up to ${MAX_LENGTH.reference} characters. The supplier shown above is not edited here.`}
             >
               <Input
                 id="movement-edit-reference"
                 value={reference}
                 onChange={(event) => setReference(event.target.value)}
-                placeholder="例如送货单 DN-1102"
+                placeholder="e.g. DN-1102"
                 className="h-11"
                 autoComplete="off"
                 aria-invalid={!!errors.reference}
@@ -194,12 +194,12 @@ export function MovementEditDialog({
             </FormField>
           </div>
 
-          <FormField label="备注 / Notes" htmlFor="movement-edit-notes" error={errors.notes} hint={`可选，最多 ${MAX_LENGTH.notes} 个字。`}>
+          <FormField label="Notes" htmlFor="movement-edit-notes" error={errors.notes} hint={`Optional, up to ${MAX_LENGTH.notes} characters.`}>
             <Textarea
               id="movement-edit-notes"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="例如补上当时没写的说明"
+              placeholder="e.g. a note that was missing at the time"
               className="min-h-16"
               aria-invalid={!!errors.notes}
               data-editable="true"
@@ -214,10 +214,10 @@ export function MovementEditDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              取消
+              Cancel
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "正在保存…" : "保存"}
+              {saving ? "Saving…" : "Save"}
             </Button>
           </DialogFooter>
         </form>

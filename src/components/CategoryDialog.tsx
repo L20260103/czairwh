@@ -30,10 +30,10 @@ export function CategoryDialog({ category, onClose }: { category: Category | nul
       const result = await saveCategory({ nameZh, nameEn, parentId, sortOrder }, category?.id);
       if (!result.ok) {
         setErrors(result.errors);
-        toast.error(result.errors.form ?? "请先改掉标红的字段");
+        toast.error(result.errors.form ?? "Fix the highlighted fields");
         return;
       }
-      toast.success(category ? "类别已更新" : "类别已添加");
+      toast.success(category ? "Category updated" : "Category added");
       onClose();
     } finally {
       setSaving(false);
@@ -47,7 +47,7 @@ export function CategoryDialog({ category, onClose }: { category: Category | nul
       toast.error(result.error);
       return;
     }
-    toast.success("类别已删除");
+    toast.success("Category deleted");
     onClose();
   }
 
@@ -55,57 +55,57 @@ export function CategoryDialog({ category, onClose }: { category: Category | nul
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg" style={{ maxWidth: "32rem" }}>
         <DialogHeader>
-          <DialogTitle>{category ? "编辑类别" : "新增类别"}</DialogTitle>
-          <DialogDescription>中文名和英文名至少填一个。两边都有时显示为「中文 English」。可以挂在上级下面。</DialogDescription>
+          <DialogTitle>{category ? "Edit category" : "Add category"}</DialogTitle>
+          <DialogDescription>Enter a Chinese name, an English name, or both. The list shows the English name when one is set. You can place it under a parent.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
-          <FormField label="中文名" htmlFor="category-zh" error={errors.nameZh}>
-            <Input id="category-zh" value={nameZh} onChange={(event) => setNameZh(event.target.value)} className="h-11" placeholder="例如 风管和出风" />
+          <FormField label="Chinese name" htmlFor="category-zh" error={errors.nameZh}>
+            <Input id="category-zh" value={nameZh} onChange={(event) => setNameZh(event.target.value)} className="h-11" placeholder="Optional if the English name is set" />
           </FormField>
-          <FormField label="英文名" htmlFor="category-en" error={errors.nameEn}>
+          <FormField label="English name" htmlFor="category-en" error={errors.nameEn}>
             <Input
               id="category-en"
               value={nameEn}
               onChange={(event) => setNameEn(event.target.value)}
               className="h-11"
-              placeholder="例如 Ducting & Air Distribution"
+              placeholder="e.g. Ducting & Air Distribution"
             />
           </FormField>
-          <FormField label="上级" htmlFor="category-parent" error={errors.parentId} hint="顶级没有上级。">
+          <FormField label="Parent" htmlFor="category-parent" error={errors.parentId} hint="Top level has no parent.">
             <OptionSelect
               id="category-parent"
-              label="上级类别"
+              label="Parent category"
               value={parentId}
               onChange={setParentId}
-              options={[{ value: "root", label: "无（顶级）" }, ...categorySelectOptions(state.categories, excluded)]}
+              options={[{ value: "root", label: "None (top level)" }, ...categorySelectOptions(state.categories, excluded)]}
             />
           </FormField>
-          <FormField label="排序" htmlFor="category-sort" error={errors.sortOrder} hint="数字小的排在前面。同级按这个数，再按名称。">
+          <FormField label="Sort" htmlFor="category-sort" error={errors.sortOrder} hint="Lower numbers come first, then the name.">
             <Input id="category-sort" inputMode="numeric" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="h-11 tabular-nums" />
           </FormField>
           {errors.form ? <p className="text-sm text-destructive">{errors.form}</p> : null}
           <DialogFooter>
             {category && !confirmDelete ? (
               <Button type="button" variant="destructive" onClick={() => setConfirmDelete(true)}>
-                删除
+                Delete
               </Button>
             ) : null}
             <Button type="button" variant="outline" onClick={onClose}>
-              取消
+              Cancel
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "正在保存…" : "保存类别"}
+              {saving ? "Saving…" : "Save category"}
             </Button>
           </DialogFooter>
           {confirmDelete ? (
             <div className="rounded-lg bg-[#fff1ef] p-3 text-sm text-[#8d2f2f]">
-              <p>有下级或已有物料使用时不能删除。</p>
+              <p>Cannot delete a category that has subcategories or materials.</p>
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
-                  取消删除
+                  Keep
                 </Button>
                 <Button type="button" variant="destructive" onClick={() => void handleDelete()}>
-                  确认删除
+                  Delete
                 </Button>
               </div>
             </div>

@@ -82,7 +82,7 @@ export function CategoryTree({
   return (
     <div className="grid gap-0.5" data-testid="category-tree">
       <TreeButton
-        label="全部类别"
+        label="All categories"
         count={total}
         selected={selectedId === ""}
         depth={0}
@@ -132,7 +132,7 @@ function TreeBranch({
             type="button"
             className="grid size-7 shrink-0 place-items-center rounded-md text-[#5d6e7c] hover:bg-[#e7eef3]"
             aria-expanded={open}
-            aria-label={open ? `收起${label}` : `展开${label}`}
+            aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
             onClick={() => onToggle(node.category.id)}
           >
             <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
