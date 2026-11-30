@@ -16,9 +16,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { bilingualLabel, displayStoredText, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
 import { categoryMaterialCounts, categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
-import { consumableCategoryIds, formatQty, fromCents, movementsNewestFirst, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
+import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { queryCatalogue } from "@/lib/inventory/remote";
-import { readRecentMaterialIds, rememberMaterialId } from "@/lib/inventory/recentMaterials";
 import { specSummary } from "@/lib/inventory/specs";
 import type { Material, MovementType, Supplier, SupplierProduct } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
@@ -47,7 +46,6 @@ export function MaterialsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [recentIds, setRecentIds] = useState<string[]>(() => readRecentMaterialIds());
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Material | "new" | null>(null);
   const [acting, setActing] = useState<{ material: Material; type: MovementType } | null>(null);
@@ -160,24 +158,6 @@ export function MaterialsPage() {
     return [{ value: "all", label: "All suppliers" }, ...options];
   }, [state.supplierProducts, state.suppliers, supplierId]);
 
-  const recentMaterials = useMemo(() => {
-    const byId = new Map(state.materials.map((material) => [material.id, material]));
-    for (const row of rows) byId.set(row.id, row);
-    const fromMovements: string[] = [];
-    for (const movement of movementsNewestFirst(state)) {
-      if (fromMovements.includes(movement.materialId)) continue;
-      fromMovements.push(movement.materialId);
-      if (fromMovements.length >= 8) break;
-    }
-    const ids: string[] = [];
-    for (const id of [...recentIds, ...fromMovements]) {
-      if (ids.includes(id) || !byId.has(id)) continue;
-      ids.push(id);
-      if (ids.length >= 12) break;
-    }
-    return ids.map((id) => byId.get(id)!);
-  }, [recentIds, rows, state]);
-
   function setParam(key: string, value: string) {
     replaceSearchParams((nextParams) => {
       if (value) nextParams.set(key, value);
@@ -193,17 +173,11 @@ export function MaterialsPage() {
     });
   }
 
-  function remember(material: Material) {
-    setRecentIds(rememberMaterialId(material.id));
-  }
-
   function openDetail(material: Material) {
-    remember(material);
     setDetailId(material.id);
   }
 
   function openAct(material: Material, type: MovementType) {
-    remember(material);
     setActing({ material, type });
   }
 
@@ -338,9 +312,6 @@ export function MaterialsPage() {
                     </button>
                   ) : null}
                 </div>
-                {recentMaterials.length > 0 ? (
-                  <RecentMaterials materials={recentMaterials} onHand={onHand} onOpen={openDetail} />
-                ) : null}
               </div>
             )}
           />
@@ -498,7 +469,7 @@ export function MaterialsPage() {
           material={acting.material}
           type={acting.type}
           onClose={() => setActing(null)}
-          onRecorded={(id) => setRecentIds(rememberMaterialId(id))}
+          onRecorded={() => setActing(null)}
         />
       ) : null}
       {editing ? (
@@ -509,62 +480,6 @@ export function MaterialsPage() {
         />
       ) : null}
     </div>
-  );
-}
-
-function RecentMaterials({
-  materials,
-  onHand,
-  onOpen,
-}: {
-  materials: Material[];
-  onHand: Map<string, number>;
-  onOpen: (material: Material) => void;
-}) {
-  return (
-    <>
-      <details className="sm:hidden">
-        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Recent</summary>
-        <div className="mt-2">
-          <RecentChips materials={materials} onHand={onHand} onOpen={onOpen} />
-        </div>
-      </details>
-      <section className="hidden min-w-0 items-center gap-2 sm:flex" aria-label="Recent">
-        <h2 className="shrink-0 text-xs font-medium text-muted-foreground">Recent</h2>
-        <RecentChips materials={materials} onHand={onHand} onOpen={onOpen} />
-      </section>
-    </>
-  );
-}
-
-function RecentChips({
-  materials,
-  onHand,
-  onOpen,
-}: {
-  materials: Material[];
-  onHand: Map<string, number>;
-  onOpen: (material: Material) => void;
-}) {
-  return (
-    <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto overflow-y-clip">
-      {materials.map((material) => (
-        <li key={material.id} className="shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpen(material)}
-            className="max-w-48 rounded-full bg-white px-3 py-1 text-left ring-1 ring-foreground/10 hover:ring-[#1f5f78] sm:max-w-56"
-          >
-            <span className="block truncate text-sm font-medium text-[#1c3144]">
-              {bilingualLabel(material.nameZh, material.nameEn)}
-            </span>
-            <span className="block truncate text-[11px] text-muted-foreground">
-              {material.sku} · {formatQty(fromCents(onHand.get(material.id) ?? 0))}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
 
