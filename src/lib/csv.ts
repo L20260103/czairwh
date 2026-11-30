@@ -1,4 +1,4 @@
-import { formatAud, formatMelbourneTime, locationText, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatAud, formatMelbourneTime, locationText, movementTypeLabel } from "@/lib/format";
 import { categoryPath, cheapestOffers, supplierName } from "@/lib/inventory/catalog";
 import { flattenedSpecKeys, specCsvCells, uniqueSpecHeaders } from "@/lib/inventory/specs";
 import {
@@ -38,21 +38,21 @@ export function inventorySnapshotCsv(state: InventoryState): string {
   const specKeys = flattenedSpecKeys(materials);
   const header = [
     "SKU",
-    "中文名",
-    "英文名",
-    "类别",
-    "单位",
-    "库位",
-    "最低库存",
-    "当前库存",
-    "建议补货量",
-    "最低供应商",
-    "对方货号",
-    "对方品名",
-    "未含GST价格",
-    "备注",
+    "Chinese name",
+    "English name",
+    "Category",
+    "Unit",
+    "Location",
+    "Minimum stock",
+    "On hand",
+    "Suggested reorder",
+    "Cheapest supplier",
+    "Supplier code",
+    "Supplier product name",
+    "Price ex GST",
+    "Notes",
     ...uniqueSpecHeaders(specKeys),
-    "其余参数",
+    "Other specs",
   ];
   const stockedIds = stockedMaterialIds(state);
   const consumableIds = consumableCategoryIds(state.categories);
@@ -69,7 +69,7 @@ export function inventorySnapshotCsv(state: InventoryState): string {
       nameEn,
       categoryPath(state.categories, material.categoryId),
       getUnit(material.unit).label,
-      locationText(material.location),
+      displayStoredText(locationText(material.location)),
       formatQty(material.minStock),
       formatQty(onHand),
       formatQty(suggested),
@@ -84,21 +84,21 @@ export function inventorySnapshotCsv(state: InventoryState): string {
 /** 全部流水 CSV（按时间顺序，前后数量用重算结果）。 */
 export function movementsCsv(state: InventoryState): string {
   const header = [
-    "时间（墨尔本）",
-    "类型",
+    "Time (Melbourne)",
+    "Type",
     "SKU",
-    "中文名",
-    "英文名",
-    "单位",
-    "数量",
-    "变动前",
-    "变动后",
-    "操作人",
-    "工单号",
-    "领用人",
-    "供应商",
-    "参考单号",
-    "备注",
+    "Chinese name",
+    "English name",
+    "Unit",
+    "Quantity",
+    "Before",
+    "After",
+    "Operator",
+    "Job",
+    "Recipient",
+    "Supplier",
+    "Reference",
+    "Notes",
   ];
   const materials = new Map(state.materials.map((m) => [m.id, m]));
   const rows = withDerivedBalances(state).map((movement) => {
@@ -113,12 +113,12 @@ export function movementsCsv(state: InventoryState): string {
       formatQty(movement.quantity),
       formatQty(movement.derivedBefore),
       formatQty(movement.derivedAfter),
-      movement.operator,
-      movement.jobNumber,
-      movement.recipient,
+      displayStoredText(movement.operator),
+      displayStoredText(movement.jobNumber),
+      displayStoredText(movement.recipient),
       movement.supplierId ? supplierName(state.suppliers, movement.supplierId) : "",
-      movement.reference,
-      movement.notes,
+      displayStoredText(movement.reference),
+      displayStoredText(movement.notes),
     ];
   });
   return toCsv([header, ...rows]);
@@ -128,28 +128,28 @@ export function movementsCsv(state: InventoryState): string {
 export function reorderCsv(state: InventoryState): string {
   const header = [
     "SKU",
-    "中文名",
-    "英文名",
-    "类别",
-    "单位",
-    "库位",
-    "当前库存",
-    "最低库存",
-    "建议补货量",
-    "最低供应商",
-    "对方货号",
-    "对方品名",
-    "未含GST价格",
-    "说明",
+    "Chinese name",
+    "English name",
+    "Category",
+    "Unit",
+    "Location",
+    "On hand",
+    "Minimum stock",
+    "Suggested reorder",
+    "Cheapest supplier",
+    "Supplier code",
+    "Supplier product name",
+    "Price ex GST",
+    "Note",
   ];
-  const explanation = "仅建议，未发送采购单。建议量=最低库存-当前库存。价格是目录里的未含 GST 最低报价。";
+  const explanation = "Suggestion only. No purchase order is sent. Suggested quantity is minimum stock minus on hand. Price is the lowest ex-GST offer.";
   const rows = getReorderSuggestions(state).map((item) => [
     item.material.sku,
     item.material.nameZh,
     item.material.nameEn,
     categoryPath(state.categories, item.material.categoryId),
     getUnit(item.material.unit).label,
-    locationText(item.material.location),
+    displayStoredText(locationText(item.material.location)),
     formatQty(item.onHand),
     formatQty(item.material.minStock),
     formatQty(item.suggested),

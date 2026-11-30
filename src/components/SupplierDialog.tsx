@@ -27,10 +27,10 @@ export function SupplierDialog({ supplier, onClose }: { supplier: Supplier | nul
       const result = await saveSupplier({ name, contact, notes }, supplier?.id);
       if (!result.ok) {
         setErrors(result.errors);
-        toast.error(result.errors.form ?? "请先改掉标红的字段");
+        toast.error(result.errors.form ?? "Fix the highlighted fields");
         return;
       }
-      toast.success(supplier ? "供应商已更新" : "供应商已添加");
+      toast.success(supplier ? "Supplier updated" : "Supplier added");
       onClose();
     } finally {
       setSaving(false);
@@ -44,7 +44,7 @@ export function SupplierDialog({ supplier, onClose }: { supplier: Supplier | nul
       toast.error(result.error);
       return;
     }
-    toast.success("供应商已删除");
+    toast.success("Supplier deleted");
     onClose();
   }
 
@@ -52,42 +52,42 @@ export function SupplierDialog({ supplier, onClose }: { supplier: Supplier | nul
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg" style={{ maxWidth: "32rem" }}>
         <DialogHeader>
-          <DialogTitle>{supplier ? "编辑供应商" : "新增供应商"}</DialogTitle>
-          <DialogDescription>这里只记供应商本身。他们卖的货号、品名和未含 GST 价格写在对应物料上。</DialogDescription>
+          <DialogTitle>{supplier ? "Edit supplier" : "Add supplier"}</DialogTitle>
+          <DialogDescription>This is the supplier record. Their code, product name, and ex-GST price are stored on the material.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
-          <FormField label="名称" htmlFor="supplier-name" error={errors.name}>
+          <FormField label="Name" htmlFor="supplier-name" error={errors.name}>
             <Input id="supplier-name" value={name} onChange={(event) => setName(event.target.value)} className="h-11" />
           </FormField>
-          <FormField label="联系方式" htmlFor="supplier-contact" error={errors.contact} hint="电话、邮箱或其他联系文字，可以不填。">
+          <FormField label="Contact" htmlFor="supplier-contact" error={errors.contact} hint="Phone, email, or other contact text. Optional.">
             <Input id="supplier-contact" value={contact} onChange={(event) => setContact(event.target.value)} className="h-11" />
           </FormField>
-          <FormField label="备注" htmlFor="supplier-notes" error={errors.notes}>
+          <FormField label="Notes" htmlFor="supplier-notes" error={errors.notes}>
             <Textarea id="supplier-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
           </FormField>
           {errors.form ? <p className="text-sm text-destructive">{errors.form}</p> : null}
           <DialogFooter>
             {supplier && !confirmDelete ? (
               <Button type="button" variant="destructive" onClick={() => setConfirmDelete(true)}>
-                删除
+                Delete
               </Button>
             ) : null}
             <Button type="button" variant="outline" onClick={onClose}>
-              取消
+              Cancel
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "正在保存…" : "保存供应商"}
+              {saving ? "Saving…" : "Save supplier"}
             </Button>
           </DialogFooter>
           {confirmDelete ? (
             <div className="rounded-lg bg-[#fff1ef] p-3 text-sm text-[#8d2f2f]">
-              <p>还有报价或入库记录时不能删除。</p>
+              <p>A supplier with prices or receipts cannot be deleted.</p>
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
-                  取消删除
+                  Keep
                 </Button>
                 <Button type="button" variant="destructive" onClick={() => void handleDelete()}>
-                  确认删除
+                  Delete
                 </Button>
               </div>
             </div>

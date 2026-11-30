@@ -16,10 +16,10 @@ import { useInventory } from "@/store/InventoryProvider";
 type TypeFilter = "all" | MovementType;
 
 const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "receipt", label: "入库" },
-  { id: "issue", label: "出库" },
-  { id: "return", label: "退库" },
+  { id: "all", label: "All" },
+  { id: "receipt", label: "Receipt" },
+  { id: "issue", label: "Issue" },
+  { id: "return", label: "Return" },
 ];
 
 /** 流水（#/history?q=&job=&material=&type=）。 */
@@ -70,17 +70,17 @@ export function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title="流水">
-        按墨尔本时间显示。变动前和变动后按流水顺序重算，所以和现存数量对得上。入库如果选了供应商，会显示在参考那一列。操作人、工单、领用、参考和备注可以改；数量、物料、类型和时间不能改。
+      <PageHeader title="History">
+        Shown in Melbourne time. Before and after quantities are replayed in movement order, so they match on-hand stock. If a receipt has a supplier, it appears in the reference column. Operator, job, recipient, reference, and notes can be edited. Quantity, material, type, and time cannot.
       </PageHeader>
       <StickySearch
         search={
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索 SKU、名称、工单或备注"
+            placeholder="Search SKU, name, job, or notes"
             className="h-11 w-full bg-white"
-            aria-label="搜索流水"
+            aria-label="Search history"
           />
         }
         filters={() => (
@@ -89,11 +89,11 @@ export function HistoryPage() {
               <Input
                 value={job}
                 onChange={(event) => setJob(event.target.value)}
-                placeholder="按工单号筛选"
+                placeholder="Filter by job number"
                 className="h-11 bg-white sm:max-w-xs"
-                aria-label="按工单号筛选"
+                aria-label="Filter by job number"
               />
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="流水类型">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Movement type">
                 {TYPE_FILTERS.map((filter) => (
                   <Button
                     key={filter.id}
@@ -111,16 +111,16 @@ export function HistoryPage() {
             </div>
             {selectedMaterial ? (
               <p className="text-sm break-words text-muted-foreground">
-                正在只看 {bilingualLabel(selectedMaterial.nameZh, selectedMaterial.nameEn)}（{selectedMaterial.sku}）。
+                Showing only {bilingualLabel(selectedMaterial.nameZh, selectedMaterial.nameEn)} ({selectedMaterial.sku}).
                 <button type="button" className="ml-2 text-[#1f5f78]" onClick={() => setMaterialId("")}>
-                  看全部物料
+                  Show all materials
                 </button>
               </p>
             ) : null}
           </div>
         )}
       />
-      <p className="mb-3 text-xs text-muted-foreground">显示 {rows.length} 笔</p>
+      <p className="mb-3 text-xs text-muted-foreground">Showing {rows.length}</p>
       <div className="min-w-0 rounded-xl bg-white p-3 ring-1 ring-foreground/10 sm:p-4">
         <MovementList rows={rows} materials={state.materials} suppliers={state.suppliers} editable />
       </div>

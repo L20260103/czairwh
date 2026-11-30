@@ -28,23 +28,23 @@ const EMPLOYEE_COLUMNS = "id, name, active, sort_order, created_at";
 type DbError = { message: string; code?: string };
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== "object") throw new Error(`共享库存里有一条无法识别的${label}。`);
+  if (!value || typeof value !== "object") throw new Error(`Shared inventory has an unrecognised ${label}.`);
   return value as Record<string, unknown>;
 }
 
 function asString(value: unknown, label: string): string {
-  if (typeof value !== "string" || value.length === 0) throw new Error(`共享库存里的${label}无效。`);
+  if (typeof value !== "string" || value.length === 0) throw new Error(`Shared inventory has an invalid ${label}.`);
   return value;
 }
 
 function asText(value: unknown, label: string): string {
-  if (typeof value !== "string") throw new Error(`共享库存里的${label}无效。`);
+  if (typeof value !== "string") throw new Error(`Shared inventory has an invalid ${label}.`);
   return value;
 }
 
 function asOptionalString(value: unknown): string {
   if (value == null) return "";
-  if (typeof value !== "string") throw new Error("共享库存里有一条文本字段无法识别。");
+  if (typeof value !== "string") throw new Error("Shared inventory has a text field that could not be read.");
   return value;
 }
 
@@ -55,121 +55,121 @@ function asOptionalString(value: unknown): string {
 export function readStoredLocation(value: unknown): string {
   if (value == null) return "";
   if (typeof value !== "string" || value.length > MAX_LENGTH.location) {
-    throw new Error("共享库存里的库位无效。");
+    throw new Error("Shared inventory has an invalid location.");
   }
   return value.trim().replace(/\s+/g, " ");
 }
 
 function asNumber(value: unknown, label: string): number {
   const number = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-  if (!Number.isFinite(number)) throw new Error(`共享库存里的${label}无效。`);
+  if (!Number.isFinite(number)) throw new Error(`Shared inventory has an invalid ${label}.`);
   return number;
 }
 
 function asBoolean(value: unknown, label: string): boolean {
-  if (typeof value !== "boolean") throw new Error(`共享库存里的${label}无效。`);
+  if (typeof value !== "boolean") throw new Error(`Shared inventory has an invalid ${label}.`);
   return value;
 }
 
 function asMovementType(value: unknown): MovementType {
   if (value === "receipt" || value === "issue" || value === "return") return value;
-  throw new Error("共享库存里有一条流水类型无法识别。");
+  throw new Error("Shared inventory has a movement type that could not be read.");
 }
 
 function mapCategory(value: unknown): Category {
-  const row = asRecord(value, "类别");
+  const row = asRecord(value, "Category");
   const parent = row.parent_id;
-  const nameZh = asText(row.name_zh, "类别中文名");
-  const nameEn = asText(row.name_en, "类别英文名");
-  if (!nameZh.trim() && !nameEn.trim()) throw new Error("共享库存里有一条没有名称的类别。");
+  const nameZh = asText(row.name_zh, "Category Chinese name");
+  const nameEn = asText(row.name_en, "Category English name");
+  if (!nameZh.trim() && !nameEn.trim()) throw new Error("Shared inventory has a category with no name.");
   return {
-    id: asString(row.id, "类别"),
+    id: asString(row.id, "Category"),
     nameZh,
     nameEn,
-    parentId: parent == null ? null : asString(parent, "上级类别"),
-    sortOrder: asNumber(row.sort_order, "类别排序"),
-    createdAt: asString(row.created_at, "类别时间"),
+    parentId: parent == null ? null : asString(parent, "Parent category"),
+    sortOrder: asNumber(row.sort_order, "Category sort"),
+    createdAt: asString(row.created_at, "Category time"),
   };
 }
 
 function mapMaterial(value: unknown): Material {
-  const row = asRecord(value, "物料");
-  const unit = asString(row.unit, "单位");
-  if (!isUnitCode(unit)) throw new Error(`共享库存里有无法识别的单位「${unit}」。`);
-  const nameZh = asText(row.name_zh, "物料中文名");
-  const nameEn = asText(row.name_en, "物料英文名");
-  if (!nameZh.trim() && !nameEn.trim()) throw new Error("共享库存里有一条没有名称的物料。");
+  const row = asRecord(value, "Material");
+  const unit = asString(row.unit, "Unit");
+  if (!isUnitCode(unit)) throw new Error(`Shared inventory has an unknown unit "${unit}".`);
+  const nameZh = asText(row.name_zh, "Material Chinese name");
+  const nameEn = asText(row.name_en, "Material English name");
+  if (!nameZh.trim() && !nameEn.trim()) throw new Error("Shared inventory has a material with no name.");
   return {
-    id: asString(row.id, "物料"),
+    id: asString(row.id, "Material"),
     sku: asString(row.sku, "SKU"),
     nameZh,
     nameEn,
-    categoryId: asString(row.category_id, "类别"),
+    categoryId: asString(row.category_id, "Category"),
     unit,
     location: readStoredLocation(row.location),
-    minStock: asNumber(row.min_stock, "最低库存"),
-    active: asBoolean(row.active, "启用状态"),
+    minStock: asNumber(row.min_stock, "Minimum stock"),
+    active: asBoolean(row.active, "Active flag"),
     note: asOptionalString(row.note),
     specs: normalizeSpecs(row.specs),
-    createdAt: asString(row.created_at, "物料时间"),
+    createdAt: asString(row.created_at, "Material time"),
   };
 }
 
 function mapSupplier(value: unknown): Supplier {
-  const row = asRecord(value, "供应商");
+  const row = asRecord(value, "Supplier");
   return {
-    id: asString(row.id, "供应商"),
-    name: asString(row.name, "供应商名称"),
+    id: asString(row.id, "Supplier"),
+    name: asString(row.name, "Supplier name"),
     contact: asOptionalString(row.contact),
     notes: asOptionalString(row.notes),
-    updatedAt: asString(row.updated_at, "供应商时间"),
+    updatedAt: asString(row.updated_at, "Supplier time"),
   };
 }
 
 function mapOffer(value: unknown): SupplierProduct {
-  const row = asRecord(value, "报价");
-  const currency = asString(row.currency, "币种");
-  if (currency !== "AUD") throw new Error(`报价币种只支持 AUD，读到了「${currency}」。`);
+  const row = asRecord(value, "Offer");
+  const currency = asString(row.currency, "Currency");
+  if (currency !== "AUD") throw new Error(`Offers only use AUD. Read "${currency}".`);
   return {
-    id: asString(row.id, "报价"),
-    materialId: asString(row.material_id, "报价物料"),
-    supplierId: asString(row.supplier_id, "报价供应商"),
+    id: asString(row.id, "Offer"),
+    materialId: asString(row.material_id, "Offer material"),
+    supplierId: asString(row.supplier_id, "Offer supplier"),
     supplierCode: asOptionalString(row.supplier_code),
-    supplierProductName: asString(row.supplier_product_name, "对方品名"),
-    priceExGst: asNumber(row.price_ex_gst, "未含 GST 价格"),
+    supplierProductName: asString(row.supplier_product_name, "Supplier product name"),
+    priceExGst: asNumber(row.price_ex_gst, "Price ex GST"),
     currency: "AUD",
     notes: asOptionalString(row.notes),
-    updatedAt: asString(row.updated_at, "报价时间"),
+    updatedAt: asString(row.updated_at, "Offer time"),
   };
 }
 
 function mapEmployee(value: unknown): Employee {
-  const row = asRecord(value, "员工");
-  const name = asString(row.name, "员工姓名").trim();
-  if (name.length < 1 || name.length > 40) throw new Error("共享库存里的员工姓名无效。");
+  const row = asRecord(value, "Employee");
+  const name = asString(row.name, "Employee name").trim();
+  if (name.length < 1 || name.length > 40) throw new Error("Shared inventory has an invalid employee name.");
   return {
-    id: asString(row.id, "员工"),
+    id: asString(row.id, "Employee"),
     name,
-    active: asBoolean(row.active, "员工状态"),
-    sortOrder: asNumber(row.sort_order, "员工排序"),
-    createdAt: asString(row.created_at, "员工时间"),
+    active: asBoolean(row.active, "Employee status"),
+    sortOrder: asNumber(row.sort_order, "Employee sort"),
+    createdAt: asString(row.created_at, "Employee time"),
   };
 }
 
 function mapMovement(value: unknown): Movement {
-  const row = asRecord(value, "流水");
+  const row = asRecord(value, "Movement");
   return {
-    id: asString(row.id, "流水"),
-    at: asString(row.at, "流水时间"),
+    id: asString(row.id, "Movement"),
+    at: asString(row.at, "Movement time"),
     type: asMovementType(row.type),
-    materialId: asString(row.material_id, "流水物料"),
-    quantity: asNumber(row.quantity, "数量"),
-    beforeQty: asNumber(row.before_qty, "变动前数量"),
-    afterQty: asNumber(row.after_qty, "变动后数量"),
-    operator: asString(row.operator, "操作人"),
+    materialId: asString(row.material_id, "Movement material"),
+    quantity: asNumber(row.quantity, "Quantity"),
+    beforeQty: asNumber(row.before_qty, "Quantity before"),
+    afterQty: asNumber(row.after_qty, "Quantity after"),
+    operator: asString(row.operator, "Operator"),
     jobNumber: asOptionalString(row.job_number),
     recipient: asOptionalString(row.recipient),
-    supplierId: row.supplier_id == null ? "" : asString(row.supplier_id, "供应商"),
+    supplierId: row.supplier_id == null ? "" : asString(row.supplier_id, "Supplier"),
     reference: asOptionalString(row.reference),
     notes: asOptionalString(row.notes),
     locationCode: asOptionalString(row.location_code),
@@ -198,7 +198,7 @@ async function fetchAllRows<T>(loadPage: (from: number, to: number) => PromiseLi
     const page = data ?? [];
     const tail = page.length > 0 ? pageIdentity(page[page.length - 1]) : "";
     if (page.length === PAGE_SIZE && tail !== "" && tail === previousTail) {
-      return { data: [], error: { message: "分页没有向前移动，已停止以免重复读取。" } };
+      return { data: [], error: { message: "Paging did not advance, so reading stopped." } };
     }
     rows.push(...page);
     if (page.length < PAGE_SIZE) return { data: rows, error: null };
@@ -218,27 +218,27 @@ function pageIdentity(row: unknown): string {
 function failure(error: DbError, fallback: string): RemoteFailure {
   const message = error.message?.trim();
   if (error.code === "23505" || message.includes("duplicate key")) {
-    if (message.includes("materials_sku")) return { ok: false, error: "SKU 已存在。", code: error.code };
-    if (message.includes("suppliers_name")) return { ok: false, error: "已经有同名供应商。", code: error.code };
+    if (message.includes("materials_sku")) return { ok: false, error: "SKU already exists.", code: error.code };
+    if (message.includes("suppliers_name")) return { ok: false, error: "A supplier with that name already exists.", code: error.code };
     if (message.includes("supplier_products_identity")) {
-      return { ok: false, error: "同一供应商下，相同货号和对方品名的报价已存在。", code: error.code };
+      return { ok: false, error: "This supplier already has an offer with the same code and product name.", code: error.code };
     }
-    if (message.includes("categories_")) return { ok: false, error: "同级已有同名类别。", code: error.code };
-    if (message.includes("employees")) return { ok: false, error: "已经有同名员工。", code: error.code };
+    if (message.includes("categories_")) return { ok: false, error: "A category with the same name already exists at this level.", code: error.code };
+    if (message.includes("employees")) return { ok: false, error: "An employee with that name already exists.", code: error.code };
   }
   if (error.code === "23514" && message?.includes("employees")) {
-    return { ok: false, error: "员工姓名需要 1 到 40 个字。", code: error.code };
+    return { ok: false, error: "An employee name must be 1 to 40 characters.", code: error.code };
   }
-  if (error.code === "23503") return { ok: false, error: "还有关联记录，不能这样改。", code: error.code };
+  if (error.code === "23503") return { ok: false, error: "Related records still exist, so this cannot be changed.", code: error.code };
   if (error.code === "23514" && message?.includes("stock_movements_")) {
-    if (message.includes("operator")) return { ok: false, error: "操作人需要 1 到 40 个字。", code: error.code };
+    if (message.includes("operator")) return { ok: false, error: "Operator must be 1 to 40 characters.", code: error.code };
     if (message.includes("fields_by_type")) {
-      return { ok: false, error: "入库不能填工单或领用人；出库必须填工单和领用人；退库必须填工单。", code: error.code };
+      return { ok: false, error: "A receipt cannot have a job or recipient. An issue needs both. A return needs a job.", code: error.code };
     }
-    if (message.includes("job")) return { ok: false, error: "工单号不能超过 40 个字。", code: error.code };
-    if (message.includes("recipient")) return { ok: false, error: "领用人不能超过 40 个字。", code: error.code };
-    if (message.includes("reference")) return { ok: false, error: "参考单号不能超过 80 个字。", code: error.code };
-    if (message.includes("notes")) return { ok: false, error: "备注不能超过 200 个字。", code: error.code };
+    if (message.includes("job")) return { ok: false, error: "Job cannot be longer than 40 characters.", code: error.code };
+    if (message.includes("recipient")) return { ok: false, error: "Recipient cannot be longer than 40 characters.", code: error.code };
+    if (message.includes("reference")) return { ok: false, error: "Reference cannot be longer than 80 characters.", code: error.code };
+    if (message.includes("notes")) return { ok: false, error: "Notes cannot be longer than 200 characters.", code: error.code };
   }
   return { ok: false, error: message ? `${fallback}（${message}）` : fallback, code: error.code };
 }
@@ -277,7 +277,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     movements.error ??
     employees.error ??
     settings.error;
-  if (firstError) return failure(firstError, "没能读取共享库存");
+  if (firstError) return failure(firstError, "Could not read shared inventory");
   try {
     const last = (settings.data ?? []).find((row) => {
       const record = row as { setting_key?: unknown };
@@ -296,7 +296,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
       },
     };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "共享库存里的数据无法识别。" };
+    return { ok: false, error: error instanceof Error ? error.message : "Shared inventory data could not be read." };
   }
 }
 
@@ -319,11 +319,11 @@ function materialRow(material: Material) {
 
 export async function insertMaterial(material: Material): Promise<{ ok: true; material: Material } | RemoteFailure> {
   const { data, error } = await supabase.from("materials").insert(materialRow(material)).select(MATERIAL_COLUMNS).single();
-  if (error) return failure(error, "没能保存物料");
+  if (error) return failure(error, "Could not save the material");
   try {
     return { ok: true, material: mapMaterial(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存物料后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved material could not be read." };
   }
 }
 
@@ -331,18 +331,18 @@ export async function updateMaterial(material: Material): Promise<{ ok: true; ma
   const row = materialRow(material);
   const { id, created_at: createdAt, ...changes } = row;
   const { data, error } = await supabase.from("materials").update(changes).eq("id", id).select(MATERIAL_COLUMNS).single();
-  if (error) return failure(error, "没能保存物料");
+  if (error) return failure(error, "Could not save the material");
   void createdAt;
   try {
     return { ok: true, material: mapMaterial(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存物料后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved material could not be read." };
   }
 }
 
 export async function deleteMaterial(id: string): Promise<{ ok: true } | RemoteFailure> {
   const { error } = await supabase.from("materials").delete().eq("id", id);
-  if (error) return failure(error, "没能删除物料");
+  if (error) return failure(error, "Could not delete the material");
   return { ok: true };
 }
 
@@ -363,7 +363,7 @@ export async function insertMovement(movement: Movement): Promise<{ ok: true } |
     notes: movement.notes,
     location_code: movement.locationCode || null,
   });
-  if (error) return failure(error, "没能记下这笔流水");
+  if (error) return failure(error, "Could not save this movement");
   return { ok: true };
 }
 
@@ -389,13 +389,13 @@ export async function updateMovementText(
     .select(MOVEMENT_COLUMNS)
     .single();
   if (error) {
-    if (error.code === "PGRST116") return { ok: false, error: "没能改这笔流水。它可能已被删除，或当前账号不能更新。", code: error.code };
-    return failure(error, "没能改这笔流水");
+    if (error.code === "PGRST116") return { ok: false, error: "Could not edit this movement. It may have been deleted, or this account cannot update it.", code: error.code };
+    return failure(error, "Could not edit this movement");
   }
   try {
     return { ok: true, movement: mapMovement(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "改流水后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The edited movement could not be read." };
   }
 }
 
@@ -411,11 +411,11 @@ export async function insertEmployee(employee: Employee): Promise<{ ok: true; em
     })
     .select(EMPLOYEE_COLUMNS)
     .single();
-  if (error) return failure(error, "没能保存员工");
+  if (error) return failure(error, "Could not save the employee");
   try {
     return { ok: true, employee: mapEmployee(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存员工后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved employee could not be read." };
   }
 }
 
@@ -430,11 +430,11 @@ export async function updateEmployee(employee: Employee): Promise<{ ok: true; em
     .eq("id", employee.id)
     .select(EMPLOYEE_COLUMNS)
     .single();
-  if (error) return failure(error, "没能保存员工");
+  if (error) return failure(error, "Could not save the employee");
   try {
     return { ok: true, employee: mapEmployee(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存员工后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved employee could not be read." };
   }
 }
 
@@ -443,7 +443,7 @@ export async function rememberOperator(operator: string): Promise<{ ok: true } |
     { setting_key: "last_operator", setting_value: operator, updated_at: new Date().toISOString() },
     { onConflict: "setting_key" },
   );
-  if (error) return failure(error, "没能记住操作人");
+  if (error) return failure(error, "Could not remember the operator");
   return { ok: true };
 }
 
@@ -460,11 +460,11 @@ export async function insertCategory(category: Category): Promise<{ ok: true; ca
     })
     .select(CATEGORY_COLUMNS)
     .single();
-  if (error) return failure(error, "没能保存类别");
+  if (error) return failure(error, "Could not save the category");
   try {
     return { ok: true, category: mapCategory(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存类别后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved category could not be read." };
   }
 }
 
@@ -480,17 +480,17 @@ export async function updateCategory(category: Category): Promise<{ ok: true; ca
     .eq("id", category.id)
     .select(CATEGORY_COLUMNS)
     .single();
-  if (error) return failure(error, "没能保存类别");
+  if (error) return failure(error, "Could not save the category");
   try {
     return { ok: true, category: mapCategory(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存类别后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved category could not be read." };
   }
 }
 
 export async function deleteCategory(id: string): Promise<{ ok: true } | RemoteFailure> {
   const { error } = await supabase.from("categories").delete().eq("id", id);
-  if (error) return failure(error, "没能删除类别");
+  if (error) return failure(error, "Could not delete the category");
   return { ok: true };
 }
 
@@ -506,11 +506,11 @@ export async function insertSupplier(supplier: Supplier): Promise<{ ok: true; su
     })
     .select(SUPPLIER_COLUMNS)
     .single();
-  if (error) return failure(error, "没能保存供应商");
+  if (error) return failure(error, "Could not save the supplier");
   try {
     return { ok: true, supplier: mapSupplier(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存供应商后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved supplier could not be read." };
   }
 }
 
@@ -526,17 +526,17 @@ export async function updateSupplier(supplier: Supplier): Promise<{ ok: true; su
     .eq("id", supplier.id)
     .select(SUPPLIER_COLUMNS)
     .single();
-  if (error) return failure(error, "没能保存供应商");
+  if (error) return failure(error, "Could not save the supplier");
   try {
     return { ok: true, supplier: mapSupplier(data) };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "保存供应商后的返回数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved supplier could not be read." };
   }
 }
 
 export async function deleteSupplier(id: string): Promise<{ ok: true } | RemoteFailure> {
   const { error } = await supabase.from("suppliers").delete().eq("id", id);
-  if (error) return failure(error, "没能删除供应商");
+  if (error) return failure(error, "Could not delete the supplier");
   return { ok: true };
 }
 
@@ -611,7 +611,7 @@ export async function queryCatalogue(
       for (let index = 0; index < input.materialIds.length; index += ID_CHUNK) {
         const slice = input.materialIds.slice(index, index + ID_CHUNK);
         const { data, error } = await apply(idSelect, slice).range(0, ID_CHUNK - 1);
-        if (error) return failure(error, "没能读取物料目录");
+        if (error) return failure(error, "Could not read the catalogue");
         for (const row of data ?? []) {
           if (!row || typeof row !== "object") continue;
           const record = row as { id?: unknown; sku?: unknown };
@@ -622,7 +622,7 @@ export async function queryCatalogue(
       const pageIds = matches.slice(from, to + 1).map((row) => row.id);
       if (pageIds.length === 0) return { ok: true, materials: [], total: matches.length };
       const { data, error } = await supabase.from("materials").select(MATERIAL_COLUMNS).in("id", pageIds);
-      if (error) return failure(error, "没能读取物料目录");
+      if (error) return failure(error, "Could not read the catalogue");
       const byId = new Map<string, Material>();
       for (const row of data ?? []) {
         const material = mapMaterial(row);
@@ -633,7 +633,7 @@ export async function queryCatalogue(
     }
 
     const { data, error, count } = await apply(detailSelect, input.materialIds).range(from, to);
-    if (error) return failure(error, "没能读取物料目录");
+    if (error) return failure(error, "Could not read the catalogue");
     const seen = new Set<string>();
     const materials: Material[] = [];
     for (const row of data ?? []) {
@@ -644,7 +644,7 @@ export async function queryCatalogue(
     }
     return { ok: true, materials, total: count ?? materials.length };
   } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "物料目录里的数据无法识别。" };
+    return { ok: false, error: caught instanceof Error ? caught.message : "The catalogue data could not be read." };
   }
 }
 
@@ -657,7 +657,7 @@ export async function replaceMaterialOffers(
   for (const existing of previous) {
     if (nextIds.has(existing.id)) continue;
     const { error } = await supabase.from("supplier_products").delete().eq("id", existing.id);
-    if (error) return failure(error, "没能删除报价");
+    if (error) return failure(error, "Could not delete the offer");
   }
   for (const offer of offers) {
     const row = {
@@ -675,7 +675,7 @@ export async function replaceMaterialOffers(
     const { error } = existed
       ? await supabase.from("supplier_products").update(row).eq("id", offer.id)
       : await supabase.from("supplier_products").insert(row);
-    if (error) return failure(error, "没能保存报价");
+    if (error) return failure(error, "Could not save the offer");
   }
   return { ok: true };
 }

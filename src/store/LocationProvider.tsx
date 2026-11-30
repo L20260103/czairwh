@@ -54,7 +54,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     try {
       result = await loadWarehouseMap();
     } catch (caught) {
-      result = { ok: false, error: caught instanceof Error ? caught.message : "没能读取仓库地图。" };
+      result = { ok: false, error: caught instanceof Error ? caught.message : "Could not read the warehouse map." };
     }
     if (token !== revision.current) return;
     if (!result.ok) {
@@ -133,6 +133,6 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
 export function useLocations(): LocationContextValue {
   const context = useContext(LocationContext);
-  if (!context) throw new Error("仓库地图还没有准备好。");
+  if (!context) throw new Error("The warehouse map is not ready yet.");
   return context;
 }

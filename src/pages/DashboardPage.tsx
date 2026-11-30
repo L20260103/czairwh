@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/common";
 import { MovementList } from "@/components/MovementList";
 import { buttonVariants } from "@/components/ui/button";
 import { BilingualName } from "@/components/BilingualName";
-import { formatAud, joinMeta, locationText } from "@/lib/format";
+import { displayStoredText, formatAud, joinMeta, locationText } from "@/lib/format";
 import { cheapestOffers, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getReorderSuggestions, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { getUnit } from "@/lib/inventory/units";
@@ -13,11 +13,11 @@ import { useInventory } from "@/store/InventoryProvider";
 
 function CheapestLine({ state, materialId }: { state: InventoryState; materialId: string }) {
   const best = cheapestOffers(state.supplierProducts, materialId)[0];
-  if (!best) return <p className="mt-1 text-xs text-muted-foreground">还没有供应商报价。</p>;
+  if (!best) return <p className="mt-1 text-xs text-muted-foreground">No supplier price yet.</p>;
   return (
     <p className="mt-1 text-xs text-muted-foreground">
-      最低 {supplierName(state.suppliers, best.supplierId)}
-      {best.supplierCode ? ` · ${best.supplierCode}` : ""} · {formatAud(best.priceExGst)} 未含 GST
+      Lowest {supplierName(state.suppliers, best.supplierId)}
+      {best.supplierCode ? ` · ${best.supplierCode}` : ""} · {formatAud(best.priceExGst)} ex GST
     </p>
   );
 }
@@ -30,16 +30,16 @@ export function DashboardPage() {
   const stockedIds = stockedMaterialIds(state);
   const stockedCount = state.materials.reduce((count, material) => count + (stockedIds.has(material.id) ? 1 : 0), 0);
   const stats = [
-    { href: "/inventory", label: "在库物料", value: String(stockedCount), note: "有过出入库，数量为 0 仍算" },
-    { href: "/reorder", label: "低于最低库存", value: String(reorder.length), note: "只算在库的安装耗材，不会下单" },
-    { href: "/history", label: "流水笔数", value: String(state.movements.length), note: "数量不能改，文字可在流水里改" },
-    { href: "/move", label: "记住的操作人", value: state.lastOperator || "未填写", note: "不是登录账号" },
+    { href: "/inventory", label: "Stocked materials", value: String(stockedCount), note: "Has a movement. Zero still counts." },
+    { href: "/reorder", label: "Below minimum", value: String(reorder.length), note: "Stocked installation consumables only. This does not order." },
+    { href: "/history", label: "Movements", value: String(state.movements.length), note: "Quantities stay fixed. Text can be edited in History." },
+    { href: "/move", label: "Remembered operator", value: state.lastOperator ? displayStoredText(state.lastOperator) : "Not set", note: "Not a sign-in account." },
   ];
 
   return (
     <div>
-      <PageHeader title="库存总览">
-        Coolzone Heating & Cooling 的仓库账。库存数字只算有过出入库记录的物料，供应商目录里还没入过库的货不算缺货。低于最低库存只统计「安装耗材」及其下级。所有设备看同一份账，新记的账使用当前时间。
+      <PageHeader title="Dashboard">
+        Coolzone Heating & Cooling warehouse ledger. On-hand counts include only materials that have had a receipt, issue, or return. Catalogue items that have never been stocked are not treated as short. Below-minimum counts only Installation Consumables and their subcategories. Every device shares this ledger. New entries use the current time.
       </PageHeader>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -58,22 +58,22 @@ export function DashboardPage() {
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href="/move?type=receipt" className={cn(buttonVariants({ variant: "default" }), "h-10 px-4")}>
-          记一笔入库
+          Record a receipt
         </Link>
         <Link href="/move?type=issue" className={cn(buttonVariants({ variant: "outline" }), "h-10 bg-white px-4")}>
-          记一笔出库
+          Record an issue
         </Link>
         <Link href="/move?type=return" className={cn(buttonVariants({ variant: "outline" }), "h-10 bg-white px-4")}>
-          记一笔退库
+          Record a return
         </Link>
       </div>
 
       <div className="mt-5 grid min-w-0 gap-4 xl:grid-cols-5">
         <section className="min-w-0 rounded-xl bg-white p-4 ring-1 ring-foreground/10 xl:col-span-3">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-[#1c3144]">最近流水</h2>
+            <h2 className="font-semibold text-[#1c3144]">Recent history</h2>
             <Link href="/history" className="text-sm text-[#1f5f78]">
-              全部流水
+              All history
             </Link>
           </div>
           <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} compact />
@@ -81,13 +81,13 @@ export function DashboardPage() {
 
         <section className="min-w-0 rounded-xl bg-white p-4 ring-1 ring-foreground/10 xl:col-span-2">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-[#1c3144]">待补货</h2>
+            <h2 className="font-semibold text-[#1c3144]">Reorder</h2>
             <Link href="/reorder" className="text-sm text-[#1f5f78]">
-              查看建议
+              View suggestions
             </Link>
           </div>
           {reorder.length === 0 ? (
-            <p className="text-sm text-muted-foreground">目前没有低于最低库存的在库耗材。</p>
+            <p className="text-sm text-muted-foreground">No stocked consumables are below their minimum.</p>
           ) : (
             <ul className="grid gap-3">
               {reorder.slice(0, 5).map((item) => (
@@ -96,21 +96,21 @@ export function DashboardPage() {
                     <div>
                       <BilingualName nameZh={item.material.nameZh} nameEn={item.material.nameEn} className="font-medium" />
                       <p className="text-xs text-muted-foreground">
-                        {joinMeta([item.material.sku, locationText(item.material.location)])}
+                        {joinMeta([item.material.sku, displayStoredText(locationText(item.material.location))])}
                       </p>
                     </div>
                   </div>
                   <p className="mt-1 text-sm tabular-nums">
-                    现存 {formatQty(item.onHand)} / 最低 {formatQty(item.material.minStock)}{" "}
+                    On hand {formatQty(item.onHand)} / Min {formatQty(item.material.minStock)}{" "}
                     {getUnit(item.material.unit).label}
-                    <span className="ml-2 text-[#8a4b16]">建议 {formatQty(item.suggested)}</span>
+                    <span className="ml-2 text-[#8a4b16]">Suggest {formatQty(item.suggested)}</span>
                   </p>
                   <CheapestLine state={state} materialId={item.material.id} />
                   <Link
                     href={`/move?type=receipt&material=${item.material.id}`}
                     className="mt-1 inline-block text-sm text-[#1f5f78]"
                   >
-                    记一笔入库
+                    Record a receipt
                   </Link>
                 </li>
               ))}
@@ -120,8 +120,8 @@ export function DashboardPage() {
       </div>
 
       <section className="mt-4 rounded-xl border border-[#ead9c4] bg-[#fbf6ee] p-4 text-sm leading-6 text-[#6b4423]">
-        <p className="font-medium">这些数字是全员共用的。</p>
-        <p>存在 Supabase 里。别的电脑打开同一个网址会看到同一份库存和流水。目前没有登录，知道网址的人都能改。不会写入 Tradify 或 monday。</p>
+        <p className="font-medium">These figures are shared.</p>
+        <p>Stored in Supabase. Another computer that opens this address sees the same stock and history. There is no sign-in, so anyone with the address can edit. Nothing is written to Tradify or monday.</p>
       </section>
     </div>
   );

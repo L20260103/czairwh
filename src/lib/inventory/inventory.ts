@@ -253,14 +253,27 @@ export function hasMovements(state: InventoryState, materialId: string): boolean
 
 type ParseResult = { ok: true; value: number } | { ok: false; error: string };
 
-/** 盘点多出来时写入库，参考单号用这个。 */
-export const STOCKTAKE_RECEIPT_REFERENCE = "盘点入库";
-/** 盘点少了时写出库，参考单号用这个。不填工单和领用人。 */
-export const STOCKTAKE_ISSUE_REFERENCE = "盘点出库";
-/** 地图上新出现的数量才入库，参考单号用这个。备注留空，不和参考单号写成同一句。 */
-export const MAP_PLACE_REFERENCE = "放入货位";
-/** 从地图拿走、且不放到别的格子时，出库参考单号用这个。备注留空。 */
-export const MAP_REMOVE_REFERENCE = "移出货位";
+/** Reference written when a stocktake finds extra stock. */
+export const STOCKTAKE_RECEIPT_REFERENCE = "Stocktake in";
+/** Reference written when a stocktake finds less stock. No job or recipient. */
+export const STOCKTAKE_ISSUE_REFERENCE = "Stocktake out";
+/** Reference for quantity that is new to the warehouse when placing on the map. Notes stay empty. */
+export const MAP_PLACE_REFERENCE = "Placed on map";
+/** Reference when goods leave the map and do not move to another cell. Notes stay empty. */
+export const MAP_REMOVE_REFERENCE = "Removed from map";
+/** Reference already stored on some adjustments. New rows are not written with the old text. */
+export const STOCK_ADJUSTMENT_REFERENCE = "Stock adjustment";
+
+const LEGACY_STOCKTAKE_RECEIPT_REFERENCE = "盘点入库";
+const LEGACY_STOCKTAKE_ISSUE_REFERENCE = "盘点出库";
+
+export function isStocktakeReceiptReference(reference: string): boolean {
+  return reference === STOCKTAKE_RECEIPT_REFERENCE || reference === LEGACY_STOCKTAKE_RECEIPT_REFERENCE;
+}
+
+export function isStocktakeIssueReference(reference: string): boolean {
+  return reference === STOCKTAKE_ISSUE_REFERENCE || reference === LEGACY_STOCKTAKE_ISSUE_REFERENCE;
+}
 
 /**
  * 往货位上增加 `add` 时，怎样才不把总库存算重。
@@ -282,31 +295,31 @@ export function parseQuantity(input: string, unitCode: string, mode: "minimum" |
   const text = input.trim();
   const allowZero = mode === "minimum" || mode === "count";
   if (!text) {
-    return { ok: false, error: mode === "minimum" ? "请填写最低库存。暂时不监控时填 0。" : "请填写数量。" };
+    return { ok: false, error: mode === "minimum" ? "Enter a minimum. Use 0 to stop watching it." : "Enter a quantity." };
   }
   if (text.includes(",") || text.includes("，")) {
-    return { ok: false, error: "请使用小数点，例如 2.5，不要用逗号。" };
+    return { ok: false, error: "Use a decimal point, for example 2.5, not a comma." };
   }
   if (!/^[0-9.]+$/.test(text)) {
-    return { ok: false, error: "数量只能包含数字和小数点。" };
+    return { ok: false, error: "Quantity can only contain digits and a decimal point." };
   }
   const pattern = unit.integer ? /^(?:0|[1-9]\d*)$/ : /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
   if (!pattern.test(text)) {
     return {
       ok: false,
-      error: unit.integer ? `单位「${unit.label}」只接受整数。` : `单位「${unit.label}」最多保留 2 位小数。`,
+      error: unit.integer ? `${unit.label} only accepts whole numbers.` : `${unit.label} allows at most 2 decimal places.`,
     };
   }
   const value = fromCents(toCents(Number(text)));
-  if (!Number.isFinite(value)) return { ok: false, error: "数量无效。" };
-  if (value < 0) return { ok: false, error: "数量不能为负数。" };
-  if (value === 0) return allowZero ? { ok: true, value: 0 } : { ok: false, error: "数量必须大于 0。" };
-  if (value > MAX_QUANTITY) return { ok: false, error: `单笔数量不能超过 ${formatQty(MAX_QUANTITY)}。` };
+  if (!Number.isFinite(value)) return { ok: false, error: "Quantity is not valid." };
+  if (value < 0) return { ok: false, error: "Quantity cannot be negative." };
+  if (value === 0) return allowZero ? { ok: true, value: 0 } : { ok: false, error: "Quantity must be greater than 0." };
+  if (value > MAX_QUANTITY) return { ok: false, error: `One entry cannot exceed ${formatQty(MAX_QUANTITY)}.` };
   return { ok: true, value };
 }
 
 function tooLong(value: string, max: number, label: string): string | null {
-  return value.length > max ? `${label}不能超过 ${max} 个字。` : null;
+  return value.length > max ? `${label} cannot be longer than ${max} characters.` : null;
 }
 
 interface NormalizedMovement {
@@ -351,12 +364,12 @@ export function validateMovement(
   const errors: MovementErrors = {};
   const type = draft.type;
   const stocktake = draft.stocktake === true;
-  if (type !== "receipt" && type !== "issue" && type !== "return") errors.type = "请选择入库、出库或退库。";
-  if (stocktake && type !== "receipt" && type !== "issue") errors.type = "盘点只记入库或出库。";
+  if (type !== "receipt" && type !== "issue" && type !== "return") errors.type = "Choose receipt, issue, or return.";
+  if (stocktake && type !== "receipt" && type !== "issue") errors.type = "A stocktake is only a receipt or an issue.";
 
   const material = state.materials.find((m) => m.id === draft.materialId);
-  if (!draft.materialId || !material) errors.materialId = "请选择物料。";
-  else if (!material.active) errors.materialId = "该物料已停用，不能再记账。";
+  if (!draft.materialId || !material) errors.materialId = "Choose a material.";
+  else if (!material.active) errors.materialId = "This material is inactive and cannot be posted.";
 
   let quantity = 0;
   if (material && !errors.materialId) {
@@ -364,7 +377,7 @@ export function validateMovement(
     if (parsed.ok) quantity = parsed.value;
     else errors.quantity = parsed.error;
   } else if (!draft.quantity.trim()) {
-    errors.quantity = "请填写数量。";
+    errors.quantity = "Enter a quantity.";
   }
 
   const operator = normalizeText(draft.operator);
@@ -376,49 +389,49 @@ export function validateMovement(
   const locationCode = normalizeText(draft.locationCode ?? "");
 
   if (supplierId && !state.suppliers.some((supplier) => supplier.id === supplierId)) {
-    errors.supplierId = "请选择有效的供应商。";
+    errors.supplierId = "Choose a valid supplier.";
   }
 
-  if (!operator) errors.operator = "请填写操作人。";
-  const operatorTooLong = tooLong(operator, MAX_LENGTH.operator, "操作人");
+  if (!operator) errors.operator = "Enter an operator.";
+  const operatorTooLong = tooLong(operator, MAX_LENGTH.operator, "Operator");
   if (operatorTooLong) errors.operator = operatorTooLong;
 
-  if (stocktake && type === "issue" && reference !== STOCKTAKE_ISSUE_REFERENCE) {
-    errors.reference = "盘点出库的参考单号不正确。";
+  if (stocktake && type === "issue" && !isStocktakeIssueReference(reference)) {
+    errors.reference = "Stocktake out reference is not valid.";
   }
-  if (stocktake && type === "receipt" && reference !== STOCKTAKE_RECEIPT_REFERENCE) {
-    errors.reference = "盘点入库的参考单号不正确。";
+  if (stocktake && type === "receipt" && !isStocktakeReceiptReference(reference)) {
+    errors.reference = "Stocktake in reference is not valid.";
   }
 
   if (!stocktake && (type === "issue" || type === "return") && !jobNumber) {
-    errors.jobNumber = type === "issue" ? "出库必须填写工单号。" : "退库必须填写工单号。";
+    errors.jobNumber = type === "issue" ? "An issue needs a job number." : "A return needs a job number.";
   }
-  const jobTooLong = tooLong(jobNumber, MAX_LENGTH.job, "工单号");
+  const jobTooLong = tooLong(jobNumber, MAX_LENGTH.job, "Job");
   if (jobTooLong) errors.jobNumber = jobTooLong;
 
-  if (!stocktake && type === "issue" && !recipient) errors.recipient = "出库必须填写领用人。";
-  const recipientTooLong = tooLong(recipient, MAX_LENGTH.recipient, "领用人");
+  if (!stocktake && type === "issue" && !recipient) errors.recipient = "An issue needs a recipient.";
+  const recipientTooLong = tooLong(recipient, MAX_LENGTH.recipient, "Recipient");
   if (recipientTooLong) errors.recipient = recipientTooLong;
 
-  const referenceTooLong = tooLong(reference, MAX_LENGTH.reference, "参考单号");
+  const referenceTooLong = tooLong(reference, MAX_LENGTH.reference, "Reference");
   if (referenceTooLong) errors.reference = referenceTooLong;
 
-  const notesTooLong = tooLong(notes, MAX_LENGTH.notes, "备注");
+  const notesTooLong = tooLong(notes, MAX_LENGTH.notes, "Notes");
   if (notesTooLong) errors.notes = notesTooLong;
 
   if (material && !errors.quantity && quantity > 0) {
     const current = onHandCents(state, material.id);
     if (type === "issue" && toCents(quantity) > current) {
       const unit = getUnit(material.unit);
-      errors.quantity = `库存不足。当前 ${formatQty(fromCents(current))} ${unit.label}，不能出库 ${formatQty(quantity)} ${unit.label}。`;
+      errors.quantity = `Not enough stock. On hand is ${formatQty(fromCents(current))} ${unit.label}. Cannot issue ${formatQty(quantity)} ${unit.label}.`;
     }
     if (type === "return" && jobNumber && !errors.jobNumber) {
       const job = getJobBalance(state, material.id, jobNumber);
       if (toCents(job.issued) === 0) {
-        errors.jobNumber = "该工单没有此物料的出库记录，不能退库。";
+        errors.jobNumber = "This job has no issue for this material, so it cannot be returned.";
       } else if (toCents(quantity) > toCents(job.returnable)) {
         const unit = getUnit(material.unit);
-        errors.quantity = `退库超过该工单领用。还可退 ${formatQty(job.returnable)} ${unit.label}（已出库 ${formatQty(job.issued)}，已退 ${formatQty(job.returned)}）。`;
+        errors.quantity = `Return exceeds what this job took. ${formatQty(job.returnable)} ${unit.label} can still be returned (issued ${formatQty(job.issued)}, returned ${formatQty(job.returned)}).`;
       }
     }
   }
@@ -438,7 +451,7 @@ export function validateMovement(
     locationCode,
   };
   const atMs = Date.parse(at);
-  if (!Number.isFinite(atMs)) return { ok: false, errors: { form: "记账时间无效。" } };
+  if (!Number.isFinite(atMs)) return { ok: false, errors: { form: "The posting time is not valid." } };
 
   const fingerprint = movementFingerprint(normalized);
   const isDuplicate = state.movements.some((existing) => {
@@ -449,7 +462,7 @@ export function validateMovement(
   if (isDuplicate) {
     return {
       ok: false,
-      errors: { form: "这与刚刚记的一笔完全相同。若确实要再记，请等几秒，或在备注里写明原因。" },
+      errors: { form: "This is identical to a movement just saved. Wait a few seconds, or add a note if it is a separate entry." },
     };
   }
 
@@ -474,24 +487,24 @@ export function validateMovementText(type: MovementType, draft: MovementTextDraf
   const reference = normalizeText(draft.reference);
   const notes = normalizeText(draft.notes);
 
-  if (!operator) errors.operator = "请填写操作人。";
-  const operatorTooLong = tooLong(operator, MAX_LENGTH.operator, "操作人");
+  if (!operator) errors.operator = "Enter an operator.";
+  const operatorTooLong = tooLong(operator, MAX_LENGTH.operator, "Operator");
   if (operatorTooLong) errors.operator = operatorTooLong;
 
   if ((type === "issue" || type === "return") && !jobNumber) {
-    errors.jobNumber = type === "issue" ? "出库必须填写工单号。" : "退库必须填写工单号。";
+    errors.jobNumber = type === "issue" ? "An issue needs a job number." : "A return needs a job number.";
   }
-  const jobTooLong = tooLong(jobNumber, MAX_LENGTH.job, "工单号");
+  const jobTooLong = tooLong(jobNumber, MAX_LENGTH.job, "Job");
   if (jobTooLong) errors.jobNumber = jobTooLong;
 
-  if (type === "issue" && !recipient) errors.recipient = "出库必须填写领用人。";
-  const recipientTooLong = tooLong(recipient, MAX_LENGTH.recipient, "领用人");
+  if (type === "issue" && !recipient) errors.recipient = "An issue needs a recipient.";
+  const recipientTooLong = tooLong(recipient, MAX_LENGTH.recipient, "Recipient");
   if (recipientTooLong) errors.recipient = recipientTooLong;
 
-  const referenceTooLong = tooLong(reference, MAX_LENGTH.reference, "参考单号");
+  const referenceTooLong = tooLong(reference, MAX_LENGTH.reference, "Reference");
   if (referenceTooLong) errors.reference = referenceTooLong;
 
-  const notesTooLong = tooLong(notes, MAX_LENGTH.notes, "备注");
+  const notesTooLong = tooLong(notes, MAX_LENGTH.notes, "Notes");
   if (notesTooLong) errors.notes = notesTooLong;
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -549,13 +562,13 @@ export function validateMaterial(
 ): ValidateMaterialResult {
   const errors: MaterialErrors = {};
   const existing = editingId ? state.materials.find((m) => m.id === editingId) : undefined;
-  if (editingId && !existing) errors.form = "找不到要修改的物料。";
+  if (editingId && !existing) errors.form = "That material could not be found.";
 
   const sku = normalizeSku(draft.sku);
   if (!/^[A-Z0-9][A-Z0-9-]{1,31}$/.test(sku)) {
-    errors.sku = "SKU 使用字母、数字和连字符，2 到 32 位。";
+    errors.sku = "SKU uses letters, digits, and hyphens, 2 to 32 characters.";
   } else if (state.materials.some((m) => m.sku.toUpperCase() === sku && m.id !== editingId)) {
-    errors.sku = "SKU 已存在。";
+    errors.sku = "SKU already exists.";
   }
 
   const nameZh = normalizeText(draft.nameZh);
@@ -564,22 +577,22 @@ export function validateMaterial(
   const note = normalizeText(draft.note);
   const categoryId = draft.categoryId.trim();
 
-  if (!nameZh && !nameEn) errors.nameZh = "中文名和英文名至少填一个。";
-  const nameZhTooLong = tooLong(nameZh, MAX_LENGTH.nameZh, "中文名");
+  if (!nameZh && !nameEn) errors.nameZh = "Enter an English name or a Chinese name.";
+  const nameZhTooLong = tooLong(nameZh, MAX_LENGTH.nameZh, "Chinese name");
   if (nameZhTooLong) errors.nameZh = nameZhTooLong;
-  const nameEnTooLong = tooLong(nameEn, MAX_LENGTH.nameEn, "英文名");
+  const nameEnTooLong = tooLong(nameEn, MAX_LENGTH.nameEn, "English name");
   if (nameEnTooLong) errors.nameEn = nameEnTooLong;
 
-  if (!categoryId || categoryId === "none") errors.categoryId = "请选择类别。";
-  else if (!state.categories.some((category) => category.id === categoryId)) errors.categoryId = "请选择有效的类别。";
+  if (!categoryId || categoryId === "none") errors.categoryId = "Choose a category.";
+  else if (!state.categories.some((category) => category.id === categoryId)) errors.categoryId = "Choose a valid category.";
 
-  const locationTooLong = tooLong(location, MAX_LENGTH.location, "库位");
+  const locationTooLong = tooLong(location, MAX_LENGTH.location, "Location");
   if (locationTooLong) errors.location = locationTooLong;
 
-  const noteTooLong = tooLong(note, MAX_LENGTH.notes, "备注");
+  const noteTooLong = tooLong(note, MAX_LENGTH.notes, "Notes");
   if (noteTooLong) errors.note = noteTooLong;
 
-  if (!isUnitCode(draft.unit)) errors.unit = "请选择单位。";
+  if (!isUnitCode(draft.unit)) errors.unit = "Choose a unit.";
 
   let minStock = 0;
   if (isUnitCode(draft.unit)) {
@@ -587,7 +600,7 @@ export function validateMaterial(
     if (parsed.ok) minStock = parsed.value;
     else errors.minStock = parsed.error;
   } else if (!draft.minStock.trim()) {
-    errors.minStock = "请填写最低库存。暂时不监控时填 0。";
+    errors.minStock = "Enter a minimum. Use 0 to stop watching it.";
   }
 
   if (
@@ -596,10 +609,10 @@ export function validateMaterial(
     existing.unit !== draft.unit &&
     hasMovements(state, existing.id)
   ) {
-    errors.unit = "已有流水，不能修改单位。";
+    errors.unit = "This material has movements, so the unit cannot change.";
   }
   if (existing && sku !== existing.sku && hasMovements(state, existing.id)) {
-    errors.sku = "已有流水，不能修改 SKU。";
+    errors.sku = "This material has movements, so the SKU cannot change.";
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -645,8 +658,8 @@ export type RemoveMaterialResult = { ok: true; state: InventoryState } | { ok: f
 
 /** 删除物料（只允许没有流水的物料）。 */
 export function removeMaterial(state: InventoryState, materialId: string): RemoveMaterialResult {
-  if (!state.materials.some((m) => m.id === materialId)) return { ok: false, error: "找不到物料。" };
-  if (hasMovements(state, materialId)) return { ok: false, error: "已有流水的物料不能删除，可以停用。" };
+  if (!state.materials.some((m) => m.id === materialId)) return { ok: false, error: "Material not found." };
+  if (hasMovements(state, materialId)) return { ok: false, error: "A material with movements cannot be deleted. Deactivate it instead." };
   return { ok: true, state: { ...state, materials: state.materials.filter((m) => m.id !== materialId) } };
 }
 

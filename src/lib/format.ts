@@ -5,7 +5,7 @@ import type { MovementType } from "@/lib/inventory/types";
 export function formatMelbourneTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-AU", {
     timeZone: "Australia/Melbourne",
     year: "numeric",
     month: "2-digit",
@@ -52,19 +52,38 @@ export function nameRepeats(nameZh: string, nameEn: string): boolean {
 }
 
 /**
- * 纯文本用的名称。重复的英文只留一次；两边都有且互不包含时仍是「中文 English」。
- * 界面上互不包含的英文用 BilingualName 单独排成浅色第二行。
+ * English name for the UI. Uses name_en when it is present, otherwise name_zh.
+ * If both are the same text, it is shown once.
  */
 export function bilingualLabel(nameZh: string, nameEn: string): string {
   const zh = nameZh.trim();
   const en = nameEn.trim();
-  if (!zh) return en;
-  if (!en) return zh;
-  const zhKey = normalizeName(zh);
-  const enKey = normalizeName(en);
-  if (zhKey.includes(enKey)) return zh;
-  if (enKey.includes(zhKey)) return en;
-  return `${zh} ${en}`;
+  if (en && zh && normalizeName(en) === normalizeName(zh)) return en;
+  return en || zh;
+}
+
+/** Stored values that stay readable in English before the data migration runs. */
+const STORED_TEXT: Record<string, string> = {
+  水管区: "Pipe Area",
+  顶墙货架: "Top Wall Racking",
+  右墙货架: "Right Wall Racking",
+  前墙货架: "Front Wall Racking",
+  小货架: "Small Racking",
+  回收垃圾箱: "Recycling bin",
+  清洁工具: "Cleaning tools",
+  盘点入库: "Stocktake in",
+  盘点出库: "Stocktake out",
+  库存调整: "Stock adjustment",
+  放入货位: "Placed on map",
+  移出货位: "Removed from map",
+  待补: "Pending",
+};
+
+/** Show the English form of a known stored value. Other text is unchanged. */
+export function displayStoredText(value: string | null | undefined): string {
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  return STORED_TEXT[text] ?? value;
 }
 
 /** 未含 GST 的澳元价格，例如 A$12.50。 */
@@ -77,21 +96,21 @@ export function formatAud(value: number): string {
 export function movementTypeLabel(type: MovementType): string {
   switch (type) {
     case "receipt":
-      return "入库";
+      return "Receipt";
     case "issue":
-      return "出库";
+      return "Issue";
     default:
-      return "退库";
+      return "Return";
   }
 }
 
-/** 记账成功提示。出入库页和目录对话框用同一句。 */
+/** Success toast shared by the movement page and the catalogue dialog. */
 export function postedMovementSummary(movement: {
   type: MovementType;
   quantity: number;
   beforeQty: number;
   afterQty: number;
 }): string {
-  return `${movementTypeLabel(movement.type)}已记下：${formatQty(movement.quantity)}，库存 ${formatQty(movement.beforeQty)} → ${formatQty(movement.afterQty)}`;
+  return `${movementTypeLabel(movement.type)} saved: ${formatQty(movement.quantity)}. On hand ${formatQty(movement.beforeQty)} → ${formatQty(movement.afterQty)}`;
 }
 

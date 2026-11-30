@@ -34,16 +34,16 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "总览", icon: LayoutDashboard },
-  { href: "/inventory", label: "库存", icon: Warehouse },
-  { href: "/map", label: "仓库地图", icon: Map },
-  { href: "/move", label: "出入库", icon: ArrowLeftRight },
-  { href: "/history", label: "流水", icon: ScrollText },
-  { href: "/reorder", label: "待补货", icon: ClipboardList },
-  { href: "/materials", label: "物料目录", icon: Boxes },
-  { href: "/suppliers", label: "供应商", icon: Store },
-  { href: "/categories", label: "类别", icon: Tags },
-  { href: "/employees", label: "员工", icon: Users },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/inventory", label: "Inventory", icon: Warehouse },
+  { href: "/map", label: "Warehouse map", icon: Map },
+  { href: "/move", label: "Stock", icon: ArrowLeftRight },
+  { href: "/history", label: "History", icon: ScrollText },
+  { href: "/reorder", label: "Reorder", icon: ClipboardList },
+  { href: "/materials", label: "Catalogue", icon: Boxes },
+  { href: "/suppliers", label: "Suppliers", icon: Store },
+  { href: "/categories", label: "Categories", icon: Tags },
+  { href: "/employees", label: "Employees", icon: Users },
 ];
 
 /** 手机底部仍是总览、库存、出入库、流水、待补货。仓库地图在侧栏和菜单里。 */
@@ -99,7 +99,7 @@ function SideNav({
   onNavigate?: () => void;
 }) {
   return (
-    <nav className="grid gap-1" aria-label="主要">
+    <nav className="grid gap-1" aria-label="Main">
       {NAV_ITEMS.map((item) => {
         const active = isActive(pathname, item.href);
         const Icon = item.icon;
@@ -141,13 +141,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   function exportCsv(kind: ExportKind) {
     const file =
       kind === "inventory"
-        ? { name: "coolzone-库存快照.csv", body: inventorySnapshotCsv(state) }
+        ? { name: "coolzone-inventory-snapshot.csv", body: inventorySnapshotCsv(state) }
         : kind === "movements"
-          ? { name: "coolzone-流水.csv", body: movementsCsv(state) }
-          : { name: "coolzone-待补货建议.csv", body: reorderCsv(state) };
+          ? { name: "coolzone-movements.csv", body: movementsCsv(state) }
+          : { name: "coolzone-reorder-suggestions.csv", body: reorderCsv(state) };
     // 加 BOM，Excel 打开中文不乱码。
     downloadFile(file.name, `\uFEFF${file.body}`, "text/csv;charset=utf-8");
-    toast.success(`已下载 ${file.name}`);
+    toast.success(`Downloaded ${file.name}`);
   }
 
   if (!ready) {
@@ -157,8 +157,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto w-fit">
             <Logo />
           </div>
-          <p className="mt-4 text-sm font-medium text-[#1c3144]">正在读取共享库存…</p>
-          <p className="mt-2 text-xs leading-5 text-[#6b4423]">所有设备看同一份数据</p>
+          <p className="mt-4 text-sm font-medium text-[#1c3144]">Loading shared stock…</p>
+          <p className="mt-2 text-xs leading-5 text-[#6b4423]">Every device sees the same data</p>
         </div>
       </div>
     );
@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {loadError}
           </p>
           <Button className="mt-4" onClick={() => reload()}>
-            重试
+            Try again
           </Button>
         </div>
       </div>
@@ -204,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetTrigger
                   render={
-                    <Button variant="outline" size="icon" className="size-10 bg-white lg:hidden" aria-label="打开菜单" />
+                    <Button variant="outline" size="icon" className="size-10 bg-white lg:hidden" aria-label="Open menu" />
                   }
                 >
                   <Menu />
@@ -212,7 +212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SheetContent side="left" className="w-72 border-[#2d465c] bg-[#1c3144] text-[#e7eef5] sm:max-w-xs">
                   <SheetHeader>
                     <SheetTitle className="text-[#e7eef5]">Coolzone</SheetTitle>
-                    <SheetDescription className="text-[#b7c6d4]">仓库库存</SheetDescription>
+                    <SheetDescription className="text-[#b7c6d4]">Warehouse stock</SheetDescription>
                   </SheetHeader>
                   <div className="px-3">
                     <SideNav pathname={pathname} lowCount={lowCount} onNavigate={() => setMenuOpen(false)} />
@@ -220,19 +220,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </SheetContent>
               </Sheet>
               <div className="min-w-0 lg:hidden">
-                <p className="truncate text-sm font-semibold text-[#1c3144]">Coolzone 库存</p>
+                <p className="truncate text-sm font-semibold text-[#1c3144]">Coolzone stock</p>
               </div>
-              <p className="hidden text-sm text-muted-foreground lg:block">墨尔本暖通仓库</p>
+              <p className="hidden text-sm text-muted-foreground lg:block">Melbourne HVAC warehouse</p>
               <div className="ml-auto flex items-center gap-3">
                 <TradifyLink />
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="outline" className="h-10 bg-white px-3" />}>
-                    导出 CSV
+                    Export CSV
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
-                    <DropdownMenuItem onClick={() => exportCsv("inventory")}>库存快照</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => exportCsv("movements")}>全部流水</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => exportCsv("reorder")}>待补货建议</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportCsv("inventory")}>Inventory snapshot</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportCsv("movements")}>All history</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportCsv("reorder")}>Reorder suggestions</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -248,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : null}
             {mismatchCount > 0 ? (
               <div className="bg-[#fff8ee] px-3 py-2 text-xs leading-5 text-[#8a4b16] lg:px-8" role="status">
-                有 {mismatchCount} 笔流水的变动前/后和按流水重算的结果不一致。界面和 CSV 以重算结果为准。
+                {mismatchCount} movements have before and after quantities that do not match a replay. The screen and CSV use the replayed quantities.
               </div>
             ) : null}
           </header>
@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d5dee6] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-        aria-label="底部"
+        aria-label="Mobile"
       >
         <ul className="grid grid-cols-5">
           {MOBILE_NAV_ITEMS.map((item) => {

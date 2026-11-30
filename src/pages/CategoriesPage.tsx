@@ -17,16 +17,16 @@ export function CategoriesPage() {
 
   return (
     <div>
-      <PageHeader title="类别">
-        物料必须选一个类别。中文名和英文名至少填一个，两边都有时显示为「中文 English」。可以有上级，例如顶级「风管和出风 Ducting & Air Distribution」下面再放子类。类别清单不写在程序里。
+      <PageHeader title="Categories">
+        Every material needs a category. Enter a Chinese name, an English name, or both. The list shows the English name when one is set. A category can have a parent. Categories are not built into the app.
       </PageHeader>
       <StickyToolbar>
         <Button className="h-11 px-4" onClick={() => setEditing("new")}>
-          新增类别
+          Add category
         </Button>
       </StickyToolbar>
       {rows.length === 0 ? (
-        <EmptyState title="还没有类别">先新增顶级类别，再按需要加下级。空库不会自带类别。</EmptyState>
+        <EmptyState title="No categories yet">Add a top-level category first, then add children if you need them. An empty warehouse does not come with categories.</EmptyState>
       ) : (
         <ul className="grid gap-2">
           {rows.map(({ category, depth }) => (
@@ -37,12 +37,12 @@ export function CategoriesPage() {
                     <BilingualName nameZh={category.nameZh} nameEn={category.nameEn} />
                   </h2>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {category.nameZh || "无中文名"} · {category.nameEn || "无英文名"} · 排序 {category.sortOrder}
-                    {depth === 0 ? " · 顶级" : " · 下级"}
+                    Sort {category.sortOrder}
+                    {depth === 0 ? " · Top level" : " · Child"}
                   </p>
                 </div>
                 <Button variant="outline" className="h-10 bg-white" onClick={() => setEditing(category)}>
-                  编辑
+                  Edit
                 </Button>
               </div>
             </li>

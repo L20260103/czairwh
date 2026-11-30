@@ -5,7 +5,7 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { bilingualLabel, formatAud } from "@/lib/format";
+import { formatAud } from "@/lib/format";
 import { parsePrice } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
 import type { Supplier, SupplierOfferDraft } from "@/lib/inventory/types";
@@ -14,7 +14,7 @@ function blankOffer(): SupplierOfferDraft {
   return { key: createId(), supplierId: "", supplierCode: "", supplierProductName: "", price: "", notes: "" };
 }
 
-/** 某物料的供应商报价。货号可以重复，靠对方品名区分。价格最低的行会标出来。 */
+/** 某物料的供应商报价。货号可以重复，靠Supplier product name区分。价格最低的行会标出来。 */
 export function SupplierOffersEditor({
   offers,
   suppliers,
@@ -36,11 +36,11 @@ export function SupplierOffersEditor({
 
   function commitDraft() {
     if (!draft.supplierId) {
-      setError("报价要选择供应商。");
+      setError("Choose a supplier for the price.");
       return;
     }
     if (!draft.supplierProductName.trim()) {
-      setError("请填写对方品名。");
+      setError("Enter their product name.");
       return;
     }
     const price = parsePrice(draft.price);
@@ -58,12 +58,12 @@ export function SupplierOffersEditor({
   return (
     <div className="grid gap-3 rounded-lg border border-[#d5dee6] p-3">
       <div>
-        <p className="text-sm font-semibold text-[#1c3144]">供应商报价</p>
+        <p className="text-sm font-semibold text-[#1c3144]">Supplier prices</p>
         <p className="text-xs leading-5 text-muted-foreground">
-          同一件内部物料，各供应商可以有不同货号、品名和未含 GST 的价格。货号即使在同一家也可以重复。币种是澳元。
+          One material can have a different code, name, and ex-GST price at each supplier. A supplier can repeat a code. Prices are in Australian dollars.
         </p>
       </div>
-      {offers.length === 0 ? <p className="text-sm text-muted-foreground">还没有报价。</p> : null}
+      {offers.length === 0 ? <p className="text-sm text-muted-foreground">No prices yet.</p> : null}
       <ul className="grid gap-2">
         {offers.map((offer) => {
           const supplier = suppliers.find((item) => item.id === offer.supplierId);
@@ -77,19 +77,19 @@ export function SupplierOffersEditor({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-medium">
-                    {supplier?.name ?? "未选供应商"}
+                    {supplier?.name ?? "No supplier selected"}
                     {offer.supplierCode ? ` · ${offer.supplierCode}` : ""}
                   </p>
-                  <p className="text-xs text-muted-foreground">{offer.supplierProductName || "未填对方品名"}</p>
+                  <p className="text-xs text-muted-foreground">{offer.supplierProductName || "No product name"}</p>
                 </div>
                 <div className="text-right">
                   {cheapest ? (
                     <Badge variant="outline" className="mb-1 border-[#c9e0d4] bg-white text-[#1f7a4d]">
-                      最低
+                      Lowest
                     </Badge>
                   ) : null}
                   <p className="text-sm font-semibold tabular-nums">{parsed.ok ? formatAud(parsed.value) : offer.price || "—"}</p>
-                  <p className="text-[11px] text-muted-foreground">未含 GST</p>
+                  <p className="text-[11px] text-muted-foreground">ex GST</p>
                 </div>
               </div>
               <div className="mt-2 flex gap-2">
@@ -103,10 +103,10 @@ export function SupplierOffersEditor({
                     setError(null);
                   }}
                 >
-                  编辑
+                  Edit
                 </Button>
                 <Button type="button" variant="outline" className="h-8 bg-white" onClick={() => onChange(offers.filter((item) => item.key !== offer.key))}>
-                  移除
+                  Remove
                 </Button>
               </div>
             </li>
@@ -114,28 +114,28 @@ export function SupplierOffersEditor({
         })}
       </ul>
       {suppliers.length === 0 ? (
-        <p className="text-xs leading-5 text-[#8a4b16]">先到供应商页新增供应商，才能添加报价。</p>
+        <p className="text-xs leading-5 text-[#8a4b16]">Add a supplier on the Suppliers page before adding a price.</p>
       ) : (
         <div className="grid gap-3">
-          <FormField label="供应商" htmlFor="offer-supplier">
+          <FormField label="Supplier" htmlFor="offer-supplier">
             <OptionSelect
               id="offer-supplier"
-              label="报价供应商"
+              label="Price supplier"
               value={draft.supplierId || "none"}
               onChange={(value) => setDraft({ ...draft, supplierId: value === "none" ? "" : value })}
-              options={[{ value: "none", label: "选择供应商" }, ...suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
+              options={[{ value: "none", label: "Select supplier" }, ...suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
             />
           </FormField>
-          <FormField label="对方货号" htmlFor="offer-code" hint="可以重复。例如同一货号对应两件不同的货。">
+          <FormField label="Their code" htmlFor="offer-code" hint="Can be repeated. The same code can mean two different products.">
             <Input
               id="offer-code"
               value={draft.supplierCode}
               onChange={(event) => setDraft({ ...draft, supplierCode: event.target.value })}
-              placeholder="例如 CRBB450/500"
+              placeholder="e.g. CRBB450/500"
               className="h-11"
             />
           </FormField>
-          <FormField label="对方品名" htmlFor="offer-name" hint="用供应商目录里的名字，不必和我们的中英文名相同。">
+          <FormField label="Their product name" htmlFor="offer-name" hint="Use the name in the supplier catalogue. It does not have to match ours.">
             <Input
               id="offer-name"
               value={draft.supplierProductName}
@@ -143,20 +143,20 @@ export function SupplierOffersEditor({
               className="h-11"
             />
           </FormField>
-          <FormField label="价格（未含 GST，澳元）" htmlFor="offer-price">
+          <FormField label="Price (ex GST, AUD)" htmlFor="offer-price">
             <Input
               id="offer-price"
               inputMode="decimal"
               value={draft.price}
               onChange={(event) => setDraft({ ...draft, price: event.target.value })}
-              placeholder="例如 12.50"
+              placeholder="e.g. 12.50"
               className="h-11 tabular-nums"
             />
           </FormField>
           {error ? <p className="text-xs text-destructive">{error}</p> : null}
           <div className="flex gap-2">
             <Button type="button" variant="outline" className="bg-white" onClick={commitDraft}>
-              {editingKey ? "更新这条报价" : "加入报价"}
+              {editingKey ? "Update price" : "Add price"}
             </Button>
             {editingKey ? (
               <Button
@@ -168,12 +168,12 @@ export function SupplierOffersEditor({
                   setError(null);
                 }}
               >
-                取消编辑
+                Cancel edit
               </Button>
             ) : null}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            报价随物料一起保存。有中英文名时，物料显示为「{bilingualLabel("中文", "English")}」这种格式。
+            Offers are saved with the material. The catalogue shows the English name when one is set.
           </p>
         </div>
       )}

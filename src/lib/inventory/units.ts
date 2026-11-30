@@ -1,17 +1,17 @@
 /** 计量单位。integer = true 时只能记整数。 */
 export const UNITS = [
-  { code: "piece", label: "个", en: "piece", integer: true },
-  { code: "set", label: "套", en: "set", integer: true },
-  { code: "unit", label: "台", en: "unit", integer: true },
-  { code: "roll", label: "卷", en: "roll", integer: true },
-  { code: "bottle", label: "瓶", en: "bottle", integer: true },
-  { code: "box", label: "箱", en: "box", integer: true },
-  { code: "pair", label: "对", en: "pair", integer: true },
-  { code: "length", label: "条", en: "length", integer: true },
-  { code: "metre", label: "米", en: "m", integer: false },
-  { code: "kg", label: "千克", en: "kg", integer: false },
-  { code: "litre", label: "升", en: "L", integer: false },
-  { code: "sqm", label: "平方米", en: "m²", integer: false },
+  { code: "piece", label: "piece", en: "piece", integer: true },
+  { code: "set", label: "set", en: "set", integer: true },
+  { code: "unit", label: "unit", en: "unit", integer: true },
+  { code: "roll", label: "roll", en: "roll", integer: true },
+  { code: "bottle", label: "bottle", en: "bottle", integer: true },
+  { code: "box", label: "box", en: "box", integer: true },
+  { code: "pair", label: "pair", en: "pair", integer: true },
+  { code: "length", label: "length", en: "length", integer: true },
+  { code: "metre", label: "metre", en: "metre", integer: false },
+  { code: "kg", label: "kilogram", en: "kilogram", integer: false },
+  { code: "litre", label: "litre", en: "litre", integer: false },
+  { code: "sqm", label: "square metre", en: "square metre", integer: false },
 ] as const;
 
 export type UnitCode = (typeof UNITS)[number]["code"];
@@ -31,15 +31,15 @@ export function getUnit(code: string): Unit {
 
 /** 库位建议（下拉提示）。类别不写死在代码里，从数据库的类别表读取。 */
 export const LOCATION_SUGGESTIONS = [
-  "A-01 铜管架",
-  "A-02 保温架",
-  "A-03 配件盒",
-  "A-04 管材",
-  "B-01 冷媒柜",
-  "B-02 气体架",
-  "C-01 滤网架",
-  "C-03 风口架",
-  "D-01 控制器柜",
-  "D-02 线材",
-  "E-01 辅材",
+  "A-01 copper pipe rack",
+  "A-02 insulation rack",
+  "A-03 fittings",
+  "A-04 pipe",
+  "B-01 refrigerant",
+  "B-02 gas",
+  "C-01 filters",
+  "C-03 outlets",
+  "D-01 controllers",
+  "D-02 cable",
+  "E-01 consumables",
 ];

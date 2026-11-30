@@ -50,16 +50,16 @@ function SupplierDirectory() {
 
   return (
     <div>
-      <PageHeader title="供应商">
-        这里维护供应商名称和联系方式。报价多的时候点「查看产品」分页看，不在卡片里铺开。货号、品名和未含 GST 价格仍写在物料上。
+      <PageHeader title="Suppliers">
+        Names and contact details for suppliers. When a supplier has many prices, open View products to browse them by page. Supplier code, product name, and the ex-GST price still live on the material.
       </PageHeader>
       <StickyToolbar>
         <Button className="h-11 px-4" onClick={() => setEditing("new")}>
-          新增供应商
+          Add supplier
         </Button>
       </StickyToolbar>
       {suppliers.length === 0 ? (
-        <EmptyState title="还没有供应商">新增后，就可以在物料上记录他们的货号和价格，入库时也可以选他们。</EmptyState>
+        <EmptyState title="No suppliers yet">After you add a supplier, you can store their code and price on a material and choose them on a receipt.</EmptyState>
       ) : (
         <ul className="grid gap-3">
           {suppliers.map((supplier) => {
@@ -69,19 +69,19 @@ function SupplierDirectory() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-semibold">{supplier.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{supplier.contact || "未填联系方式"}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{supplier.contact || "No contact details"}</p>
                     {supplier.notes ? <p className="mt-1 text-sm">{supplier.notes}</p> : null}
-                    <p className="mt-2 text-sm tabular-nums text-[#1c3144]">{formatCount(count)} 条报价</p>
+                    <p className="mt-2 text-sm tabular-nums text-[#1c3144]">{formatCount(count)} prices</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" className="h-10 bg-white" onClick={() => setEditing(supplier)}>
-                      编辑
+                      Edit
                     </Button>
                     <Link
                       href={`/suppliers/${supplier.id}`}
                       className={cn(buttonVariants({ variant: "outline" }), "h-10 bg-white px-3")}
                     >
-                      查看产品 / View products
+                      View products
                     </Link>
                   </div>
                 </div>
@@ -159,9 +159,9 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
     return (
       <div>
         <BackLink />
-        <EmptyState title="找不到这个供应商">
+        <EmptyState title="Supplier not found">
           <Link href="/suppliers" className="text-[#1f5f78]">
-            返回供应商
+            Back to suppliers
           </Link>
         </EmptyState>
       </div>
@@ -175,12 +175,12 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#1c3144]">{supplier.name}</h1>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-            {joinMeta([supplier.contact || "未填联系方式", supplier.notes])}
+            {joinMeta([supplier.contact || "No contact details", supplier.notes])}
           </p>
-          <p className="mt-1 text-sm tabular-nums text-[#1c3144]">{formatCount(rows.length)} 条报价</p>
+          <p className="mt-1 text-sm tabular-nums text-[#1c3144]">{formatCount(rows.length)} prices</p>
         </div>
         <Button variant="outline" className="h-10 bg-white" onClick={() => setEditing(true)}>
-          编辑
+          Edit
         </Button>
       </div>
       <StickySearch
@@ -188,29 +188,29 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索货号、品名或 SKU"
+            placeholder="Search code, name, or SKU"
             className="h-11 w-full bg-white"
-            aria-label="搜索供应商产品"
+            aria-label="Search supplier products"
           />
         }
         filters={() => (
           <OptionSelect
-            label="类别"
+            label="Category"
             value={category}
             onChange={setCategory}
-            options={[{ value: "all", label: "全部类别" }, ...categories]}
+            options={[{ value: "all", label: "All categories" }, ...categories]}
           />
         )}
       />
       <p className="mb-3 text-xs text-muted-foreground">
         {filtered.length === 0
-          ? `显示 0 / ${formatCount(rows.length)}`
-          : `显示 ${formatCount(start + 1)}–${formatCount(start + visible.length)} / ${formatCount(filtered.length)}`}
+          ? `Showing 0 / ${formatCount(rows.length)}`
+          : `Showing ${formatCount(start + 1)}–${formatCount(start + visible.length)} / ${formatCount(filtered.length)}`}
       </p>
       {rows.length === 0 ? (
-        <EmptyState title="这家供应商还没有报价">报价写在物料上。新增或编辑物料时可以填这家的货号和价格。</EmptyState>
+        <EmptyState title="This supplier has no prices yet">Prices are entered on the material. Add or edit a material to set this supplier’s code and price.</EmptyState>
       ) : filtered.length === 0 ? (
-        <EmptyState title="没有符合筛选的产品">
+        <EmptyState title="No products match these filters">
           <button
             type="button"
             className="text-[#1f5f78]"
@@ -219,14 +219,14 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
               setCategory("all");
             }}
           >
-            清除筛选
+            Clear filters
           </button>
         </EmptyState>
       ) : (
         <>
           <ProductTable rows={visible} />
           <ProductCards rows={visible} />
-          <nav className="mt-4 flex flex-wrap items-center justify-center gap-3" aria-label="分页">
+          <nav className="mt-4 flex flex-wrap items-center justify-center gap-3" aria-label="Pagination">
             <Button
               type="button"
               variant="outline"
@@ -234,10 +234,10 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
               disabled={current <= 1}
               onClick={() => setPage(current - 1)}
             >
-              上一页 / Prev
+              Previous
             </Button>
             <p className="text-sm tabular-nums text-[#1c3144]">
-              第 {current} / {pageCount} 页
+              Page {current} of {pageCount}
             </p>
             <Button
               type="button"
@@ -246,7 +246,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
               disabled={current >= pageCount}
               onClick={() => setPage(current + 1)}
             >
-              下一页 / Next
+              Next
             </Button>
           </nav>
         </>
@@ -259,7 +259,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
 function BackLink() {
   return (
     <Link href="/suppliers" className="mb-3 inline-block text-sm text-[#1f5f78]">
-      返回供应商
+      Back to suppliers
     </Link>
   );
 }
@@ -267,13 +267,13 @@ function BackLink() {
 function ProductTable({ rows }: { rows: ProductRow[] }) {
   return (
     <div className="hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block">
-      <Table aria-label="供应商产品" className="table-fixed">
+      <Table aria-label="Supplier products" className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[16%]">货号 / Code</TableHead>
-            <TableHead className="w-[40%]">品名 / Product</TableHead>
-            <TableHead className="w-[28%]">类别 / Category</TableHead>
-            <TableHead className="w-[16%]">未含 GST / ex GST</TableHead>
+            <TableHead className="w-[16%]">Code</TableHead>
+            <TableHead className="w-[40%]">Product</TableHead>
+            <TableHead className="w-[28%]">Category</TableHead>
+            <TableHead className="w-[16%]">ex GST</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -283,7 +283,7 @@ function ProductTable({ rows }: { rows: ProductRow[] }) {
               <TableCell>
                 <ProductName row={row} />
               </TableCell>
-              <TableCell>{row.material ? row.category || "未分类" : "—"}</TableCell>
+              <TableCell>{row.material ? row.category || "Uncategorised" : "—"}</TableCell>
               <TableCell className="whitespace-nowrap tabular-nums">{formatAud(row.offer.priceExGst)}</TableCell>
             </TableRow>
           ))}
@@ -300,9 +300,9 @@ function ProductCards({ rows }: { rows: ProductRow[] }) {
         <li key={row.offer.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
           <ProductName row={row} />
           <p className="mt-1 text-sm text-muted-foreground">
-            {joinMeta([row.offer.supplierCode || "无货号", row.material ? row.category || "未分类" : "—"])}
+            {joinMeta([row.offer.supplierCode || "No code", row.material ? row.category || "Uncategorised" : "—"])}
           </p>
-          <p className="mt-2 text-sm tabular-nums">{formatAud(row.offer.priceExGst)} 未含 GST</p>
+          <p className="mt-2 text-sm tabular-nums">{formatAud(row.offer.priceExGst)} ex GST</p>
         </li>
       ))}
     </ul>
@@ -315,7 +315,7 @@ function ProductName({ row }: { row: ProductRow }) {
   return (
     <div>
       <div className="font-medium">
-        {row.material ? <BilingualName nameZh={row.material.nameZh} nameEn={row.material.nameEn} /> : "已缺失物料"}
+        {row.material ? <BilingualName nameZh={row.material.nameZh} nameEn={row.material.nameEn} /> : "Missing material"}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {joinMeta([row.material?.sku, supplierName && !alreadyShown ? supplierName : ""])}
