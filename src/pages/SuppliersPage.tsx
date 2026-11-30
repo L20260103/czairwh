@@ -116,7 +116,15 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [page, setPage] = useState(1);
-  const categories = useMemo(() => categorySelectOptions(state.categories), [state.categories]);
+  const relatedCategoryIds = useMemo(
+    () => supplierRelatedCategoryIds(state.categories, state.materials, state.supplierProducts, supplierId),
+    [state.categories, state.materials, state.supplierProducts, supplierId],
+  );
+  const categories = useMemo(
+    () => categorySelectOptions(state.categories).filter((option) => relatedCategoryIds.has(option.value)),
+    [relatedCategoryIds, state.categories],
+  );
+  if (category !== "all" && !relatedCategoryIds.has(category)) setCategory("all");
   const rows = useMemo(() => buildProductRows(state.categories, state.materials, state.supplierProducts, supplierId), [
     state.categories,
     state.materials,
@@ -322,6 +330,31 @@ function ProductName({ row }: { row: ProductRow }) {
       </p>
     </div>
   );
+}
+
+/** 这家供应商的产品所在类别，以及这些类别的上级，供下拉只列出相关分支。 */
+function supplierRelatedCategoryIds(
+  categories: Category[],
+  materials: Material[],
+  offers: SupplierProduct[],
+  supplierId: string,
+): Set<string> {
+  const categoryByMaterial = new Map(materials.map((material) => [material.id, material.categoryId]));
+  const byId = new Map(categories.map((category) => [category.id, category]));
+  const keep = new Set<string>();
+  for (const offer of offers) {
+    if (offer.supplierId !== supplierId) continue;
+    const categoryId = categoryByMaterial.get(offer.materialId);
+    if (!categoryId) continue;
+    let current = byId.get(categoryId);
+    const seen = new Set<string>();
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      keep.add(current.id);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+  }
+  return keep;
 }
 
 function buildProductRows(
