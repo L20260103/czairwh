@@ -55,10 +55,8 @@ async function swipe(xRatio, from = 0.62, to = 0.22) {
   const x = Math.round(width * xRatio);
   const y1 = Math.round(height * from);
   const y2 = Math.round(height * to);
-  adb("shell", "input", "swipe", String(x), String(y1), String(x), String(y2), "280");
-  await sleep(250);
-  adb("shell", "input", "touchscreen", "swipe", String(x), String(y1), String(x), String(y2), "280");
-  await sleep(450);
+  adb("shell", "input", "touchscreen", "swipe", String(x), String(y1), String(x), String(y2), "400");
+  await sleep(700);
 }
 
 function furthest(rows) {
@@ -86,7 +84,7 @@ async function screen(name, xRatio = 0.5) {
     if (now.range <= 48 || now.top >= now.range - 24) break;
     if (now.top <= previous + 8) stalled += 1;
     else stalled = 0;
-    if (stalled >= 3) break;
+    if (stalled >= 8) break;
     previous = now.top;
     await swipe(xRatio, attempt % 2 === 0 ? 0.7 : 0.55, 0.2);
   }
