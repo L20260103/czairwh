@@ -128,7 +128,7 @@ export function ScanSearchField({
                 className="w-full rounded-lg bg-white px-3 py-3 text-left ring-1 ring-[#d5dee6]"
                 onClick={() => accept(material)}
               >
-                <span className="block text-sm font-medium text-[#1c3144]">{materialName(material)}</span>
+                <span className="oui-name-2 text-sm font-medium text-[#1c3144]">{materialName(material)}</span>
                 <span className="block text-xs text-muted-foreground">{material.sku}</span>
               </button>
             </li>

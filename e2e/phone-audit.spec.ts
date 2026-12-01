@@ -258,25 +258,65 @@ test.describe("phone layout and functions", () => {
     await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
   });
 
-  test("common items are truncated rows that clear the capsule", async ({ page }) => {
-    await page.setViewportSize({ width: 412, height: 915 });
-    await page.goto("#/");
+  for (const width of [360, 412]) {
+    test(`long names wrap to two lines at ${width}px and keep the size visible`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 360 ? 720 : 915 });
+      await page.goto("#/");
+      await ready(page);
+      const names = page.locator(".oui-common-name, .oui-move .oui-name-2");
+      await expect(names.first()).toBeVisible();
+      const shown = await names.evaluateAll((items) =>
+        items.map((item) => {
+          const style = getComputedStyle(item);
+          const text = item.textContent ?? "";
+          const token = text.match(/\d+mm/)?.[0] ?? "";
+          const node = item.firstChild;
+          let sizeVisible = false;
+          if (node && token) {
+            const start = text.indexOf(token);
+            const range = document.createRange();
+            range.setStart(node, start);
+            range.setEnd(node, start + token.length);
+            const rect = range.getBoundingClientRect();
+            const box = item.getBoundingClientRect();
+            sizeVisible = rect.height > 0 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 2;
+          }
+          return { clamp: style.getPropertyValue("-webkit-line-clamp"), sizeVisible, text };
+        }),
+      );
+      expect(shown.length).toBeGreaterThan(0);
+      expect(shown.every((row) => row.clamp === "2")).toBe(true);
+      expect(shown.filter((row) => /150mm|200mm|250mm/.test(row.text)).every((row) => row.sizeVisible)).toBe(true);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const capsule = await page.getByRole("navigation", { name: "Mobile" }).boundingBox();
+      const last = await page.getByTestId("common-preview-row").last().boundingBox();
+      expect(capsule && last && last.y + last.height).toBeLessThanOrEqual(capsule.y + 1);
+    });
+  }
+
+  test("the item hero wraps a long name instead of cutting the size", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/materials?item=m2");
     await ready(page);
-    const rows = page.getByTestId("common-preview-row");
-    await expect(rows).toHaveCount(3);
-    const clipped = await rows.evaluateAll((items) =>
-      items.some((item) => {
-        const label = item.querySelector(".oui-common-name");
-        return label ? label.scrollWidth > label.clientWidth + 1 : false;
-      }),
-    );
-    await expect(rows.first().locator(".oui-move-qty")).toBeVisible();
-    expect(clipped).toBe(true);
-    await expect(page.getByRole("link", { name: "See all" })).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const capsule = await page.getByRole("navigation", { name: "Mobile" }).boundingBox();
-    const last = await rows.last().boundingBox();
-    expect(capsule && last && last.y + last.height).toBeLessThanOrEqual(capsule.y + 1);
+    const hero = page.getByTestId("material-detail").getByRole("heading", { name: /Firebreak Flex Duct/ });
+    await expect(hero).toBeVisible();
+    const result = await hero.evaluate((item) => {
+      const style = getComputedStyle(item);
+      const text = item.textContent ?? "";
+      const token = "150mm";
+      const start = text.indexOf(token);
+      const range = document.createRange();
+      range.setStart(item.firstChild!, start);
+      range.setEnd(item.firstChild!, start + token.length);
+      const rect = range.getBoundingClientRect();
+      const box = item.getBoundingClientRect();
+      return {
+        clamp: style.getPropertyValue("-webkit-line-clamp"),
+        sizeVisible: rect.height > 0 && rect.bottom <= box.bottom + 2,
+      };
+    });
+    expect(result.clamp).toBe("3");
+    expect(result.sizeVisible).toBe(true);
   });
 
   test("the item page keeps min, location, and a movement line above the action bar", async ({ page }) => {

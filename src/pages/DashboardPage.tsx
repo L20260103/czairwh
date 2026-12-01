@@ -129,7 +129,7 @@ export function DashboardPage() {
                       <Icon className="size-4" strokeWidth={1.75} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{material ? materialName(material) : "Material"}</span>
+                      <span className="oui-name-2 font-medium">{material ? materialName(material) : "Material"}</span>
                       <span className="block text-xs text-[#8e8e93]">{movementTypeLabel(row.type)}</span>
                     </span>
                     <span className="oui-move-qty">
@@ -165,7 +165,7 @@ export function DashboardPage() {
                         <span className="oui-move-icon" aria-hidden>
                           <Star className="size-4" strokeWidth={1.75} />
                         </span>
-                        <span className="oui-common-name">{material ? materialName(material) : code}</span>
+                        <span className="oui-common-name oui-name-2">{material ? materialName(material) : code}</span>
                         <span className="oui-move-qty">
                           {material ? formatQty(getOnHand(state, material.id)) : ""}
                           <span>{unit}</span>
