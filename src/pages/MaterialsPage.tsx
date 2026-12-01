@@ -28,6 +28,7 @@ import { getUnit } from "@/lib/inventory/units";
 import { replaceSearchParams, useSearchParams, pushSearchParams } from "@/lib/router";
 import { useAppLayout } from "@/lib/layout";
 import { ItemPane } from "@/components/ItemPane";
+import { VirtualList } from "@/components/VirtualList";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
@@ -478,11 +479,15 @@ export function MaterialsPage() {
                 </Table>
               </div>
 
-              <ul className={cn("grid gap-3 md:grid-cols-2 lg:hidden", loading && "opacity-60")}>
-                {rows.map((material) => {
+              <VirtualList
+                items={rows}
+                estimate={210}
+                getKey={(material) => material.id}
+                className={cn("lg:hidden", loading && "opacity-60")}
+                render={(material) => {
                   const summary = specSummary(material.specs);
                   return (
-                    <li key={material.id} data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
+                    <div data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
                             <NeedsRestockMark materialId={material.id} />
@@ -503,10 +508,10 @@ export function MaterialsPage() {
                           {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
                         </button>
                       </div>
-                    </li>
+                    </div>
                   );
-                })}
-              </ul>
+                }}
+              />
             </>
           )}
 

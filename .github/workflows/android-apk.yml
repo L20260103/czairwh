@@ -1,0 +1,56 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the web app for the device
+        run: npm run build
+        env:
+          CAPACITOR: "1"
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: chmod +x ./gradlew && ./gradlew assembleDebug
+
+      - name: Publish apk-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest android/app/build/outputs/apk/debug/app-debug.apk \
+            --target "${GITHUB_SHA}" \
+            --title "Coolzone Warehouse" \
+            --notes "Debug APK for sideloading on Android 14–16. On a Samsung phone, allow installs from this source, then open the APK. The hardware scanner trigger still types the code and presses Enter."
