@@ -121,7 +121,7 @@ export function CatalogueMovementDialog({
     const result = await record(draft);
     if (!result) return;
     if (!result.ok) {
-      setSubmitError(result.errors.form ?? result.errors.quantity ?? result.errors.jobNumber ?? null);
+      setSubmitError(result.errors.form ?? result.errors.quantity ?? result.errors.jobNumber ?? result.errors.recipient ?? null);
       return;
     }
     onRecorded(material.id);
@@ -190,10 +190,10 @@ export function CatalogueMovementDialog({
 
           {type === "return" ? (
             <FormField
-              label="Returned by (optional)"
+              label="Returned by"
               htmlFor="catalogue-recipient"
               error={fieldError("recipient")}
-              hint="Optional. Choose active staff. The previous recipient is not filled in."
+              hint="Required. Choose active staff. The previous person is not filled in."
             >
               <EmployeeNameSelect
                 id="catalogue-recipient"
@@ -201,8 +201,7 @@ export function CatalogueMovementDialog({
                 value={recipient}
                 onChange={setRecipient}
                 employees={state.employees}
-                allowEmpty
-                placeholder="Select recipient"
+                placeholder="Select who returned it"
                 invalid={!!fieldError("recipient")}
               />
             </FormField>

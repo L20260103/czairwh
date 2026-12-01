@@ -410,6 +410,7 @@ export function validateMovement(
   if (jobTooLong) errors.jobNumber = jobTooLong;
 
   if (!stocktake && type === "issue" && !recipient) errors.recipient = "An issue needs a recipient.";
+  if (!stocktake && type === "return" && !recipient) errors.recipient = "Choose who returned it.";
   const recipientTooLong = tooLong(recipient, MAX_LENGTH.recipient, "Recipient");
   if (recipientTooLong) errors.recipient = recipientTooLong;
 
@@ -498,6 +499,7 @@ export function validateMovementText(type: MovementType, draft: MovementTextDraf
   if (jobTooLong) errors.jobNumber = jobTooLong;
 
   if (type === "issue" && !recipient) errors.recipient = "An issue needs a recipient.";
+  if (type === "return" && !recipient) errors.recipient = "Choose who returned it.";
   const recipientTooLong = tooLong(recipient, MAX_LENGTH.recipient, "Recipient");
   if (recipientTooLong) errors.recipient = recipientTooLong;
 

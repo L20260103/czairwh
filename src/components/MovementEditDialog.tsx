@@ -46,7 +46,7 @@ export function MovementEditDialog({
       const result = await saveMovementText(movement.id, { operator, jobNumber, recipient, reference, notes });
       if (!result.ok) {
         setErrors(result.errors);
-        toast.error(result.errors.form ?? "Fix the highlighted fields");
+        toast.error(result.errors.form ?? result.errors.recipient ?? "Fix the highlighted fields");
         return;
       }
       toast.success("Movement updated");
@@ -142,7 +142,7 @@ export function MovementEditDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField
-              label="Recipient"
+              label={movement.type === "return" ? "Returned by" : "Recipient"}
               htmlFor="movement-edit-recipient"
               error={errors.recipient}
               hint={
@@ -150,7 +150,7 @@ export function MovementEditDialog({
                   ? "Receipts do not store a recipient."
                   : movement.type === "issue"
                     ? `Required for an issue, up to ${MAX_LENGTH.recipient} characters.`
-                    : `Optional for a return, up to ${MAX_LENGTH.recipient} characters.`
+                    : `Required. Choose who returned it. Up to ${MAX_LENGTH.recipient} characters.`
               }
             >
               {receipt ? (
@@ -166,12 +166,11 @@ export function MovementEditDialog({
               ) : (
                 <EmployeeNameSelect
                   id="movement-edit-recipient"
-                  label="Recipient"
+                  label={movement.type === "return" ? "Returned by" : "Recipient"}
                   value={recipient}
                   onChange={setRecipient}
                   employees={state.employees}
-                  allowEmpty={movement.type === "return"}
-                  placeholder={movement.type === "return" ? "Optional" : "Who took the goods"}
+                  placeholder={movement.type === "return" ? "Select who returned it" : "Who took the goods"}
                   invalid={!!errors.recipient}
                 />
               )}
