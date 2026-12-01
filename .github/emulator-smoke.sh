@@ -2,30 +2,7 @@
 # Installs the debug APK and captures a phone, an opened fold, and a PDA.
 set -euo pipefail
 
-SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-export ANDROID_SDK_ROOT="$SDK"
-SM="$(find "$SDK" -type f -name sdkmanager | head -1)"
-yes | "$SM" --sdk_root="$SDK" --licenses >/dev/null || true
-"$SM" --sdk_root="$SDK" --install "platforms;android-37.0" "build-tools;36.0.0" \
-  || "$SM" --sdk_root="$SDK" --install "platforms;android-37" "build-tools;36.0.0"
-if [ -d "$SDK/platforms/android-37.0" ] && [ ! -e "$SDK/platforms/android-37" ]; then
-  ln -s android-37.0 "$SDK/platforms/android-37"
-fi
-
-npx cap sync android
-cd android
-chmod +x ./gradlew
-ok=0
-for attempt in 1 2 3 4 5; do
-  if ./gradlew assembleDebug --no-daemon; then
-    ok=1
-    break
-  fi
-  echo "Gradle attempt ${attempt} failed. Waiting before retry."
-  sleep $((attempt * 25))
-done
-test "$ok" = 1
-cd ..
+test -f android/app/build/outputs/apk/debug/app-debug.apk
 
 adb wait-for-device
 adb shell 'while [[ -z $(getprop sys.boot_completed) ]]; do sleep 2; done'
