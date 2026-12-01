@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
-import { CategoryTree } from "@/components/CategoryTree";
 import { EmptyState, PageHeader } from "@/components/common";
+import { PriceComparison } from "@/components/PriceComparison";
+import { SupplierTree } from "@/components/SupplierTree";
 import { LocationChips } from "@/components/LocationChips";
 import { StickySearch } from "@/components/StickyToolbar";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
@@ -13,7 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
-import { categoryMaterialCounts, categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
+import { categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
+import { COMPARE_OPTIONS, branchUsesCategories, buildComparison, buildSupplierTree, compareKindForNode, findSupplierNode, impliedCompare } from "@/lib/inventory/supplierTree";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
 import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { queryCatalogue } from "@/lib/inventory/remote";
@@ -32,6 +34,8 @@ export function MaterialsPage() {
   const { state } = useInventory();
   const queryParam = params.get("q") ?? "";
   const categoryId = params.get("category") ?? "";
+  const branchId = params.get("branch") ?? "";
+  const typeParam = params.get("type") ?? "";
   const supplierId = params.get("supplier") ?? "";
   const stockOnly = params.get("stock") === "1";
   const consumableOnly = params.get("consumable") === "1";
@@ -73,6 +77,13 @@ export function MaterialsPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  const tree = useMemo(
+    () => buildSupplierTree(state.categories, state.materials, state.supplierProducts, state.suppliers),
+    [state.categories, state.materials, state.supplierProducts, state.suppliers],
+  );
+  const selectedNode = branchId ? findSupplierNode(tree, branchId) : null;
+  const compareKey = typeParam || impliedCompare(queryParam) || (selectedNode ? compareKindForNode(selectedNode) ?? "" : "");
+  const activeCount = useMemo(() => state.materials.filter((material) => material.active).length, [state.materials]);
   const consumableIds = useMemo(() => consumableCategoryIds(state.categories), [state.categories]);
   const categoryFilterIds = useMemo(() => {
     const selected = categoryId ? descendantIds(state.categories, categoryId) : null;
@@ -87,17 +98,41 @@ export function MaterialsPage() {
     for (const [id, cents] of totals) if (cents > 0) ids.push(id);
     return ids;
   }, [state, stockOnly]);
-  const categoryKey = categoryFilterIds ? categoryFilterIds.slice().sort().join(",") : "";
-  const stockKey = stockIds ? stockIds.slice().sort().join(",") : "";
+  const listQuery = useMemo(() => {
+    if (compareKey) return null;
+    const nodeIds = selectedNode ? new Set(selectedNode.materialIds) : null;
+    let supplier = supplierId || selectedNode?.supplierId || null;
+    let categories = categoryFilterIds;
+    let materials = stockIds;
+    if (selectedNode?.supplierId && supplierId && supplierId !== selectedNode.supplierId) materials = [];
+    if (selectedNode && selectedNode.depth > 0 && materials?.length !== 0) {
+      if (branchUsesCategories(selectedNode, state.materials, state.supplierProducts)) {
+        const cats = [...new Set(state.materials.filter((material) => nodeIds?.has(material.id)).map((material) => material.categoryId))];
+        categories = categories ? cats.filter((id) => categories?.includes(id)) : cats;
+      } else {
+        const ids = selectedNode.materialIds;
+        materials = stockIds ? ids.filter((id) => stockIds.includes(id)) : ids;
+      }
+    }
+    return { search: queryParam, categoryIds: categories, supplierId: supplier, materialIds: materials };
+  }, [categoryFilterIds, compareKey, queryParam, selectedNode, state.materials, state.supplierProducts, stockIds, supplierId]);
+  const listKey = listQuery
+    ? `${listQuery.search}|${listQuery.supplierId ?? ""}|${listQuery.categoryIds?.join(",") ?? ""}|${listQuery.materialIds?.join(",") ?? ""}`
+    : "compare";
 
   useEffect(() => {
+    if (!listQuery) {
+      setLoading(false);
+      setError(null);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     void queryCatalogue({
-      search: queryParam,
-      categoryIds: categoryFilterIds,
-      supplierId: supplierId || null,
-      materialIds: stockIds,
+      search: listQuery.search,
+      categoryIds: listQuery.categoryIds,
+      supplierId: listQuery.supplierId,
+      materialIds: listQuery.materialIds,
       page: page - 1,
     }).then((result) => {
       if (cancelled) return;
@@ -115,9 +150,7 @@ export function MaterialsPage() {
     return () => {
       cancelled = true;
     };
-    // categoryKey / stockKey 代表 id 集合。state.materials 变了要重读目录。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, categoryKey, page, queryParam, state.materials, stockKey, supplierId]);
+  }, [attempt, listKey, listQuery, page]);
 
   useEffect(() => {
     if (loading || error) return;
@@ -129,10 +162,6 @@ export function MaterialsPage() {
     });
   }, [error, loading, page, total]);
 
-  const counts = useMemo(
-    () => categoryMaterialCounts(state.categories, state.materials),
-    [state.categories, state.materials],
-  );
   const onHand = useMemo(() => onHandCentsByMaterial(state), [state]);
   const stocked = useMemo(() => stockedMaterialIds(state), [state]);
   const offersByMaterial = useMemo(() => {
@@ -187,7 +216,17 @@ export function MaterialsPage() {
 
   const detail = findMaterial(detailId);
   const selectedCategory = state.categories.find((category) => category.id === categoryId);
-  const filtersActive = !!(queryParam || categoryId || supplierId || stockOnly || consumableOnly);
+  const filtersActive = !!(queryParam || categoryId || branchId || typeParam || supplierId || stockOnly || consumableOnly);
+  const comparison = useMemo(() => {
+    if (!compareKey) return null;
+    return buildComparison(compareKey, state.categories, state.materials, state.supplierProducts, state.suppliers);
+  }, [compareKey, state.categories, state.materials, state.supplierProducts, state.suppliers]);
+  const comparisonRows = useMemo(() => {
+    if (!comparison) return [];
+    const needle = queryParam.trim().toLowerCase().replace(/pair coil|semi[- ]rigid|nude duct|nude|spiral|thermal ducting \(insulated\)|thermal|insulated|r0\.?6|r1\.?5|r1(\.0)?|\br2\b/g, "").trim();
+    if (!needle) return comparison.rows;
+    return comparison.rows.filter((row) => row.haystack.includes(needle));
+  }, [comparison, queryParam]);
   const pageCount = Math.max(1, Math.ceil(total / CATALOGUE_PAGE_SIZE));
   const start = total === 0 ? 0 : (page - 1) * CATALOGUE_PAGE_SIZE + 1;
   const end = Math.min(total, page * CATALOGUE_PAGE_SIZE);
@@ -206,31 +245,24 @@ export function MaterialsPage() {
             maxHeight: "calc(100dvh - var(--app-header-offset, 0px) - 1.5rem)",
           }}
         >
-          <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">Category</p>
-          <CategoryTree
-            categories={state.categories}
-            counts={counts}
-            total={state.materials.length}
-            selectedId={categoryId}
-            onSelect={(id) => setParam("category", id)}
-          />
+          <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">Suppliers</p>
+          <SupplierTree nodes={tree} total={activeCount} selectedId={branchId} onSelect={(id) => setParam("branch", id)} />
         </aside>
 
         <div className="min-w-0">
           <Sheet open={treeOpen} onOpenChange={setTreeOpen}>
             <SheetContent side="left" className="w-80">
               <SheetHeader>
-                <SheetTitle>Category</SheetTitle>
-                <SheetDescription>Choose a category to see it and its subcategories.</SheetDescription>
+                <SheetTitle>Suppliers</SheetTitle>
+                <SheetDescription>Choose a supplier, then a product type. A material sold by several suppliers is listed under each of them.</SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-                <CategoryTree
-                  categories={state.categories}
-                  counts={counts}
-                  total={state.materials.length}
-                  selectedId={categoryId}
+                <SupplierTree
+                  nodes={tree}
+                  total={activeCount}
+                  selectedId={branchId}
                   onSelect={(id) => {
-                    setParam("category", id);
+                    setParam("branch", id);
                     setTreeOpen(false);
                   }}
                 />
@@ -262,7 +294,7 @@ export function MaterialsPage() {
                   onClick={() => setTreeOpen(true)}
                 >
                   <span className="truncate">
-                    {selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All categories"}
+                    {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
                   </span>
                   <span className="text-xs text-muted-foreground">Filter</span>
                 </Button>
@@ -272,6 +304,14 @@ export function MaterialsPage() {
                   </Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <div className="w-full sm:w-64">
+                    <OptionSelect
+                      label="Type"
+                      value={COMPARE_OPTIONS.some((option) => option.value === (typeParam || "all")) ? typeParam || "all" : "all"}
+                      onChange={(value) => setParam("type", value === "all" ? "" : value)}
+                      options={COMPARE_OPTIONS}
+                    />
+                  </div>
                   <div className="w-full sm:w-56">
                     <OptionSelect
                       label="Supplier"
@@ -300,6 +340,8 @@ export function MaterialsPage() {
                         replaceSearchParams((nextParams) => {
                           nextParams.delete("q");
                           nextParams.delete("category");
+                          nextParams.delete("branch");
+                          nextParams.delete("type");
                           nextParams.delete("supplier");
                           nextParams.delete("stock");
                           nextParams.delete("consumable");
@@ -316,7 +358,7 @@ export function MaterialsPage() {
           />
 
           <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
-            {loading ? "Loading products…" : `${start}–${end} of ${total}`}
+            {comparison ? `${comparisonRows.length} ${comparisonRows.length === 1 ? "size" : "sizes"}` : loading ? "Loading products…" : `${start}–${end} of ${total}`}
             {error ? ` · ${error}` : ""}
           </p>
 
@@ -326,7 +368,9 @@ export function MaterialsPage() {
             </Button>
           ) : null}
 
-          {!loading && !error && rows.length === 0 ? (
+          {comparison ? (
+            <PriceComparison suppliers={comparison.suppliers} rows={comparisonRows} />
+          ) : !loading && !error && rows.length === 0 ? (
             <EmptyState title={filtersActive ? "No materials match" : "The product list is empty"}>
               {filtersActive ? "Try a different search, or clear the filters." : "Choose Add material for the first one. Add a category first if you do not have any."}
             </EmptyState>
@@ -367,7 +411,7 @@ export function MaterialsPage() {
                           )}
                         </TableCell>
                         <TableCell className="whitespace-normal text-xs break-words">
-                          <OfferLine offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} />
+                          <OfferLine offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={selectedNode?.supplierId || supplierId || ""} />
                         </TableCell>
                         <TableCell className="whitespace-normal">
                           <div className="flex flex-wrap gap-1">
@@ -410,7 +454,7 @@ export function MaterialsPage() {
                       </p>
                       {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
                       <div className="mt-1 text-xs">
-                        <OfferLine offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} />
+                        <OfferLine offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={selectedNode?.supplierId || supplierId || ""} />
                       </div>
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         <ActButtons block onAct={(type) => openAct(material, type)} />
@@ -425,7 +469,7 @@ export function MaterialsPage() {
             </>
           )}
 
-          {total > 0 ? (
+          {!comparison && total > 0 ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted-foreground">
                 Page {page} of {pageCount}
@@ -534,8 +578,17 @@ function SpecLine({ specs }: { specs: Material["specs"] }) {
   return <p className="mt-0.5 text-xs leading-5 text-[#1f5f78]">{summary}</p>;
 }
 
-function OfferLine({ offers, suppliers }: { offers: SupplierProduct[]; suppliers: Supplier[] }) {
-  const best = cheapestOffers(offers, offers[0]?.materialId ?? "")[0];
+function OfferLine({ offers, suppliers, supplierId }: { offers: SupplierProduct[]; suppliers: Supplier[]; supplierId?: string }) {
+  const chosen = supplierId ? offers.filter((offer) => offer.supplierId === supplierId) : offers;
+  if (chosen.length === 0) return <span className="text-muted-foreground">No price yet</span>;
+  if (supplierId) {
+    return (
+      <span>
+        {chosen.map((offer) => joinMeta([offer.supplierCode, `${formatAud(offer.priceExGst)} ex GST`])).join(" · ")}
+      </span>
+    );
+  }
+  const best = cheapestOffers(chosen, chosen[0]?.materialId ?? "")[0];
   if (!best) return <span className="text-muted-foreground">No price yet</span>;
   return (
     <span>

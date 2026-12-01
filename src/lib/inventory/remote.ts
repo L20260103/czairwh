@@ -602,7 +602,7 @@ export async function queryCatalogue(
   const idSelect = input.supplierId ? "id, sku, supplier_products!inner(supplier_id)" : "id, sku";
 
   const apply = (columns: string, ids: string[] | null) => {
-    let query = supabase.from("materials").select(columns, { count: "exact" }).order("sku").order("id");
+    let query = supabase.from("materials").select(columns, { count: "exact" }).eq("active", true).order("sku").order("id");
     if (input.categoryIds && input.categoryIds.length > 0) query = query.in("category_id", input.categoryIds);
     if (input.supplierId) query = query.eq("supplier_products.supplier_id", input.supplierId);
     if (ids && ids.length > 0) query = query.in("id", ids);
