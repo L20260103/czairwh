@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatAud } from "@/lib/format";
 import type { ComparisonRow, PriceCell } from "@/lib/inventory/supplierTree";
 import type { Supplier } from "@/lib/inventory/types";
@@ -19,32 +20,32 @@ export function PriceComparison({ suppliers, rows }: { suppliers: Supplier[]; ro
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No prices to compare.</p>;
   return (
     <div data-testid="price-comparison">
-      <div className="hidden overflow-x-auto rounded-xl bg-white ring-1 ring-foreground/10 lg:block">
-      <table className="w-full min-w-[40rem] text-left text-sm">
-        <thead className="border-b border-[#d5dee6] text-xs text-muted-foreground">
-          <tr>
-            <th className="px-3 py-2 font-medium">Size</th>
-            {suppliers.map((supplier) => (
-              <th key={supplier.id} className="px-3 py-2 font-medium">{supplier.name}</th>
+      <div className="hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block">
+        <Table className="min-w-[40rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Size</TableHead>
+              {suppliers.map((supplier) => (
+                <TableHead key={supplier.id}>{supplier.name}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.size} data-size={row.size}>
+                <TableCell className="font-medium text-[#1c3144]">{row.size}</TableCell>
+                {suppliers.map((supplier) => {
+                  const prices = row.cells.get(supplier.id) ?? [];
+                  return (
+                    <TableCell key={supplier.id} className="align-top text-[#1c3144]">
+                      {prices.length === 0 ? <span className="text-muted-foreground">—</span> : cellText(prices, supplier.name)}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.size} className="border-b border-[#e6eef3] last:border-0" data-size={row.size}>
-              <th className="px-3 py-2 font-medium text-[#1c3144]">{row.size}</th>
-              {suppliers.map((supplier) => {
-                const prices = row.cells.get(supplier.id) ?? [];
-                return (
-                  <td key={supplier.id} className="px-3 py-2 align-top text-[#1c3144]">
-                    {prices.length === 0 ? <span className="text-muted-foreground">—</span> : cellText(prices, supplier.name)}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </TableBody>
+        </Table>
       </div>
       <ul className="grid gap-2 lg:hidden">
         {rows.map((row) => (
