@@ -167,7 +167,8 @@ export function MaterialDetailDialog({
       ["suppliers", "Suppliers"],
     ] as const;
     return (
-      <div className="grid gap-4 pb-24" data-testid="material-detail">
+      <div className="flex min-h-0 flex-1 flex-col" data-testid="material-detail">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pb-3">
         <div className="flex items-start gap-2">
           <CommonStar czCode={material.czCode} />
           <NeedsRestockMark materialId={material.id} />
@@ -302,7 +303,8 @@ export function MaterialDetailDialog({
             )}
           </section>
         ) : null}
-        <div className="fixed inset-x-0 z-30 grid grid-cols-3 gap-2 border-t border-[#e6eef4] bg-white/95 px-4 py-2 backdrop-blur-md bottom-[calc(4rem+env(safe-area-inset-bottom))] md:inset-x-auto md:right-0 md:bottom-0 md:left-auto md:w-[min(32rem,48vw)]">
+        </div>
+        <div className="-mx-4 grid shrink-0 grid-cols-3 gap-2 border-t border-[#e6eef4] bg-white/95 px-4 py-2 backdrop-blur-md">
           {(["receipt", "issue", "return"] as const).map((type) => (
             <Button key={type} type="button" className="h-12" onClick={() => onAct(type)}>
               {movementTypeLabel(type)}
