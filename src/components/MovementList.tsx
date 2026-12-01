@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MovementEditDialog } from "@/components/MovementEditDialog";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { displayStoredText, formatMelbourneTime, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatJobText, formatMelbourneTime, formatPersonText, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { supplierName } from "@/lib/inventory/catalog";
 import { formatQty } from "@/lib/inventory/inventory";
 import type { DerivedMovement, Material, MovementType, Supplier } from "@/lib/inventory/types";
@@ -25,6 +25,56 @@ function typeColor(type: MovementType): string {
 function signedQty(type: MovementType, quantity: number): string {
   const text = formatQty(quantity);
   return type === "issue" ? `−${text}` : `+${text}`;
+}
+
+/** Extra line for an issue or a return. Receipts stay as they are. */
+function MovementContext({
+  type,
+  jobNumber,
+  recipient,
+  prominent = false,
+}: {
+  type: MovementType;
+  jobNumber: string;
+  recipient: string;
+  prominent?: boolean;
+}) {
+  const className = prominent
+    ? "mt-2 text-sm leading-5 break-words"
+    : "mt-1 text-xs leading-4 break-words";
+  if (type === "issue") {
+    return (
+      <p className={className} data-testid="movement-context">
+        <span className="text-muted-foreground">Job </span>
+        <span className="text-[#1c3144]">{formatJobText(jobNumber)}</span>
+      </p>
+    );
+  }
+  if (type === "return") {
+    if (prominent) {
+      return (
+        <div className={className} data-testid="movement-context">
+          <p>
+            <span className="text-muted-foreground">Returned by </span>
+            <span className="text-[#1c3144]">{formatPersonText(recipient)}</span>
+          </p>
+          <p>
+            <span className="text-muted-foreground">From </span>
+            <span className="text-[#1c3144]">{formatJobText(jobNumber)}</span>
+          </p>
+        </div>
+      );
+    }
+    return (
+      <p className={className} data-testid="movement-context">
+        <span className="text-muted-foreground">Returned by </span>
+        <span className="text-[#1c3144]">{formatPersonText(recipient)}</span>
+        <span className="text-muted-foreground"> · From </span>
+        <span className="text-[#1c3144]">{formatJobText(jobNumber)}</span>
+      </p>
+    );
+  }
+  return null;
 }
 
 /** 流水列表：大屏用表格，小屏用卡片。compact 用于总览页。 */
@@ -56,8 +106,8 @@ export function MovementList({
           <TableHeader>
             <TableRow>
               <TableHead className={compact ? "w-[18%]" : "w-[12%]"}>Time</TableHead>
-              <TableHead className={compact ? "w-[10%]" : "w-[7%]"}>Type</TableHead>
-              <TableHead className={compact ? "w-[34%]" : "w-[22%]"}>Material</TableHead>
+              <TableHead className={compact ? "w-[14%]" : "w-[7%]"}>Type</TableHead>
+              <TableHead className={compact ? "w-[30%]" : "w-[22%]"}>Material</TableHead>
               <TableHead className={compact ? "w-[16%]" : "w-[9%]"}>Quantity</TableHead>
               <TableHead className={compact ? "w-[22%]" : "w-[12%]"}>Before → after</TableHead>
               {compact ? null : <TableHead className="w-[10%]">Operator</TableHead>}
@@ -86,7 +136,7 @@ export function MovementList({
                     ) : null}
                   </TableCell>
                   <TableCell>
-                    <span className={cn("font-medium", typeColor(row.type))}>{movementTypeLabel(row.type)}</span>
+                    <span className={cn("font-medium", compact && "whitespace-nowrap", typeColor(row.type))}>{movementTypeLabel(row.type)}</span>
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">
@@ -94,6 +144,7 @@ export function MovementList({
                     </div>
                     <div className="text-xs text-muted-foreground">{joinMeta([material?.sku, material ? displayStoredText(locationText(material.location)) : ""])}</div>
                     {row.locationCode ? <div className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</div> : null}
+                    {compact ? <MovementContext type={row.type} jobNumber={row.jobNumber} recipient={row.recipient} /> : null}
                   </TableCell>
                   <TableCell className={cn("font-medium whitespace-nowrap tabular-nums", typeColor(row.type))}>
                     {signedQty(row.type, row.quantity)} {unitLabel}
@@ -108,8 +159,10 @@ export function MovementList({
                   )}
                   {compact ? null : (
                     <TableCell>
-                      <div>{displayStoredText(row.jobNumber) || "—"}</div>
-                      <div className="text-xs text-muted-foreground">{displayStoredText(row.recipient) || "—"}</div>
+                      <div className="break-words">{formatJobText(row.jobNumber)}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {row.type === "return" ? `Returned by ${formatPersonText(row.recipient)}` : formatPersonText(row.recipient)}
+                      </div>
                     </TableCell>
                   )}
                   {compact ? null : (
@@ -138,6 +191,7 @@ export function MovementList({
                   </p>
                   <p className="text-xs text-muted-foreground">{joinMeta([material?.sku, material ? displayStoredText(locationText(material.location)) : ""])}</p>
                   {row.locationCode ? <p className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</p> : null}
+                  <MovementContext type={row.type} jobNumber={row.jobNumber} recipient={row.recipient} prominent />
                 </div>
                 <p className={cn("shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums", typeColor(row.type))}>
                   {signedQty(row.type, row.quantity)}
@@ -159,14 +213,18 @@ export function MovementList({
                   <dt className="text-muted-foreground">Operator</dt>
                   <dd>{displayStoredText(row.operator)}</dd>
                 </div>
-                <div>
-                  <dt className="text-muted-foreground">Job</dt>
-                  <dd>{displayStoredText(row.jobNumber) || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Recipient</dt>
-                  <dd>{displayStoredText(row.recipient) || "—"}</dd>
-                </div>
+                {row.type === "issue" || row.type === "return" ? null : (
+                  <>
+                    <div>
+                      <dt className="text-muted-foreground">Job</dt>
+                      <dd className="break-words">{formatJobText(row.jobNumber)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Recipient</dt>
+                      <dd className="break-words">{formatPersonText(row.recipient)}</dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt className="text-muted-foreground">Reference</dt>
                   <dd>{displayStoredText(row.reference) || "—"}</dd>

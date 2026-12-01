@@ -98,6 +98,25 @@ export function formatAud(value: number): string {
   return `${sign}A$${Math.abs(value).toFixed(2)}`;
 }
 
+/**
+ * Job text stored on a movement. A Tradify-style value such as
+ * "JB16965 - 3 Dane Street, Box Hill Nth" is shown as the number plus the place.
+ * A blank job is "—".
+ */
+export function formatJobText(jobNumber: string | null | undefined): string {
+  const text = displayStoredText(jobNumber).trim();
+  if (!text) return "—";
+  const split = text.match(/^(JB\d+)\s*[-–—]\s*(.+)$/i);
+  if (split) return `${split[1].toUpperCase()} · ${split[2].trim()}`;
+  if (/^JB\d+$/i.test(text)) return text.toUpperCase();
+  return text;
+}
+
+/** Employee stored on a movement. Blank is "—". */
+export function formatPersonText(name: string | null | undefined): string {
+  return displayStoredText(name).trim() || "—";
+}
+
 export function movementTypeLabel(type: MovementType): string {
   switch (type) {
     case "receipt":
