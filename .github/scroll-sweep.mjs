@@ -51,33 +51,44 @@ async function openRoute(hash) {
   return rows.at(-1) ?? (await latest());
 }
 
-async function swipe(xRatio) {
+async function swipe(xRatio, from = 0.62, to = 0.22) {
   const x = Math.round(width * xRatio);
-  const y1 = Math.round(height * 0.72);
-  const y2 = Math.round(height * 0.34);
-  adb("shell", "input", "swipe", String(x), String(y1), String(x), String(y2), "240");
-  await sleep(450);
+  const y1 = Math.round(height * from);
+  const y2 = Math.round(height * to);
+  adb("shell", "input", "swipe", String(x), String(y1), String(x), String(y2), "180");
+  await sleep(400);
+}
+
+function furthest(rows) {
+  return rows.reduce((best, row) => (row.top > best.top ? row : best));
 }
 
 async function screen(name, xRatio = 0.5) {
-  const before = samples().at(-1);
+  const mark = samples().length;
+  const seen = () => samples().slice(mark);
+  const before = seen().at(-1) ?? samples().at(-1);
   if (!before) throw new Error(`${sizeName} ${name}: no scroll marker`);
   if (before.range > 48) {
     await swipe(xRatio);
-    const moved = samples().at(-1);
-    if (!moved || moved.top <= before.top + 12) {
-      throw new Error(`${sizeName} ${name}: swipe left the page at ${moved?.top ?? "none"} of ${before.range}`);
+    const moved = furthest(seen().length ? seen() : [before]);
+    if (moved.top <= before.top + 12) {
+      throw new Error(`${sizeName} ${name}: swipe left the page at ${moved.top} of ${before.range}`);
     }
   }
-  let previous = -1;
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    const now = samples().at(-1);
-    if (!now || now.range <= 48 || now.top >= now.range - 24) break;
-    if (now.top === previous) break;
+  let previous = before.top;
+  let stalled = 0;
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const rows = seen();
+    const now = rows.length ? furthest(rows) : before;
+    if (now.range <= 48 || now.top >= now.range - 24) break;
+    if (now.top <= previous + 8) stalled += 1;
+    else stalled = 0;
+    if (stalled >= 3) break;
     previous = now.top;
-    await swipe(xRatio);
+    await swipe(xRatio, attempt % 2 === 0 ? 0.7 : 0.55, 0.2);
   }
-  const end = samples().at(-1);
+  const endRows = seen();
+  const end = endRows.length ? furthest(endRows) : before;
   if (!end) throw new Error(`${sizeName} ${name}: lost the scroll marker`);
   if (end.range > 48 && end.top < end.range - 40) {
     throw new Error(`${sizeName} ${name}: did not reach the end (${end.top} of ${end.range})`);
