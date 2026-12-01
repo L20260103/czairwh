@@ -1,13 +1,16 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
+  ArrowLeft,
   ArrowLeftRight,
   Boxes,
+  ChevronRight,
   ClipboardList,
   PackagePlus,
   ExternalLink,
   LayoutDashboard,
   Map,
   Menu,
+  MoreHorizontal,
   ScanLine,
   ScrollText,
   Star,
@@ -21,6 +24,7 @@ import { toast } from "sonner";
 
 import logoFull from "@/assets/czair-logo.png";
 import logoMark from "@/assets/czair-mark.png";
+import { SCAN_SEARCH_PLACEHOLDER, ScanSearchField } from "@/components/ScanSearchField";
 import { useElementHeightVar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -30,7 +34,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { downloadFile, inventorySnapshotCsv, movementsCsv, reorderCsv } from "@/lib/csv";
 import { countBalanceMismatches } from "@/lib/inventory/inventory";
 import { resolveScan } from "@/lib/inventory/scan";
-import { Link, usePathname } from "@/lib/router";
+import { goBack, Link, replaceHash, usePathname, useSearchParams } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
@@ -55,10 +59,46 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/employees", label: "Employees", icon: Users },
 ];
 
-/** 手机底部：总览、常用、库存、出入库、流水、待补货。其余在侧栏和菜单里。 */
-const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) =>
-  ["/common", "/", "/inventory", "/move", "/history", "/reorder"].includes(item.href),
-);
+/** Phone tabs. Everything else is behind More. */
+const PHONE_TABS: NavItem[] = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/common", label: "Common", icon: Star },
+  { href: "/move", label: "Stock", icon: ArrowLeftRight },
+  { href: "/materials", label: "Products", icon: Boxes },
+];
+
+const MORE_ITEMS = NAV_ITEMS.filter((item) => !PHONE_TABS.some((tab) => tab.href === item.href));
+
+const PAGE_TITLES: Record<string, string> = {
+  "/": "Dashboard",
+  "/common": "Common",
+  "/inventory": "Inventory",
+  "/map": "Warehouse map",
+  "/move": "Stock",
+  "/history": "History",
+  "/reorder": "Reorder",
+  "/low-stock": "Low stock",
+  "/materials": "Products",
+  "/labels": "Labels",
+  "/suppliers": "Suppliers",
+  "/categories": "Categories",
+  "/employees": "Employees",
+};
+
+function pageTitle(pathname: string, type: string | null): string {
+  if (pathname === "/move") {
+    if (type === "issue") return "Issue";
+    if (type === "return") return "Return";
+    if (type === "receipt") return "Receipt";
+    return "Stock";
+  }
+  if (pathname.startsWith("/suppliers/")) return "Supplier";
+  const match = Object.keys(PAGE_TITLES)
+    .filter((href) => href !== "/")
+    .sort((a, b) => b.length - a.length)
+    .find((href) => pathname === href || pathname.startsWith(`${href}/`));
+  return match ? PAGE_TITLES[match] : "Dashboard";
+}
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
@@ -179,11 +219,51 @@ type ExportKind = "inventory" | "movements" | "reorder";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const params = useSearchParams();
   const { ready, loadError, state, persistError, reload } = useInventory();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanValue, setScanValue] = useState("");
   const headerRef = useElementHeightVar("--app-header-offset");
   const lowCount = state.materials.filter((material) => material.needsRestock).length;
   const mismatchCount = ready ? countBalanceMismatches(state) : 0;
+  const drilled =
+    params.has("item") ||
+    (pathname === "/move" && params.has("material")) ||
+    (pathname.startsWith("/suppliers/") && pathname.length > "/suppliers/".length);
+  const item = state.materials.find((material) => material.id === params.get("item"));
+  const title = item ? item.nameEn.trim() || item.sku : pageTitle(pathname, params.get("type"));
+
+  useEffect(() => {
+    let startX = 0;
+    let startY = 0;
+    function onStart(event: TouchEvent) {
+      const touch = event.changedTouches[0];
+      startX = touch?.clientX ?? 0;
+      startY = touch?.clientY ?? 0;
+    }
+    function onEnd(event: TouchEvent) {
+      if (window.innerWidth >= 768 || !drilled) return;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - startX;
+      const dy = Math.abs(touch.clientY - startY);
+      if (startX < 28 && dx > 72 && dy < 48) goBack();
+    }
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchend", onEnd);
+    return () => {
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchend", onEnd);
+    };
+  }, [drilled]);
+
+  function openScanned(materialId: string) {
+    setScanOpen(false);
+    setScanValue("");
+    window.location.hash = `#/materials?item=${encodeURIComponent(materialId)}`;
+  }
 
   function exportCsv(kind: ExportKind) {
     const file =
@@ -230,8 +310,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh p-[var(--app-frame-inset)]">
-      <div className="grid min-h-[calc(100dvh-2*var(--app-frame-inset))] rounded-[24px] bg-white shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)] lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-[#f3f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
+      <div className="grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
+        <nav
+          className="sticky top-0 hidden h-dvh flex-col items-stretch gap-1 overflow-y-auto border-r border-[#e8f0f6] bg-white px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-3 md:flex lg:hidden"
+          aria-label="Sections"
+        >
+          <Logo compact className="mx-auto mb-2" />
+          {PHONE_TABS.concat(MORE_ITEMS).map((item) => {
+            const active = isActive(pathname, item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium leading-tight",
+                  active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c]",
+                )}
+              >
+                <Icon className="size-5" strokeWidth={1.75} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
         <aside
           className="sticky hidden h-[calc(100dvh-2*var(--app-frame-inset))] flex-col rounded-l-[24px] border-r border-[#e8f0f6] bg-white lg:flex"
           style={{ top: "var(--app-frame-inset)" }}
@@ -244,13 +349,27 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className="min-w-0 rounded-[24px] lg:rounded-r-[24px] lg:rounded-l-none">
+        <div className="min-w-0 max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))] lg:rounded-r-[24px] lg:rounded-l-none">
           <header
             ref={headerRef}
-            className="sticky z-30 rounded-t-[24px] border-b border-[#eef3f7] bg-white/95 backdrop-blur-md lg:rounded-tr-[24px] lg:rounded-tl-none"
-            style={{ top: "var(--app-frame-inset)" }}
+            className="sticky z-30 border-b border-[#eef3f7] bg-white/95 backdrop-blur-md max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
           >
-            <div className="flex flex-wrap items-center gap-2 px-3 py-3 lg:flex-nowrap lg:px-6">
+            <div className="flex h-14 items-center gap-1 px-2 lg:hidden">
+              {drilled ? (
+                <button
+                  type="button"
+                  onClick={() => goBack()}
+                  className="grid size-11 place-items-center rounded-xl text-[#12609e]"
+                  aria-label="Back"
+                >
+                  <ArrowLeft className="size-6" strokeWidth={1.75} />
+                </button>
+              ) : (
+                <Logo compact className="ml-1 md:hidden" />
+              )}
+              <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-[#2b2b2b]">{title}</h1>
+            </div>
+            <div className="hidden flex-wrap items-center gap-2 px-3 py-3 lg:flex lg:flex-nowrap lg:px-6">
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetTrigger
                   render={
@@ -303,41 +422,132 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 px-3 py-5 pb-32 lg:px-8 lg:pb-10">{children}</main>
+          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">{children}</main>
         </div>
       </div>
 
+      <button
+        type="button"
+        className={cn(
+          "fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-[#12609e] text-white shadow-[0_12px_28px_-10px_rgba(18,96,158,0.8)] md:hidden",
+          (pathname === "/move" || params.has("item")) && "hidden",
+        )}
+        style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
+        aria-label="Scan"
+        onClick={() => setScanOpen(true)}
+      >
+        <ScanLine className="size-7" strokeWidth={1.75} />
+      </button>
+
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e6eef3] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgba(18,96,158,0.45)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e6eef3] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgba(18,96,158,0.45)] md:hidden"
         aria-label="Mobile"
       >
-        <ul className="grid grid-cols-6">
-          {MOBILE_NAV_ITEMS.map((item) => {
-            const active = isActive(pathname, item.href);
+        <ul className="grid grid-cols-5">
+          {PHONE_TABS.map((item) => {
+            const active = isActive(pathname, item.href) && !params.has("item");
             const Icon = item.icon;
             return (
               <li key={item.href}>
-                <Link
-                  href={item.href}
+                <a
+                  href={`#${item.href}`}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-16 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[10px] leading-tight sm:text-[11px]",
-                    active ? "font-medium text-[#12609e]" : "text-[#5c6d7a]",
+                    "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium",
+                    active ? "text-[#12609e]" : "text-[#5c6d7a]",
                   )}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    replaceHash(item.href);
+                  }}
                 >
-                  <span className={cn("relative grid size-7 place-items-center rounded-xl", active && "bg-[#e7f4fb]")}>
-                    <Icon className="size-4" strokeWidth={1.75} />
-                    {item.href === "/low-stock" && lowCount > 0 ? (
-                      <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[#d9342b]" />
-                    ) : null}
+                  <span className={cn("grid size-9 place-items-center rounded-2xl", active && "bg-[#e7f4fb]")}>
+                    <Icon className="size-6" strokeWidth={1.75} />
                   </span>
                   {item.label}
-                </Link>
+                </a>
               </li>
             );
           })}
+          <li>
+            <button
+              type="button"
+              className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#5c6d7a]"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(true)}
+            >
+              <span className="grid size-9 place-items-center rounded-2xl">
+                <MoreHorizontal className="size-6" strokeWidth={1.75} />
+              </span>
+              More
+            </button>
+          </li>
         </ul>
       </nav>
+
+      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+        <SheetContent side="bottom" className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
+          <SheetHeader>
+            <SheetTitle>More</SheetTitle>
+            <SheetDescription>The rest of the warehouse.</SheetDescription>
+          </SheetHeader>
+          <ul className="grid grid-cols-2 gap-2 px-4 pb-4">
+            {MORE_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.href}>
+                  <a
+                    href={`#${item.href}`}
+                    className="flex min-h-14 items-center gap-3 rounded-2xl bg-[#f4f8fb] px-3 text-sm font-medium text-[#2b2b2b]"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setMoreOpen(false);
+                      replaceHash(item.href);
+                    }}
+                  >
+                    <Icon className="size-5 text-[#12609e]" strokeWidth={1.75} />
+                    <span className="min-w-0 flex-1">{item.label}</span>
+                    {item.href === "/low-stock" && lowCount > 0 ? (
+                      <span className="rounded-full bg-[#d9342b] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                        {lowCount}
+                      </span>
+                    ) : null}
+                    <ChevronRight className="size-4 text-[#8aa0b0]" />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex flex-wrap items-center gap-3 px-4 pb-4">
+            <TradifyLink />
+            <Button type="button" variant="outline" className="h-11 bg-white" onClick={() => exportCsv("inventory")}>
+              Export inventory
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={scanOpen} onOpenChange={setScanOpen}>
+        <SheetContent side="bottom" className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
+          <SheetHeader>
+            <SheetTitle>Scan</SheetTitle>
+            <SheetDescription>Scan a code or search, then open the item.</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-4">
+            <ScanSearchField
+              autoFocus
+              value={scanValue}
+              onChange={setScanValue}
+              materials={state.materials}
+              offers={state.supplierProducts}
+              onScan={(material) => openScanned(material.id)}
+              placeholder={SCAN_SEARCH_PLACEHOLDER}
+              ariaLabel="Scan or search"
+              inputClassName="h-14 text-lg"
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <Toaster theme="light" position="top-center" />
     </div>

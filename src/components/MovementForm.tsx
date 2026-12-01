@@ -391,8 +391,8 @@ export function MovementForm({
           </p>
         ) : null}
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button type="submit" className="h-11 px-5" disabled={submitting} data-testid="submit-movement">
+        <div className="mt-5 flex flex-col gap-3 max-lg:sticky max-lg:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-lg:z-10 max-lg:-mx-4 max-lg:border-t max-lg:border-[#e6eef4] max-lg:bg-white/95 max-lg:px-4 max-lg:py-3 max-lg:backdrop-blur md:bottom-0 sm:flex-row sm:items-center">
+          <Button type="submit" className="h-12 px-5 text-base" disabled={submitting} data-testid="submit-movement">
             {submitting ? "Saving…" : submitLabel}
           </Button>
           <p className="text-xs leading-5 text-muted-foreground">

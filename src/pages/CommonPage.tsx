@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
+import { ItemPane } from "@/components/ItemPane";
+import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -12,6 +14,8 @@ import { formatQty, onHandCentsByMaterial, fromCents } from "@/lib/inventory/inv
 import type { InventoryState, Material, MovementType } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
+import { useAppLayout } from "@/lib/layout";
+import { pushSearchParams, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
 
 function compareMaterialNames(a: Material, b: Material): number {
@@ -55,6 +59,8 @@ function commonGroups(state: InventoryState): { id: string; label: string; mater
 /** Frequently used items (#/common). Stars are stored in app_settings.common_items. */
 export function CommonPage() {
   const { state } = useInventory();
+  const layout = useAppLayout();
+  const params = useSearchParams();
   const groups = useMemo(() => commonGroups(state), [state]);
   const onHand = useMemo(() => onHandCentsByMaterial(state), [state]);
   const [acting, setActing] = useState<{ material: Material; type: MovementType } | null>(null);
@@ -117,25 +123,26 @@ export function CommonPage() {
                   </TableBody>
                 </Table>
               </div>
-              <ul className="grid gap-3 lg:hidden">
+              <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
                 {group.materials.map((material) => {
                   const unit = getUnit(material.unit);
                   return (
                     <li key={material.id} data-testid="common-row" data-cz-code={material.czCode} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
-                            <NeedsRestockMark materialId={material.id} />
-                        <div className="min-w-0">
+                        <NeedsRestockMark materialId={material.id} />
+                        <button
+                          type="button"
+                          className="min-w-0 flex-1 text-left"
+                          onClick={() => pushSearchParams((next) => next.set("item", material.id))}
+                        >
                           <p className="text-xs text-muted-foreground tabular-nums">{material.czCode}</p>
                           <h3 className="font-semibold text-[#1c3144]">{materialName(material)}</h3>
-                        </div>
-                      </div>
-                      <p className="mt-3 text-3xl font-semibold tabular-nums text-[#1c3144]">
-                        {formatQty(fromCents(onHand.get(material.id) ?? 0))}
-                        <span className="ml-2 text-sm font-normal text-muted-foreground">{unit.label}</span>
-                      </p>
-                      <div className="mt-3 grid grid-cols-3 gap-2">
-                        <RecordButtons block onAct={(type) => setActing({ material, type })} />
+                          <p className="mt-3 text-3xl font-semibold tabular-nums text-[#1c3144]">
+                            {formatQty(fromCents(onHand.get(material.id) ?? 0))}
+                            <span className="ml-2 text-sm font-normal text-muted-foreground">{unit.label}</span>
+                          </p>
+                        </button>
                       </div>
                     </li>
                   );
@@ -145,7 +152,10 @@ export function CommonPage() {
           ))}
         </div>
       )}
-      {acting ? (
+      {layout !== "desktop" && params.get("item") ? (
+        <CommonItem itemId={params.get("item") ?? ""} />
+      ) : null}
+      {acting && layout === "desktop" ? (
         <CatalogueMovementDialog
           key={`${acting.type}:${acting.material.id}`}
           material={acting.material}
@@ -155,6 +165,27 @@ export function CommonPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+function CommonItem({ itemId }: { itemId: string }) {
+  const { state } = useInventory();
+  const material = state.materials.find((item) => item.id === itemId);
+  if (!material) return null;
+  return (
+    <ItemPane>
+      <MaterialDetailDialog
+        presentation="screen"
+        material={material}
+        onClose={() => pushSearchParams((next) => next.delete("item"))}
+        onAct={(type) => {
+          window.location.hash = `#/move?type=${type}&material=${encodeURIComponent(material.id)}`;
+        }}
+        onEdit={() => {
+          window.location.hash = `#/materials?item=${encodeURIComponent(material.id)}`;
+        }}
+      />
+    </ItemPane>
   );
 }
 

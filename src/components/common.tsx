@@ -54,8 +54,10 @@ export function PageBreadcrumb({ current }: { current: string }) {
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-5">
-      <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b]">{title}</h1>
-      <PageBreadcrumb current={title} />
+      <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b] max-lg:sr-only">{title}</h1>
+      <div className="max-lg:hidden">
+        <PageBreadcrumb current={title} />
+      </div>
       {children ? <div className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{children}</div> : null}
     </div>
   );

@@ -70,7 +70,13 @@ export function DashboardPage() {
                   key={action.type}
                   type="button"
                   className="flex h-full min-h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#f3f8fc] px-2 text-sm font-semibold text-[#2b2b2b] ring-1 ring-[#d5e6f2] transition hover:bg-[#e7f4fb] hover:ring-[#2a93d0] active:translate-y-px active:bg-[#dcedf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12609e] sm:min-h-20"
-                  onClick={() => setMoveType(action.type)}
+                  onClick={() => {
+                    if (window.innerWidth < 1024) {
+                      window.location.hash = `#/move?type=${action.type}`;
+                      return;
+                    }
+                    setMoveType(action.type);
+                  }}
                 >
                   <Icon className="size-5 text-[#12609e]" strokeWidth={1.75} />
                   {action.label}

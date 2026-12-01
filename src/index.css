@@ -156,3 +156,25 @@
 [data-sonner-toaster][data-y-position="top"] {
   top: calc(var(--app-frame-inset, 0px) + var(--app-header-offset, 0px) + 0.5rem) !important;
 }
+
+@media (max-width: 1023px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  [data-slot="dialog-content"] {
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    transform: none !important;
+    border-radius: 0 !important;
+  }
+}

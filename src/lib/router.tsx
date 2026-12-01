@@ -75,6 +75,38 @@ export function useSearchParams(): URLSearchParams {
   return new URLSearchParams(search);
 }
 
+/** 换到另一个 hash，并替换当前历史，给底部标签用，避免一层层堆返回。 */
+export function replaceHash(href: string): void {
+  if (typeof window === "undefined") return;
+  const next = `#${toHashPath(href)}`;
+  if (window.location.hash === next) return;
+  const url = new URL(window.location.href);
+  url.hash = next;
+  window.history.replaceState(null, "", url);
+  notifyAll();
+}
+
+/** 在当前页上推进一层（例如打开一件货）。浏览器返回会回到列表。 */
+export function pushSearchParams(mutate: (params: URLSearchParams) => void): void {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = readHashLocation();
+  const params = new URLSearchParams(search);
+  mutate(params);
+  for (const [key, value] of [...params.entries()]) {
+    if (!value.trim()) params.delete(key);
+  }
+  const nextSearch = params.toString();
+  const nextHash = `#${pathname}${nextSearch ? `?${nextSearch}` : ""}`;
+  if (window.location.hash === nextHash) return;
+  window.location.hash = nextHash;
+}
+
+export function goBack(): void {
+  if (typeof window === "undefined") return;
+  if (window.history.length > 1) window.history.back();
+  else window.location.hash = "#/";
+}
+
 /** 改当前页的查询串，不换路径。空值会被删掉。内容没变时不写历史。 */
 export function replaceSearchParams(mutate: (params: URLSearchParams) => void): void {
   if (typeof window === "undefined") return;

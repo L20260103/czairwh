@@ -21,11 +21,14 @@ export function MaterialDetailDialog({
   onClose,
   onAct,
   onEdit,
+  presentation = "dialog",
 }: {
   material: Material;
   onClose: () => void;
   onAct: (type: MovementType) => void;
   onEdit: () => void;
+  /** Full-screen app page. The shell supplies the back arrow. */
+  presentation?: "dialog" | "screen";
 }) {
   const { state } = useInventory();
   const onHand = getOnHand(state, material.id);
@@ -41,21 +44,20 @@ export function MaterialDetailDialog({
     .slice(0, 8);
   const materials = state.materials.some((item) => item.id === material.id) ? state.materials : [...state.materials, material];
 
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-3xl" style={{ maxWidth: "48rem" }} data-testid="material-detail">
-        <DialogHeader>
-          <div className="flex items-start gap-2">
-            <CommonStar czCode={material.czCode} />
-            <NeedsRestockMark materialId={material.id} />
-            <div className="min-w-0">
-              <DialogTitle>{materialName(material)}</DialogTitle>
-              <DialogDescription>
-                {joinMeta([material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
-              </DialogDescription>
-            </div>
+  const body = (
+    <>
+      {presentation === "screen" ? (
+        <div className="flex items-start gap-2">
+          <CommonStar czCode={material.czCode} />
+          <NeedsRestockMark materialId={material.id} />
+          <div className="min-w-0">
+            <h2 className="text-xl font-semibold text-[#1c3144]">{materialName(material)}</h2>
+            <p className="text-sm text-muted-foreground">
+              {joinMeta([material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
+            </p>
           </div>
-        </DialogHeader>
+        </div>
+      ) : null}
 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -69,11 +71,11 @@ export function MaterialDetailDialog({
               {material.active ? "" : " · Inactive"}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className={presentation === "screen" ? "grid grid-cols-2 gap-2" : "flex flex-wrap gap-2"}>
             <Button
               type="button"
               variant="outline"
-              className="h-10 bg-white"
+              className="h-11 bg-white"
               onClick={() => {
                 queueLabels([material.id]);
                 window.location.hash = "#/labels";
@@ -82,7 +84,7 @@ export function MaterialDetailDialog({
               Print label
             </Button>
             {(["receipt", "issue", "return"] as const).map((type) => (
-              <Button key={type} type="button" variant="outline" className="h-10 bg-white" onClick={() => onAct(type)}>
+              <Button key={type} type="button" variant="outline" className="h-11 bg-white" onClick={() => onAct(type)}>
                 {movementTypeLabel(type)}
               </Button>
             ))}
@@ -161,10 +163,37 @@ export function MaterialDetailDialog({
         </section>
 
         <div className="flex justify-end">
-          <Button type="button" variant="outline" className="h-10 bg-white" onClick={onEdit}>
+          <Button type="button" variant="outline" className="h-11 bg-white" onClick={onEdit}>
             Edit material
           </Button>
         </div>
+    </>
+  );
+
+  if (presentation === "screen") {
+    return (
+      <div className="grid gap-4" data-testid="material-detail">
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-3xl" style={{ maxWidth: "48rem" }} data-testid="material-detail">
+        <DialogHeader>
+          <div className="flex items-start gap-2">
+            <CommonStar czCode={material.czCode} />
+            <NeedsRestockMark materialId={material.id} />
+            <div className="min-w-0">
+              <DialogTitle>{materialName(material)}</DialogTitle>
+              <DialogDescription>
+                {joinMeta([material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+        {body}
       </DialogContent>
     </Dialog>
   );
