@@ -40,6 +40,7 @@ export function MaterialsPage() {
   const supplierId = params.get("supplier") ?? "";
   const stockOnly = params.get("stock") === "1";
   const consumableOnly = params.get("consumable") === "1";
+  const compareOn = params.get("compare") === "1";
   const page = Math.max(1, Number(params.get("page")) || 1);
 
   const [searchInput, setSearchInput] = useState(queryParam);
@@ -83,7 +84,9 @@ export function MaterialsPage() {
     [state.categories, state.materials, state.supplierProducts, state.suppliers],
   );
   const selectedNode = branchId ? findSupplierNode(tree, branchId) : null;
-  const compareKey = typeParam || impliedCompare(queryParam) || (selectedNode ? compareKindForNode(selectedNode) ?? "" : "");
+  const nodeKind = selectedNode ? compareKindForNode(selectedNode) ?? "" : "";
+  const compareKey = compareOn ? typeParam || nodeKind || impliedCompare(queryParam) || "" : "";
+  const focusedSupplierId = selectedNode?.supplierId || supplierId || "";
   const activeCount = useMemo(() => state.materials.filter((material) => material.active).length, [state.materials]);
   const consumableIds = useMemo(() => consumableCategoryIds(state.categories), [state.categories]);
   const categoryFilterIds = useMemo(() => {
@@ -225,11 +228,23 @@ export function MaterialsPage() {
 
   const detail = findMaterial(detailId);
   const selectedCategory = state.categories.find((category) => category.id === categoryId);
-  const filtersActive = !!(queryParam || categoryId || branchId || typeParam || supplierId || stockOnly || consumableOnly);
+  const filtersActive = !!(queryParam || categoryId || branchId || typeParam || supplierId || stockOnly || consumableOnly || compareOn);
   const comparison = useMemo(() => {
     if (!compareKey) return null;
-    return buildComparison(compareKey, state.categories, state.materials, state.supplierProducts, state.suppliers);
-  }, [compareKey, state.categories, state.materials, state.supplierProducts, state.suppliers]);
+    const supplier = selectedNode?.supplierId || supplierId || null;
+    let categories: string[] | null = null;
+    if (selectedNode && selectedNode.depth > 0 && !typeParam) {
+      const ids = new Set(selectedNode.materialIds);
+      categories = [...new Set(state.materials.filter((material) => ids.has(material.id)).map((material) => material.categoryId))];
+    }
+    if (categoryFilterIds) {
+      categories = categories ? categories.filter((id) => categoryFilterIds.includes(id)) : [...categoryFilterIds];
+    }
+    return buildComparison(compareKey, state.categories, state.materials, state.supplierProducts, state.suppliers, {
+      supplierId: supplier,
+      categoryIds: categories,
+    });
+  }, [categoryFilterIds, compareKey, selectedNode, state.categories, state.materials, state.supplierProducts, state.suppliers, supplierId, typeParam]);
   const comparisonRows = useMemo(() => {
     if (!comparison) return [];
     const needle = queryParam.trim().toLowerCase().replace(/pair coil|semi[- ]rigid|nude duct|nude|spiral|thermal ducting \(insulated\)|thermal|insulated|r0\.?6|r1\.?5|r1(\.0)?|\br2\b/g, "").trim();
@@ -336,6 +351,9 @@ export function MaterialsPage() {
                       options={supplierOptions}
                     />
                   </div>
+                  <FilterToggle pressed={compareOn} onClick={() => setParam("compare", compareOn ? "" : "1")} testId="compare-prices">
+                    Compare prices
+                  </FilterToggle>
                   <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")} testId="filter-stock">
                     In stock only
                   </FilterToggle>
@@ -361,6 +379,7 @@ export function MaterialsPage() {
                           nextParams.delete("supplier");
                           nextParams.delete("stock");
                           nextParams.delete("consumable");
+                          nextParams.delete("compare");
                           nextParams.delete("page");
                         });
                       }}
@@ -384,6 +403,10 @@ export function MaterialsPage() {
             </Button>
           ) : null}
 
+          {compareOn && !compareKey ? (
+            <p className="mb-3 text-sm text-muted-foreground">Select a supplier category or a product type to compare prices.</p>
+          ) : null}
+
           {comparison ? (
             <PriceComparison suppliers={comparison.suppliers} rows={comparisonRows} />
           ) : !loading && !error && rows.length === 0 ? (
@@ -396,11 +419,12 @@ export function MaterialsPage() {
                 <Table aria-label="Products" className="table-fixed">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[30%]">SKU / Name</TableHead>
-                      <TableHead className="w-[18%]">Category</TableHead>
+                      <TableHead className={focusedSupplierId ? "w-[24%]" : "w-[30%]"}>SKU / Name</TableHead>
+                      <TableHead className={focusedSupplierId ? "w-[16%]" : "w-[18%]"}>Category</TableHead>
                       <TableHead className="w-[12%]">On hand</TableHead>
-                      <TableHead className="w-[16%]">Price</TableHead>
-                      <TableHead className="w-[24%]">Actions</TableHead>
+                      {focusedSupplierId ? <TableHead className="w-[12%]">Their code</TableHead> : null}
+                      <TableHead className={focusedSupplierId ? "w-[14%]" : "w-[16%]"}>Price</TableHead>
+                      <TableHead className={focusedSupplierId ? "w-[22%]" : "w-[24%]"}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -426,8 +450,13 @@ export function MaterialsPage() {
                             <span className="mt-1 block text-[11px] text-muted-foreground">Never stocked</span>
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-normal text-xs break-words">
-                          <OfferLine offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={selectedNode?.supplierId || supplierId || ""} />
+                        {focusedSupplierId ? (
+                          <TableCell className="whitespace-normal text-xs break-all" data-testid="their-code">
+                            <TheirCode offers={offersByMaterial.get(material.id) ?? NO_OFFERS} supplierId={focusedSupplierId} />
+                          </TableCell>
+                        ) : null}
+                        <TableCell className="whitespace-normal text-xs break-words" data-testid="offer-price">
+                          <OfferPrice offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={focusedSupplierId} />
                         </TableCell>
                         <TableCell className="whitespace-normal">
                           <div className="flex flex-wrap gap-1">
@@ -469,8 +498,14 @@ export function MaterialsPage() {
                         <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
                       </p>
                       {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
-                      <div className="mt-1 text-xs">
-                        <OfferLine offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={selectedNode?.supplierId || supplierId || ""} />
+                      {focusedSupplierId ? (
+                        <p className="mt-1 text-xs" data-testid="their-code">
+                          <span className="text-muted-foreground">Their code: </span>
+                          <TheirCode offers={offersByMaterial.get(material.id) ?? NO_OFFERS} supplierId={focusedSupplierId} />
+                        </p>
+                      ) : null}
+                      <div className="mt-1 text-xs" data-testid="offer-price">
+                        <OfferPrice offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={focusedSupplierId} />
                       </div>
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         <ActButtons block onAct={(type) => openAct(material, type)} />
@@ -594,15 +629,24 @@ function SpecLine({ specs }: { specs: Material["specs"] }) {
   return <p className="mt-0.5 text-xs leading-5 text-[#1f5f78]">{summary}</p>;
 }
 
-function OfferLine({ offers, suppliers, supplierId }: { offers: SupplierProduct[]; suppliers: Supplier[]; supplierId?: string }) {
-  const chosen = supplierId ? offers.filter((offer) => offer.supplierId === supplierId) : offers;
+function offersForSupplier(offers: SupplierProduct[], supplierId: string): SupplierProduct[] {
+  if (!supplierId) return offers;
+  return offers.filter((offer) => offer.supplierId === supplierId);
+}
+
+function TheirCode({ offers, supplierId }: { offers: SupplierProduct[]; supplierId: string }) {
+  const codes = offersForSupplier(offers, supplierId)
+    .map((offer) => offer.supplierCode.trim())
+    .filter((code) => code.length > 0);
+  if (codes.length === 0) return <span className="text-muted-foreground">—</span>;
+  return <span>{codes.join(" · ")}</span>;
+}
+
+function OfferPrice({ offers, suppliers, supplierId }: { offers: SupplierProduct[]; suppliers: Supplier[]; supplierId: string }) {
+  const chosen = offersForSupplier(offers, supplierId);
   if (chosen.length === 0) return <span className="text-muted-foreground">No price yet</span>;
   if (supplierId) {
-    return (
-      <span>
-        {chosen.map((offer) => joinMeta([offer.supplierCode, `${formatAud(offer.priceExGst)} ex GST`])).join(" · ")}
-      </span>
-    );
+    return <span>{chosen.map((offer) => `${formatAud(offer.priceExGst)} ex GST`).join(" · ")}</span>;
   }
   const best = cheapestOffers(chosen, chosen[0]?.materialId ?? "")[0];
   if (!best) return <span className="text-muted-foreground">No price yet</span>;
