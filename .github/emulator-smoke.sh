@@ -38,6 +38,31 @@ capture() {
   fi
 }
 
+dismiss_anr() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 0
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || return 0
+  if ! grep -q "isn't responding" ui.xml; then
+    return 0
+  fi
+  echo "Dismissing an app-not-responding dialog"
+  local tap
+  tap="$(python3 - << 'PY'
+import re
+xml = open("ui.xml", encoding="utf-8", errors="replace").read()
+match = re.search(r'text="(?:Wait|Close app)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+if not match:
+    match = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*text="(?:Wait|Close app)"', xml)
+if match:
+    x1, y1, x2, y2 = map(int, match.groups())
+    print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+PY
+)"
+  if [ -n "$tap" ]; then
+    adb shell input tap $tap
+    sleep 2
+  fi
+}
+
 wait_painted() {
   adb logcat -c || true
   adb shell input keyevent KEYCODE_WAKEUP || true
@@ -63,7 +88,10 @@ drive() {
   adb shell wm size "${width}x${height}"
   adb shell wm density "$density"
   wait_painted
+  dismiss_anr
   adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | tee "${name}-focus.txt"
+  capture "${name}-home.png"
+  dismiss_anr
   capture "${name}-home.png"
   adb shell input swipe $((width / 2)) $((height * 35 / 100)) $((width / 2)) $((height * 75 / 100)) 500
   sleep 2

@@ -10,6 +10,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 - Android emulator smoke runs on pull requests.
 - The release build uses the optimized ProGuard defaults required by Android Gradle Plugin 9.
 - Emulator builds paint the WebView in software so screencaps are not black, and the smoke waits for the first frame.
+- The splash screen centres the Coolzone mark instead of tiling the wordmark.
 
 ## Merged
 
