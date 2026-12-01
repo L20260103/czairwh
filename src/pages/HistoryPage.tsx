@@ -77,6 +77,7 @@ export function HistoryPage() {
     <div>
       <PageHeader title="History" />
       <StickySearch
+        filtersActive={!!job.trim() || type !== "all" || !!materialId}
         search={
           <ScanSearchField
             value={query}

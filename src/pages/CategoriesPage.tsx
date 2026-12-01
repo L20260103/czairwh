@@ -201,7 +201,24 @@ export function CategoriesPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 gap-1.5 pl-10 sm:pl-0">
+                  <details className="pl-10 lg:hidden">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#12609e] [&::-webkit-details-marker]:hidden">Actions</summary>
+                    <div className="flex gap-1.5 pb-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-10 bg-white px-3"
+                        aria-expanded={showing}
+                        onClick={() => toggleMaterials(node.category.id)}
+                      >
+                        {showing ? "Hide materials" : "Show materials"}
+                      </Button>
+                      <Button type="button" variant="outline" className="h-10 bg-white px-3" onClick={() => setEditing(node.category)}>
+                        Edit
+                      </Button>
+                    </div>
+                  </details>
+                  <div className="hidden shrink-0 gap-1.5 pl-10 sm:pl-0 lg:flex">
                     <Button
                       type="button"
                       variant="outline"

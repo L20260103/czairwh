@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { ItemPane } from "@/components/ItemPane";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { EmptyState, PageHeader } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,18 +96,18 @@ export function LowStockPage() {
         )}
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold text-[#2b2b2b]">Restock history</h2>
-        {history.length === 0 ? (
-          <EmptyState title={needle ? "No restock history matches" : "No restock history yet"} />
-        ) : (
-          <ul className="grid gap-2">
-            {history.map((row) => (
-              <HistoryRow key={row.id} row={row} material={materialsById.get(row.materialId)} category={categoryPath(state.categories, materialsById.get(row.materialId)?.categoryId ?? "")} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <MobileDisclosure title="Restock history" desktopClassName="mt-8">
+          <h2 className="mb-3 hidden text-sm font-semibold text-[#2b2b2b] lg:block">Restock history</h2>
+          {history.length === 0 ? (
+            <EmptyState title={needle ? "No restock history matches" : "No restock history yet"} />
+          ) : (
+            <ul className="grid gap-2">
+              {history.map((row) => (
+                <HistoryRow key={row.id} row={row} material={materialsById.get(row.materialId)} category={categoryPath(state.categories, materialsById.get(row.materialId)?.categoryId ?? "")} />
+              ))}
+            </ul>
+          )}
+      </MobileDisclosure>
       {layout !== "desktop" && params.get("item") ? (
         <LowStockItem itemId={params.get("item") ?? ""} />
       ) : null}

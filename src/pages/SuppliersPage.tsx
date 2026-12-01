@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { EmptyState, PageHeader } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch, StickyToolbar } from "@/components/StickyToolbar";
 import { OptionSelect } from "@/components/OptionSelect";
@@ -66,9 +67,15 @@ function SupplierDirectory() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-semibold">{supplier.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{supplier.contact || "No contact details"}</p>
-                    {supplier.notes ? <p className="mt-1 text-sm">{supplier.notes}</p> : null}
+                    <p className="mt-1 text-sm text-muted-foreground max-lg:hidden">{supplier.contact || "No contact details"}</p>
+                    {supplier.notes ? <p className="mt-1 text-sm max-lg:hidden">{supplier.notes}</p> : null}
                     <p className="mt-2 text-sm tabular-nums text-[#1c3144]">{formatCount(count)} prices</p>
+                    <div className="mt-2 lg:hidden">
+                      <MobileDisclosure title="Details">
+                        <p className="text-sm text-muted-foreground">{supplier.contact || "No contact details"}</p>
+                        {supplier.notes ? <p className="mt-1 text-sm">{supplier.notes}</p> : null}
+                      </MobileDisclosure>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" className="h-10 bg-white" onClick={() => setEditing(supplier)}>
@@ -179,9 +186,14 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#1c3144]">{supplier.name}</h1>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground max-lg:hidden">
             {joinMeta([supplier.contact || "No contact details", supplier.notes])}
           </p>
+          <div className="mt-2 lg:hidden">
+            <MobileDisclosure title="Details">
+              <p className="text-sm text-muted-foreground">{joinMeta([supplier.contact || "No contact details", supplier.notes])}</p>
+            </MobileDisclosure>
+          </div>
           <p className="mt-1 text-sm tabular-nums text-[#1c3144]">{formatCount(rows.length)} prices</p>
         </div>
         <Button variant="outline" className="h-10 bg-white" onClick={() => setEditing(true)}>
@@ -189,6 +201,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
         </Button>
       </div>
       <StickySearch
+        filtersActive={category !== "all"}
         search={
           <ScanSearchField
             value={query}

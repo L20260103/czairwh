@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { EmptyState, FormField, PageHeader } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,9 +86,13 @@ export function EmployeesPage() {
     <div>
       <PageHeader title="Employees" />
       <div className="max-w-2xl">
-      <section className="mb-4 rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
-        <h2 className="text-sm font-semibold text-[#1c3144]">Add staff</h2>
-        <form onSubmit={handleAdd} className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start" noValidate>
+      <MobileDisclosure
+        title="Add staff"
+        forceOpen={!!(addErrors.name || addErrors.form)}
+        desktopClassName="mb-4 rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5"
+      >
+        <h2 className="mb-3 hidden text-sm font-semibold text-[#1c3144] lg:block">Add staff</h2>
+        <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start" noValidate>
           <FormField label="Name" htmlFor="employee-name" error={addErrors.name ?? addErrors.form}>
             <Input
               id="employee-name"
@@ -103,7 +108,7 @@ export function EmployeesPage() {
             {adding ? "Adding…" : "Add"}
           </Button>
         </form>
-      </section>
+      </MobileDisclosure>
 
       <section className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
         <div className="flex items-baseline justify-between gap-3">

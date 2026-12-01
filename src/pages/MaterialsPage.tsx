@@ -9,6 +9,7 @@ import { PriceComparison } from "@/components/PriceComparison";
 import { SupplierTree } from "@/components/SupplierTree";
 import { LocationChips } from "@/components/LocationChips";
 import { StickySearch } from "@/components/StickyToolbar";
+import { SwipeRow } from "@/components/SwipeRow";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { MaterialDialog } from "@/components/MaterialDialog";
 import { OptionSelect } from "@/components/OptionSelect";
@@ -301,8 +302,10 @@ export function MaterialsPage() {
             </SheetContent>
           </Sheet>
           <StickySearch
+            filtersActive={filtersActive}
             search={
-              <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+              <div className="grid min-w-0 gap-2">
+              <div className="grid min-w-0 gap-2 sm:flex">
                 <ScanSearchField
                   id="catalogue-search"
                   value={searchInput}
@@ -315,32 +318,30 @@ export function MaterialsPage() {
                   testId="catalogue-search"
                   className="min-w-0 sm:flex-1"
                 />
-                <Button className="hidden h-11 shrink-0 px-4 sm:inline-flex" onClick={() => setEditing("new")}>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                <Button className="h-11 shrink-0 px-4" onClick={() => setEditing("new")}>
                   Add material
                 </Button>
                 <Button type="button" variant="outline" className="h-11 shrink-0 bg-white px-4" onClick={printLabels}>
                   Print labels
                 </Button>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full justify-between bg-white xl:hidden"
+                onClick={() => setTreeOpen(true)}
+              >
+                <span className="truncate">
+                  {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
+                </span>
+                <span className="text-xs text-muted-foreground">Suppliers</span>
+              </Button>
               </div>
             }
             filters={() => (
               <div className="grid min-w-0 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-10 w-full justify-between bg-white xl:hidden"
-                  onClick={() => setTreeOpen(true)}
-                >
-                  <span className="truncate">
-                    {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">Filter</span>
-                </Button>
-                <div className="flex flex-col gap-2 sm:hidden">
-                  <Button className="h-11" onClick={() => setEditing("new")}>
-                    Add material
-                  </Button>
-                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="w-full sm:w-56">
                     <OptionSelect
@@ -477,8 +478,13 @@ export function MaterialsPage() {
                 getKey={(material) => material.id}
                 className={cn("lg:hidden", loading && "opacity-60")}
                 render={(material) => {
-                  const summary = specSummary(material.specs);
                   return (
+                    <SwipeRow
+                      actions={[
+                        { label: "Issue", onClick: () => openAct(material, "issue") },
+                        { label: "Receipt", onClick: () => openAct(material, "receipt"), tone: "neutral" },
+                      ]}
+                    >
                     <div data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
@@ -486,7 +492,6 @@ export function MaterialsPage() {
                         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openDetail(material)}>
                           <p className="text-xs text-muted-foreground">{material.sku}</p>
                           <h2 className="font-semibold text-[#1c3144]">{materialName(material)}</h2>
-                          {summary ? <p className="mt-1 text-sm leading-5 text-[#1f5f78]">{summary}</p> : null}
                           <p className="mt-1 text-xs text-muted-foreground">
                             {joinMeta([
                               categoryPath(state.categories, material.categoryId) || "Uncategorised",
@@ -501,6 +506,7 @@ export function MaterialsPage() {
                         </button>
                       </div>
                     </div>
+                    </SwipeRow>
                   );
                 }}
               />

@@ -6,6 +6,7 @@ import { ItemPane } from "@/components/ItemPane";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader } from "@/components/common";
+import { SwipeRow } from "@/components/SwipeRow";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { bilingualLabel, materialName, movementTypeLabel } from "@/lib/format";
@@ -123,7 +124,25 @@ export function CommonPage() {
                 {group.materials.map((material) => {
                   const unit = getUnit(material.unit);
                   return (
-                    <li key={material.id} data-testid="common-row" data-cz-code={material.czCode} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
+                    <li key={material.id} data-testid="common-row" data-cz-code={material.czCode}>
+                    <SwipeRow
+                      actions={[
+                        {
+                          label: "Issue",
+                          onClick: () => {
+                            window.location.hash = `#/move?type=issue&material=${encodeURIComponent(material.id)}`;
+                          },
+                        },
+                        {
+                          label: "Receipt",
+                          tone: "neutral",
+                          onClick: () => {
+                            window.location.hash = `#/move?type=receipt&material=${encodeURIComponent(material.id)}`;
+                          },
+                        },
+                      ]}
+                    >
+                    <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
                         <NeedsRestockMark materialId={material.id} />
@@ -140,6 +159,8 @@ export function CommonPage() {
                           </p>
                         </button>
                       </div>
+                    </div>
+                    </SwipeRow>
                     </li>
                   );
                 })}

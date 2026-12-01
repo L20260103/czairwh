@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { FormField } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { MaterialSpecs } from "@/components/MaterialSpecs";
 import { OptionSelect } from "@/components/OptionSelect";
 import { SupplierOffersEditor } from "@/components/SupplierOffersEditor";
@@ -109,13 +110,15 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
           <FormField label="Name" htmlFor="material-name" error={errors.nameEn}>
             <Input id="material-name" value={nameEn} onChange={(event) => setNameEn(event.target.value)} className="h-11" aria-invalid={!!errors.nameEn} required />
           </FormField>
-          <MaterialSpecs
-            rows={specRows}
-            onChange={(next) => {
-              setSpecsTouched(true);
-              setSpecRows(next);
-            }}
-          />
+          <MobileDisclosure title="Specs">
+            <MaterialSpecs
+              rows={specRows}
+              onChange={(next) => {
+                setSpecsTouched(true);
+                setSpecRows(next);
+              }}
+            />
+          </MobileDisclosure>
           <FormField label="Category" htmlFor="category" error={errors.categoryId}>
             {state.categories.length === 0 ? (
               <p className="text-sm text-[#8a4b16]">No categories yet.</p>
@@ -144,6 +147,8 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               }))}
             />
           </FormField>
+          <MobileDisclosure title="Location and minimum" forceOpen={!!(errors.location || errors.minStock)}>
+          <div className="grid gap-4">
           <FormField label="Location (optional)" htmlFor="location" error={errors.location}>
             <Input id="location" value={location} onChange={(event) => setLocation(event.target.value)} list="location-options" maxLength={40} className="h-11" aria-invalid={!!errors.location} />
             <datalist id="location-options">
@@ -155,11 +160,17 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
           <FormField label="Minimum" htmlFor="min-stock" error={errors.minStock}>
             <Input id="min-stock" inputMode="decimal" value={minStock} onChange={(event) => setMinStock(event.target.value)} className="h-11 tabular-nums" aria-invalid={!!errors.minStock} />
           </FormField>
+          </div>
+          </MobileDisclosure>
+          <MobileDisclosure title="Notes" forceOpen={!!errors.note}>
           <FormField label="Notes" htmlFor="material-note" error={errors.note}>
             <Textarea id="material-note" value={note} onChange={(event) => setNote(event.target.value)} />
           </FormField>
+          </MobileDisclosure>
+          <MobileDisclosure title="Supplier prices" forceOpen={!!errors.offers}>
           <SupplierOffersEditor offers={offers} suppliers={state.suppliers} onChange={setOffers} />
           {errors.offers ? <p className="text-sm text-destructive">{errors.offers}</p> : null}
+          </MobileDisclosure>
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant={active ? "default" : "outline"} onClick={() => setActive(true)}>
               Active

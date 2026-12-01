@@ -226,6 +226,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [scanOpen, setScanOpen] = useState(false);
   const [scanValue, setScanValue] = useState("");
   const [scanFlash, setScanFlash] = useState<"ok" | "bad" | null>(null);
+  const [compactTitle, setCompactTitle] = useState(false);
   const headerRef = useElementHeightVar("--app-header-offset");
   const lowCount = state.materials.filter((material) => material.needsRestock).length;
   const mismatchCount = ready ? countBalanceMismatches(state) : 0;
@@ -235,6 +236,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     (pathname.startsWith("/suppliers/") && pathname.length > "/suppliers/".length);
   const item = state.materials.find((material) => material.id === params.get("item"));
   const title = item ? item.nameEn.trim() || item.sku : pageTitle(pathname, params.get("type"));
+
+  useEffect(() => {
+    setCompactTitle(window.scrollY > 28);
+    const onScroll = () => setCompactTitle(window.scrollY > 28);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
 
   useEffect(() => {
     let startX = 0;
@@ -433,7 +441,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : (
                 <Logo compact className="ml-1 md:hidden" />
               )}
-              <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-[#2b2b2b]">{title}</h1>
+              <h1
+                className={cn(
+                  "min-w-0 flex-1 truncate text-lg font-semibold text-[#2b2b2b] transition-opacity duration-150",
+                  !drilled && !compactTitle && "opacity-0",
+                )}
+              >
+                {title}
+              </h1>
             </div>
             <div className="hidden flex-wrap items-center gap-2 px-3 py-3 lg:flex lg:flex-nowrap lg:px-6">
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -490,6 +505,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
           <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
             <div key={pathname} className="app-rise">
+              {drilled ? null : (
+                <p aria-hidden className="app-large-title pt-1 pb-3 text-[34px] leading-none font-bold tracking-tight text-[#1c3144] lg:hidden">{title}</p>
+              )}
               {children}
             </div>
           </main>
