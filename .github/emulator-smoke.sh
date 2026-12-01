@@ -153,6 +153,9 @@ drive() {
   adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 40 / 100)) 300
   sleep 2
   adb shell dumpsys gfxinfo com.czair.warehouse framestats > "${name}-gfxinfo.txt" || true
+  # Return to the top so the capsule is on screen before the tab tap.
+  adb shell input swipe $((width / 2)) $((height * 30 / 100)) $((width / 2)) $((height * 85 / 100)) 200
+  sleep 1
   tap_products "$mode" "$width" "$height"
   sleep 3
   require_focus "$name"
