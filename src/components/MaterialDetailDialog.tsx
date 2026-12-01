@@ -53,7 +53,7 @@ export function MaterialDetailDialog({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs text-muted-foreground">On hand</p>
-            <p className="text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]" data-testid="detail-stock">
+            <p className="oui-qty text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]" data-testid="detail-stock">
               {formatQty(onHand)}
               <span className="ml-1 text-sm font-normal text-muted-foreground">{unit.label}</span>
             </p>
@@ -172,16 +172,14 @@ export function MaterialDetailDialog({
         <div className="flex items-start gap-2">
           <CommonStar czCode={material.czCode} />
           <NeedsRestockMark materialId={material.id} />
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-[#1c3144]">{materialName(material)}</h2>
-            <p className="text-sm text-muted-foreground">
-              {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
-            </p>
+          <div className="min-w-0 pt-1">
+            <p className="oui-kicker">{material.sku}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{categoryPath(state.categories, material.categoryId) || "Uncategorised"}</p>
           </div>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">On hand</p>
-          <p className="text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]" data-testid="detail-stock">
+          <p className="oui-qty text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]" data-testid="detail-stock">
             {formatQty(onHand)}
             <span className="ml-1 text-sm font-normal text-muted-foreground">{unit.label}</span>
           </p>

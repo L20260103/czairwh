@@ -63,7 +63,44 @@ export function DashboardPage() {
     <div>
       <PageHeader title="Dashboard" />
 
-      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-3 md:gap-3">
+      {layout !== "desktop" ? (
+        <section className="oui-home" aria-label="Warehouse">
+          <Link href="/inventory" className="oui-hero app-card">
+            <p className="oui-kicker">Stocked</p>
+            <p className="oui-hero-num">
+              <CountUp value={String(stockedCount)} />
+            </p>
+            <p className="oui-hero-caption">Stocked materials</p>
+          </Link>
+          <Link href="/history" className="oui-side app-card" style={{ animationDelay: "40ms" }}>
+            <p className="oui-kicker">History</p>
+            <p className="oui-side-num">
+              <CountUp value={String(state.movements.length)} />
+            </p>
+            <p className="oui-hero-caption">Movements</p>
+          </Link>
+          <div className="oui-action-row">
+            {QUICK_ACTIONS.map((action) => {
+              const Icon = action.icon;
+              return (
+                <button
+                  key={action.type}
+                  type="button"
+                  className="oui-action"
+                  onClick={() => {
+                    window.location.hash = `#/move?type=${action.type}`;
+                  }}
+                >
+                  <Icon className="size-5" strokeWidth={1.75} />
+                  {action.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      <div className={cn("grid grid-cols-1 items-stretch gap-2 sm:grid-cols-3 md:gap-3", layout !== "desktop" && "hidden")}>
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (

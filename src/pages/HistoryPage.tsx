@@ -131,7 +131,7 @@ export function HistoryPage() {
           </div>
         )}
       />
-      <p className="mb-3 text-xs text-muted-foreground">Showing {rows.length}</p>
+      <p className="mb-3 hidden text-xs text-muted-foreground lg:block">Showing {rows.length}</p>
       <div className="min-w-0 rounded-xl bg-white p-3 ring-1 ring-foreground/10 sm:p-4">
         <MovementList rows={rows} materials={state.materials} suppliers={state.suppliers} editable />
       </div>

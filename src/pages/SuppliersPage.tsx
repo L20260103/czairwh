@@ -12,6 +12,7 @@ import { formatAud, joinMeta, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { Category, Material, Supplier, SupplierProduct } from "@/lib/inventory/types";
+import { useAppLayout } from "@/lib/layout";
 import { Link, usePathname } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
@@ -119,6 +120,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const layout = useAppLayout();
   const [page, setPage] = useState(1);
   const relatedCategoryIds = useMemo(
     () => supplierRelatedCategoryIds(state.categories, state.materials, state.supplierProducts, supplierId),
@@ -165,7 +167,8 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
   if (seenKey === filterKey && page > pageCount) setPage(pageCount);
   const current = Math.min(activePage, pageCount);
   const start = (current - 1) * PAGE_SIZE;
-  const visible = filtered.slice(start, start + PAGE_SIZE);
+  const phone = layout !== "desktop";
+  const visible = phone ? filtered.slice(0, current * PAGE_SIZE) : filtered.slice(start, start + PAGE_SIZE);
 
   if (!supplier) {
     return (
@@ -226,11 +229,13 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
           />
         )}
       />
-      <p className="mb-3 text-xs text-muted-foreground">
-        {filtered.length === 0
-          ? `Showing 0 / ${formatCount(rows.length)}`
-          : `Showing ${formatCount(start + 1)}–${formatCount(start + visible.length)} / ${formatCount(filtered.length)}`}
-      </p>
+      {layout === "desktop" ? (
+        <p className="mb-3 text-xs text-muted-foreground">
+          {filtered.length === 0
+            ? `Showing 0 / ${formatCount(rows.length)}`
+            : `Showing ${formatCount(start + 1)}–${formatCount(start + visible.length)} / ${formatCount(filtered.length)}`}
+        </p>
+      ) : null}
       {rows.length === 0 ? (
         <EmptyState title="This supplier has no prices yet" />
       ) : filtered.length === 0 ? (
@@ -250,7 +255,14 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
         <>
           <ProductTable rows={visible} />
           <ProductCards rows={visible} />
-          <nav className="mt-4 flex flex-wrap items-center justify-center gap-3" aria-label="Pagination">
+          {phone && visible.length < filtered.length ? (
+            <div className="mt-3 flex justify-center">
+              <button type="button" className="oui-chip" onClick={() => setPage(current + 1)}>
+                Load more
+              </button>
+            </div>
+          ) : null}
+          <nav className={cn("mt-4 flex flex-wrap items-center justify-center gap-3", phone && "hidden")} aria-label="Pagination">
             <Button
               type="button"
               variant="outline"

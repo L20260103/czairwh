@@ -50,6 +50,7 @@ export function MaterialsPage() {
   const consumableOnly = params.get("consumable") === "1";
   const compareOn = params.get("compare") === "1";
   const page = Math.max(1, Number(params.get("page")) || 1);
+  const phoneList = layout !== "desktop";
 
   const [searchInput, setSearchInput] = useState(queryParam);
   const writtenQuery = useRef<string | null>(null);
@@ -130,6 +131,13 @@ export function MaterialsPage() {
   const listKey = listQuery
     ? `${listQuery.search}|${listQuery.supplierId ?? ""}|${listQuery.categoryIds?.join(",") ?? ""}|${listQuery.materialIds?.join(",") ?? ""}`
     : "compare";
+  const [seenList, setSeenList] = useState(listKey);
+  const [loadedPages, setLoadedPages] = useState(1);
+  if (seenList !== listKey) {
+    setSeenList(listKey);
+    setLoadedPages(1);
+  }
+  const requestPage = phoneList ? (seenList === listKey ? loadedPages : 1) : page;
 
   useEffect(() => {
     if (!listQuery) {
@@ -138,13 +146,13 @@ export function MaterialsPage() {
       return;
     }
     let cancelled = false;
-    setLoading(true);
+    if (requestPage <= 1) setLoading(true);
     void queryCatalogue({
       search: listQuery.search,
       categoryIds: listQuery.categoryIds,
       supplierId: listQuery.supplierId,
       materialIds: listQuery.materialIds,
-      page: page - 1,
+      page: requestPage - 1,
     }).then((result) => {
       if (cancelled) return;
       if (!result.ok) {
@@ -153,7 +161,11 @@ export function MaterialsPage() {
         setTotal(0);
       } else {
         setError(null);
-        setRows(result.materials);
+        setRows((current) => {
+          if (requestPage <= 1) return result.materials;
+          const seen = new Set(current.map((row) => row.id));
+          return [...current, ...result.materials.filter((row) => !seen.has(row.id))];
+        });
         setTotal(result.total);
       }
       setLoading(false);
@@ -161,7 +173,7 @@ export function MaterialsPage() {
     return () => {
       cancelled = true;
     };
-  }, [attempt, listKey, listQuery, page]);
+  }, [attempt, listKey, listQuery, requestPage]);
 
   useEffect(() => {
     if (loading || error) return;
@@ -322,23 +334,24 @@ export function MaterialsPage() {
                 <Button type="button" className="size-11 shrink-0 px-0" aria-label="Add material" onClick={() => setEditing("new")}>
                   <Plus className="size-5" />
                 </Button>
-                <Button type="button" variant="outline" className="size-11 shrink-0 bg-white px-0" aria-label="Print labels" onClick={printLabels}>
+                <Button type="button" variant="outline" className="oui-icon size-11 shrink-0 bg-white px-0" aria-label="Print labels" onClick={printLabels}>
                   <Printer className="size-5" />
                 </Button>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 w-full justify-between bg-white xl:hidden"
-                onClick={() => setTreeOpen(true)}
-              >
-                <span className="truncate">
-                  {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
-                </span>
-                <span className="text-xs text-muted-foreground">Suppliers</span>
-              </Button>
               </div>
             }
+            mobileActions={(openFilters) => (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={cn("oui-chip min-w-0 max-w-full", (selectedNode || selectedCategory) && "oui-chip-on")} onClick={() => setTreeOpen(true)}>
+                  <span className="truncate">
+                    {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
+                  </span>
+                </button>
+                <button type="button" className={cn("oui-chip", filtersActive && "oui-chip-on")} onClick={openFilters}>
+                  Filters{filtersActive ? " · On" : ""}
+                </button>
+              </div>
+            )}
             filters={() => (
               <div className="grid min-w-0 gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -391,10 +404,12 @@ export function MaterialsPage() {
             )}
           />
 
-          <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
-            {comparison ? `${comparisonRows.length} ${comparisonRows.length === 1 ? "row" : "rows"}` : loading ? "Loading products…" : `${start}–${end} of ${total}`}
-            {error ? ` · ${error}` : ""}
-          </p>
+          {layout === "desktop" || error ? (
+            <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
+              {comparison ? `${comparisonRows.length} ${comparisonRows.length === 1 ? "row" : "rows"}` : loading && rows.length === 0 ? "Loading products…" : `${start}–${end} of ${total}`}
+              {error ? ` · ${error}` : ""}
+            </p>
+          ) : null}
 
           {error ? (
             <Button type="button" variant="outline" className="mb-3 h-10 bg-white" onClick={() => setAttempt((value) => value + 1)}>
@@ -497,7 +512,7 @@ export function MaterialsPage() {
                               displayStoredText(locationText(material.location)),
                             ])}
                           </p>
-                          <p className="mt-2 text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]">
+                          <p className="oui-qty mt-2 text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]">
                             {formatQty(fromCents(onHand.get(material.id) ?? 0))}
                             <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
                           </p>
@@ -512,7 +527,7 @@ export function MaterialsPage() {
             </>
           )}
 
-          {!comparison && total > 0 ? (
+          {!comparison && total > 0 && layout === "desktop" ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted-foreground">
                 Page {page} of {pageCount}
@@ -532,6 +547,13 @@ export function MaterialsPage() {
                   Next
                 </Button>
               </div>
+            </div>
+          ) : null}
+          {!comparison && phoneList && rows.length < total ? (
+            <div className="mt-3 flex justify-center">
+              <button type="button" className="oui-chip" data-testid="catalogue-more" disabled={loading} onClick={() => setLoadedPages((current) => current + 1)}>
+                {loading ? "Loading…" : "Load more"}
+              </button>
             </div>
           ) : null}
         </div>
