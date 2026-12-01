@@ -83,30 +83,86 @@ wait_painted() {
   return 1
 }
 
+require_focus() {
+  local name="$1"
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | tee "${name}-focus.txt"
+  if ! grep -q 'com.czair.warehouse/.MainActivity' "${name}-focus.txt"; then
+    echo "Warehouse app is not the focused window"
+    adb logcat -d | tail -n 60 | tee "${name}-log.txt"
+    return 1
+  fi
+}
+
+focus_app() {
+  local name="$1"
+  local i
+  for i in 1 2 3; do
+    wait_painted
+    dismiss_anr
+    if require_focus "$name"; then
+      return 0
+    fi
+    echo "Bringing the app forward (attempt ${i})"
+  done
+  return 1
+}
+
+tap_products() {
+  local mode="$1" width="$2" height="$3"
+  if [ "$mode" = "fold" ]; then
+    # Side rail. Measured on a 2176x1812 capture: the Products icon sits near y=930.
+    adb shell input tap 100 930
+  else
+    adb shell input tap $((width * 58 / 100)) $((height * 92 / 100))
+  fi
+}
+
+tap_first_item() {
+  local mode="$1" width="$2" height="$3"
+  if [ "$mode" = "fold" ]; then
+    adb shell input tap $((width * 35 / 100)) 560
+  else
+    adb shell input tap $((width / 2)) $((height * 42 / 100))
+  fi
+}
+
 drive() {
-  local name="$1" width="$2" height="$3" density="$4"
+  local name="$1" width="$2" height="$3" density="$4" mode="$5"
   adb shell wm size "${width}x${height}"
   adb shell wm density "$density"
-  wait_painted
-  dismiss_anr
-  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | tee "${name}-focus.txt"
+  local i
+  for i in $(seq 1 15); do
+    if adb shell wm size | grep -q "${width}x${height}"; then
+      break
+    fi
+    sleep 1
+  done
+  sleep 2
+  focus_app "$name"
   capture "${name}-home.png"
   dismiss_anr
+  require_focus "$name"
   capture "${name}-home.png"
-  adb shell input swipe $((width / 2)) $((height * 35 / 100)) $((width / 2)) $((height * 75 / 100)) 500
+  # Swipe inside the list. Starting at 55% avoids the status bar and the notification shade.
+  adb shell input swipe $((width / 2)) $((height * 55 / 100)) $((width / 2)) $((height * 80 / 100)) 400
+  sleep 1
+  adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 40 / 100)) 300
   sleep 2
   adb shell dumpsys gfxinfo com.czair.warehouse framestats > "${name}-gfxinfo.txt" || true
-  adb shell input tap $((width * 58 / 100)) $((height * 90 / 100))
+  tap_products "$mode" "$width" "$height"
   sleep 3
+  require_focus "$name"
   capture "${name}-products.png"
-  adb shell input tap $((width / 2)) $((height * 42 / 100))
+  tap_first_item "$mode" "$width" "$height"
   sleep 3
+  require_focus "$name"
   capture "${name}-item.png"
   adb shell input keyevent 4
   sleep 1
 }
 
-drive phone 1080 2400 420
-drive fold 2176 1812 420
-drive pda 720 1440 320
+drive phone 1080 2400 420 phone
+drive fold 2176 1812 420 fold
+drive pda 720 1440 320 phone
 echo "emulator smoke finished"
