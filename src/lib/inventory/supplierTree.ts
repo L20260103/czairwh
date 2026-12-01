@@ -238,9 +238,16 @@ export function impliedCompare(search: string): string | null {
 }
 
 export interface PriceCell {
+  materialId: string;
   price: number;
   note: string;
   code: string;
+}
+
+/** 比较表只看当前选中的供应商和类别。空数组表示这个范围里没有物料。 */
+export interface ComparisonScope {
+  supplierId?: string | null;
+  categoryIds?: readonly string[] | null;
 }
 
 export interface ComparisonRow {
@@ -249,17 +256,73 @@ export interface ComparisonRow {
   cells: Map<string, PriceCell[]>;
 }
 
-function sizeOf(material: Material, kind: CompareKind): string {
-  const imperial = typeof material.specs.imperial === "string" ? material.specs.imperial : "";
-  const length = typeof material.specs.length === "string" ? material.specs.length : "";
-  const diameter = typeof material.specs.diameter === "string" ? material.specs.diameter : "";
-  if (kind === "pair-coil" && imperial) return [imperial, length].filter(Boolean).join(" · ");
-  if ((kind === "semi-rigid" || kind === "nude" || kind === "insulated") && (diameter || length)) {
-    return [diameter, length].filter(Boolean).join(" x ");
+function trimNumber(raw: string): string {
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return raw;
+  return Number.isInteger(value) ? String(value) : String(value);
+}
+
+/** 数字或「6 m / 150mm」收成 6m、150mm。英寸尺寸保持原样。 */
+function measurement(value: unknown, unit: "mm" | "m"): string {
+  if (typeof value === "number" && Number.isFinite(value)) return `${trimNumber(String(value))}${unit}`;
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  if (/["″]|inch|\bin\b/i.test(trimmed) && !/mm/i.test(trimmed)) return trimmed.replace(/\s+/g, "");
+  const match = trimmed.match(/(\d+(?:\.\d+)?)(?:\s*(mm|m)\b)?/i);
+  if (!match?.[1]) return trimmed.replace(/\s+/g, "");
+  const suffix = (match[2] ?? unit).toLowerCase() === "mm" ? "mm" : "m";
+  return `${trimNumber(match[1])}${suffix}`;
+}
+
+function diameterLabel(specs: Material["specs"]): string {
+  if (specs.diameter_mm != null && specs.diameter_mm !== "") return measurement(specs.diameter_mm, "mm");
+  if (specs.diameter != null && specs.diameter !== "") return measurement(specs.diameter, "mm");
+  return "";
+}
+
+function lengthLabel(specs: Material["specs"]): string {
+  if (specs.length == null || specs.length === "") return "";
+  return measurement(specs.length, "m");
+}
+
+/** 品名里的 6m x 150mm、150mm x 6m、6m-150mm 都收成 150mm x 6m。 */
+function sizeFromName(name: string): { diameter: string; length: string } | null {
+  const patterns: Array<{ re: RegExp; diameter: number; length: number }> = [
+    { re: /(\d+(?:\.\d+)?)\s*mm\s*[x×]\s*(\d+(?:\.\d+)?)\s*m\b/i, diameter: 1, length: 2 },
+    { re: /(\d+(?:\.\d+)?)\s*m\s*[x×]\s*(\d+(?:\.\d+)?)\s*mm\b/i, diameter: 2, length: 1 },
+    { re: /(\d+(?:\.\d+)?)\s*m\s*[-–]\s*(\d+(?:\.\d+)?)\s*mm\b/i, diameter: 2, length: 1 },
+    { re: /(\d+(?:\.\d+)?)\s*mm\s*[-–]\s*(\d+(?:\.\d+)?)\s*m\b/i, diameter: 1, length: 2 },
+  ];
+  for (const pattern of patterns) {
+    const match = name.match(pattern.re);
+    const diameter = match?.[pattern.diameter];
+    const length = match?.[pattern.length];
+    if (!diameter || !length) continue;
+    return { diameter: `${trimNumber(diameter)}mm`, length: `${trimNumber(length)}m` };
   }
-  const sized = material.nameEn.match(/(\d+(?:\.\d+)?)\s*mm/i);
-  const long = material.nameEn.match(/(\d+(?:\.\d+)?)\s*m\b/i);
-  if (sized) return [sized[0].replace(/\s+/g, ""), long?.[0].replace(/\s+/g, "")].filter(Boolean).join(" x ");
+  return null;
+}
+
+/** 同一 R 值和尺寸用同一个键，例如 R1.0 的 150mm x 6m。规格优先，缺了再拆品名。 */
+function sizeOf(material: Material, kind: CompareKind): string {
+  const imperial = typeof material.specs.imperial === "string" ? material.specs.imperial.trim() : "";
+  if (kind === "pair-coil" && imperial) {
+    const length = lengthLabel(material.specs);
+    return [imperial, length].filter(Boolean).join(" · ");
+  }
+  let diameter = diameterLabel(material.specs);
+  let length = lengthLabel(material.specs);
+  if (!diameter || !length) {
+    const parsed = sizeFromName(material.nameEn);
+    if (parsed) {
+      if (!diameter) diameter = parsed.diameter;
+      if (!length) length = parsed.length;
+    }
+  }
+  if (diameter && length) return `${diameter} x ${length}`;
+  if (diameter) return diameter;
+  if (length) return length;
   return material.nameEn;
 }
 
@@ -269,29 +332,35 @@ export function buildComparison(
   materials: Material[],
   offers: SupplierProduct[],
   suppliers: Supplier[],
+  scope?: ComparisonScope,
 ): { suppliers: Supplier[]; rows: ComparisonRow[] } {
   const rating = kind.startsWith("insulated:") ? kind.slice("insulated:".length) : null;
   const compare: CompareKind = (rating ? "insulated" : kind) as CompareKind;
+  const supplierId = scope?.supplierId || null;
+  const categoryIds = scope?.categoryIds ? new Set(scope.categoryIds) : null;
   const rows = new Map<string, ComparisonRow>();
   const used = new Set<string>();
   for (const material of materials) {
     if (!material.active) continue;
+    if (categoryIds && !categoryIds.has(material.categoryId)) continue;
     const group = materialGroup(material, categories);
     if (group.compare !== compare) continue;
     if (rating && group.rating !== rating) continue;
-    const mine = offers.filter((offer) => offer.materialId === material.id);
+    const mine = offers.filter((offer) => offer.materialId === material.id && (!supplierId || offer.supplierId === supplierId));
     if (mine.length === 0) continue;
     const size = sizeOf(material, compare);
-    const row = rows.get(size) ?? { size, haystack: size.toLowerCase(), cells: new Map() };
+    const rowKey = `${group.rating ?? ""}\u0000${size}`;
+    const label = group.rating ? `${group.rating} · ${size}` : size;
+    const row = rows.get(rowKey) ?? { size: label, haystack: label.toLowerCase(), cells: new Map() };
     row.haystack = `${row.haystack} ${material.sku} ${material.czCode} ${material.nameEn}`.toLowerCase();
-    rows.set(size, row);
+    rows.set(rowKey, row);
     const insulation = typeof material.specs.insulation === "string" ? material.specs.insulation : "";
     const note = compare === "pair-coil" ? group.level3 ?? insulation : insulation;
     for (const offer of mine) {
       used.add(offer.supplierId);
       const list = row.cells.get(offer.supplierId) ?? [];
       row.haystack = `${row.haystack} ${offer.supplierCode}`.toLowerCase();
-      list.push({ price: offer.priceExGst, note, code: offer.supplierCode });
+      list.push({ materialId: material.id, price: offer.priceExGst, note, code: offer.supplierCode });
       row.cells.set(offer.supplierId, list);
     }
   }
