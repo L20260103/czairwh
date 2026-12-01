@@ -117,6 +117,21 @@ export function CategoriesPage() {
     setShown(new Set());
   }
 
+  function expandAll() {
+    const ids = new Set<string>();
+    const walk = (nodes: TreeNode[]) => {
+      for (const node of nodes) {
+        if (node.children.length === 0) continue;
+        ids.add(node.category.id);
+        walk(node.children);
+      }
+    };
+    walk(roots);
+    setExpanded(ids);
+  }
+
+  const canExpand = roots.some((node) => node.children.length > 0);
+
   return (
     <div data-testid="categories-page">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -125,8 +140,13 @@ export function CategoriesPage() {
           <p className="text-xs text-muted-foreground">Top level only. Show materials lists that whole branch.</p>
         </div>
         <div className="flex shrink-0 gap-2">
+          {canExpand ? (
+            <Button type="button" variant="outline" className="h-10 bg-white px-3" data-testid="expand-all" onClick={expandAll}>
+              Expand all
+            </Button>
+          ) : null}
           {expanded.size > 0 || shown.size > 0 ? (
-            <Button type="button" variant="outline" className="h-10 bg-white px-3" onClick={collapseAll}>
+            <Button type="button" variant="outline" className="h-10 bg-white px-3" data-testid="collapse-all" onClick={collapseAll}>
               Collapse all
             </Button>
           ) : null}

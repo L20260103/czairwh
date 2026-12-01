@@ -24,7 +24,7 @@ export function PriceComparison({ suppliers, rows }: { suppliers: Supplier[]; ro
         <Table className="min-w-[40rem]">
           <TableHeader>
             <TableRow>
-              <TableHead>Size</TableHead>
+              <TableHead>Specs</TableHead>
               {suppliers.map((supplier) => (
                 <TableHead key={supplier.id}>{supplier.name}</TableHead>
               ))}
@@ -32,7 +32,7 @@ export function PriceComparison({ suppliers, rows }: { suppliers: Supplier[]; ro
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={row.size} data-size={row.size}>
+              <TableRow key={row.id} data-size={row.size}>
                 <TableCell className="font-medium text-[#1c3144]">{row.size}</TableCell>
                 {suppliers.map((supplier) => {
                   const prices = row.cells.get(supplier.id) ?? [];
@@ -49,7 +49,7 @@ export function PriceComparison({ suppliers, rows }: { suppliers: Supplier[]; ro
       </div>
       <ul className="grid gap-2 lg:hidden">
         {rows.map((row) => (
-          <li key={row.size} data-size={row.size} className="rounded-xl bg-white p-3 ring-1 ring-foreground/10">
+          <li key={row.id} data-size={row.size} className="rounded-xl bg-white p-3 ring-1 ring-foreground/10">
             <p className="font-medium text-[#1c3144]">{row.size}</p>
             <div className="mt-2 grid gap-1 text-sm text-[#1c3144]">
               {suppliers.map((supplier) => {
