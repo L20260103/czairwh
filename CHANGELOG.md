@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- Desktop search and filter bars sit fully above the first line. Inventory's count and the warehouse map's location count are no longer hidden under them.
 - Item tabs scroll with the page, so spec rows never show through them. On an opened Fold the detail column scrolls as one piece, the list keeps a gutter beside the pane, and the side rail scrolls to every section.
 - A finger can scroll every screen. Pull to refresh only takes over a deliberate downward pull from the top, so it no longer cancels a normal scroll.
 - Material names wrap to two lines in Common, Recent, Products, Stock, and search results, and to three lines on the item hero, so the size stays visible.
