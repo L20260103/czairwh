@@ -7,6 +7,7 @@ import { StickyToolbar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WarehouseFloorPlan } from "@/components/WarehouseFloorPlan";
+import { supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { isPipeAreaCode, materialMatchesQuery } from "@/lib/inventory/locations";
 import { replaceSearchParams, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
@@ -86,16 +87,21 @@ export function WarehouseMapPage() {
     document.querySelector(`[data-bay="${openBay}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [openBay]);
 
+  const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
   const highlighted = useMemo(() => {
     const needle = queryParam.trim();
     if (!needle) return null;
-    const ids = new Set(state.materials.filter((material) => materialMatchesQuery(material, needle)).map((material) => material.id));
+    const ids = new Set(
+      state.materials
+        .filter((material) => materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? ""))
+        .map((material) => material.id),
+    );
     const codes = new Set<string>();
     for (const placement of placements) {
       if (ids.has(placement.materialId)) codes.add(placement.locationCode);
     }
     return codes;
-  }, [placements, queryParam, state.materials]);
+  }, [placements, queryParam, state.materials, supplierCodes]);
 
   function closeBay() {
     setOpenBay(null);
@@ -121,7 +127,7 @@ export function WarehouseMapPage() {
         <Input
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Search by name or SKU"
+          placeholder="Search by name, SKU, or supplier code"
           aria-label="Search the warehouse map"
           data-testid="warehouse-search"
           className="h-11 bg-white"

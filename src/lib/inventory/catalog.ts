@@ -387,3 +387,15 @@ export function validateEmployeeName(employees: Employee[], name: string, editin
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, name: normalized };
 }
+
+/** 搜索用。每个物料的供应商编码拼成小写字符串，大小写不敏感的部分匹配用 includes。 */
+export function supplierCodesByMaterial(products: Pick<SupplierProduct, "materialId" | "supplierCode">[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const product of products) {
+    const code = product.supplierCode.trim().toLowerCase();
+    if (!code) continue;
+    const existing = map.get(product.materialId);
+    map.set(product.materialId, existing ? `${existing} ${code}` : code);
+  }
+  return map;
+}

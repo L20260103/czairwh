@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BilingualName } from "@/components/BilingualName";
 import { displayLocation, displayStoredText, joinMeta, locationText } from "@/lib/format";
-import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
+import { categoryPath, categorySelectOptions, descendantIds, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { specSearchText, specSummary } from "@/lib/inventory/specs";
 import {
   consumableCategoryIds,
@@ -54,6 +54,7 @@ export function InventoryPage() {
     () => (category === "all" ? null : descendantIds(state.categories, category)),
     [category, state.categories],
   );
+  const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
   const indexed = useMemo(
     () =>
       universe.map((material) => ({
@@ -62,9 +63,9 @@ export function InventoryPage() {
         consumable: consumableIds.has(material.categoryId),
         qty: fromCents(onHand.get(material.id) ?? 0),
         haystack:
-          `${material.sku} ${material.nameZh} ${material.nameEn} ${categoryPath(state.categories, material.categoryId)} ${locationText(material.location)} ${material.note} ${specSearchText(material.specs)}`.toLowerCase(),
+          `${material.sku} ${material.nameZh} ${material.nameEn} ${supplierCodes.get(material.id) ?? ""} ${categoryPath(state.categories, material.categoryId)} ${locationText(material.location)} ${material.note} ${specSearchText(material.specs)}`.toLowerCase(),
       })),
-    [consumableIds, onHand, state.categories, stockedIds, universe],
+    [consumableIds, onHand, state.categories, stockedIds, supplierCodes, universe],
   );
 
   const q = query.trim().toLowerCase();
@@ -104,7 +105,7 @@ export function InventoryPage() {
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search SKU, name, or location"
+            placeholder="Search SKU, name, supplier code, or location"
             className="h-11 w-full min-w-0 bg-white lg:min-w-48 lg:flex-1"
             aria-label="Search inventory"
           />
