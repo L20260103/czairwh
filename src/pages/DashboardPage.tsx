@@ -35,7 +35,7 @@ export function DashboardPage() {
 
   return (
     <div>
-      <PageHeader title="Dashboard">
+      <PageHeader title="Dashboard" descriptionClassName="max-lg:hidden">
         Coolzone Heating & Cooling warehouse ledger. On-hand counts include only materials that have had a receipt, issue, or return. Products that have never been stocked are not treated as short. Every device shares this ledger. New entries use the current time.
       </PageHeader>
 

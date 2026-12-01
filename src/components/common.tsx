@@ -51,14 +51,26 @@ export function PageBreadcrumb({ current }: { current: string }) {
 }
 
 /** 页面标题 + 说明。 */
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHeader({
+  title,
+  children,
+  descriptionClassName,
+}: {
+  title: string;
+  children?: ReactNode;
+  descriptionClassName?: string;
+}) {
   return (
     <div className="mb-5">
       <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b] max-lg:sr-only">{title}</h1>
       <div className="max-lg:hidden">
         <PageBreadcrumb current={title} />
       </div>
-      {children ? <div className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{children}</div> : null}
+      {children ? (
+        <div className={`mt-2 max-w-3xl text-sm leading-6 text-muted-foreground ${descriptionClassName ?? ""}`}>
+          {children}
+        </div>
+      ) : null}
     </div>
   );
 }
