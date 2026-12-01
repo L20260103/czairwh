@@ -50,7 +50,7 @@ export function ScanField({
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={onKeyDown}
-        placeholder="Scan CZ code, SKU, or supplier code"
+                placeholder="Scan SKU or supplier code"
         aria-label="Scan a barcode"
         autoComplete="off"
         autoCapitalize="characters"
@@ -73,7 +73,7 @@ export function ScanField({
               >
                 <span className="block text-sm font-medium text-[#1c3144]">{materialName(match.material)}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {match.material.czCode} · {match.material.sku}
+                  {match.material.sku}
                 </span>
               </button>
             </li>

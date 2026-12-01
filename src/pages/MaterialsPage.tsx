@@ -444,7 +444,7 @@ export function MaterialsPage() {
                             {materialName(material)}
                           </button>
                           <SpecLine specs={material.specs} />
-                          <p className="mt-1 text-xs break-all text-muted-foreground">{material.czCode} · {material.sku}</p>
+                          <p className="mt-1 text-xs break-all text-muted-foreground">{material.sku}</p>
                           <div className="mt-1">
                             <LocationChips materialId={material.id} />
                           </div>
@@ -482,7 +482,7 @@ export function MaterialsPage() {
                   return (
                     <li key={material.id} data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <button type="button" className="text-left" onClick={() => openDetail(material)}>
-                        <p className="text-xs text-muted-foreground">{material.czCode} · {material.sku}</p>
+                        <p className="text-xs text-muted-foreground">{material.sku}</p>
                         <h2 className="font-semibold text-[#1c3144]">
                           {materialName(material)}
                         </h2>

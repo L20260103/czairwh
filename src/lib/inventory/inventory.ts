@@ -546,10 +546,6 @@ export function postMovement(
   };
 }
 
-function normalizeSku(value: string): string {
-  return normalizeText(value).toUpperCase();
-}
-
 type MaterialFields = Omit<Material, "id" | "createdAt" | "czCode">;
 
 type ValidateMaterialResult = { ok: true; value: MaterialFields } | { ok: false; errors: MaterialErrors };
@@ -564,12 +560,7 @@ export function validateMaterial(
   const existing = editingId ? state.materials.find((m) => m.id === editingId) : undefined;
   if (editingId && !existing) errors.form = "That material could not be found.";
 
-  const sku = normalizeSku(draft.sku);
-  if (!/^[A-Z0-9][A-Z0-9-]{1,31}$/.test(sku)) {
-    errors.sku = "SKU uses letters, digits, and hyphens, 2 to 32 characters.";
-  } else if (state.materials.some((m) => m.sku.toUpperCase() === sku && m.id !== editingId)) {
-    errors.sku = "SKU already exists.";
-  }
+  const sku = existing?.sku ?? "";
 
   const nameEn = normalizeText(draft.nameEn);
   const nameZh = existing ? existing.nameZh : "";
@@ -609,10 +600,6 @@ export function validateMaterial(
   ) {
     errors.unit = "This material has movements, so the unit cannot change.";
   }
-  if (existing && sku !== existing.sku && hasMovements(state, existing.id)) {
-    errors.sku = "This material has movements, so the SKU cannot change.";
-  }
-
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,

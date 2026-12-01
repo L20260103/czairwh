@@ -34,12 +34,9 @@ function Barcode({ value }: { value: string }) {
 function LabelCard({ material }: { material: Material }) {
   return (
     <article className="label box-border flex h-[25mm] w-[50mm] flex-col justify-between overflow-hidden border border-black bg-white p-1 text-black">
-      <Barcode value={material.czCode} />
+      <Barcode value={material.sku} />
       <p className="truncate text-[9px] leading-3 font-medium">{materialName(material)}</p>
-      <p className="flex justify-between gap-1 text-[8px] leading-3">
-        <span>{material.czCode}</span>
-        <span className="truncate">{material.sku}</span>
-      </p>
+      <p className="text-[8px] leading-3">{material.sku}</p>
     </article>
   );
 }
@@ -50,7 +47,7 @@ export function LabelsPage() {
   const [request, setRequest] = useState(readRequest);
   const materials = useMemo(() => {
     const byId = new Map(state.materials.map((material) => [material.id, material]));
-    return request.ids.map((id) => byId.get(id)).filter((material): material is Material => !!material && !!material.czCode);
+    return request.ids.map((id) => byId.get(id)).filter((material): material is Material => !!material && !!material.sku);
   }, [request.ids, state.materials]);
 
   function choose(layout: Layout) {

@@ -47,7 +47,7 @@ export function MaterialDetailDialog({
             {materialName(material)}
           </DialogTitle>
           <DialogDescription>
-            {joinMeta([material.czCode, material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
+            {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
           </DialogDescription>
         </DialogHeader>
 
