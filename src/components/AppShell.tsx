@@ -35,8 +35,8 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/common", label: "Common", icon: Star },
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/common", label: "Common", icon: Star },
   { href: "/inventory", label: "Inventory", icon: Warehouse },
   { href: "/map", label: "Warehouse map", icon: Map },
   { href: "/move", label: "Stock", icon: ArrowLeftRight },
@@ -48,7 +48,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/employees", label: "Employees", icon: Users },
 ];
 
-/** 手机底部：常用、总览、库存、出入库、流水、待补货。其余在侧栏和菜单里。 */
+/** 手机底部：总览、常用、库存、出入库、流水、待补货。其余在侧栏和菜单里。 */
 const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) =>
   ["/common", "/", "/inventory", "/move", "/history", "/reorder"].includes(item.href),
 );
