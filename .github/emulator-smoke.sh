@@ -108,6 +108,19 @@ focus_app() {
   return 1
 }
 
+# Resume the current page. Does not force-stop, so a products or item screen stays open.
+show_app() {
+  local name="$1"
+  if require_focus "$name"; then
+    return 0
+  fi
+  echo "App left the foreground, resuming it"
+  adb shell am start -n com.czair.warehouse/.MainActivity
+  sleep 2
+  dismiss_anr
+  require_focus "$name"
+}
+
 tap_products() {
   local mode="$1" width="$2" height="$3"
   if [ "$mode" = "fold" ]; then
@@ -145,7 +158,7 @@ drive() {
   focus_app "$name"
   capture "${name}-home.png"
   dismiss_anr
-  require_focus "$name"
+  show_app "$name"
   capture "${name}-home.png"
   # Swipe inside the list. Starting at 55% avoids the status bar and the notification shade.
   adb shell input swipe $((width / 2)) $((height * 55 / 100)) $((width / 2)) $((height * 80 / 100)) 400
@@ -158,11 +171,11 @@ drive() {
   sleep 1
   tap_products "$mode" "$width" "$height"
   sleep 3
-  require_focus "$name"
+  show_app "$name"
   capture "${name}-products.png"
   tap_first_item "$mode" "$width" "$height"
   sleep 3
-  require_focus "$name"
+  show_app "$name"
   capture "${name}-item.png"
   adb shell input keyevent 4
   sleep 1
