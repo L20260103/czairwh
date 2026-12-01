@@ -396,7 +396,7 @@ export function MovementForm({
             {submitting ? "Saving…" : submitLabel}
           </Button>
           <p className="text-xs leading-5 text-muted-foreground">
-            Quantity, material, and type cannot be changed after saving. Operator, job, recipient, reference, and notes can be edited in History. A quantity of 0, a negative, more than on hand, or a return above what the job issued is not saved.
+            Quantity, material, and type cannot be changed after saving. Operator, job, recipient, reference, and notes can be edited in History. A quantity of 0, a negative, or more than on hand is not saved.
           </p>
         </div>
       </div>
