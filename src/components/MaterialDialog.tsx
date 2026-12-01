@@ -22,7 +22,6 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
   const { state, saveMaterial, removeMaterial } = useInventory();
   const [persistedId, setPersistedId] = useState(material?.id);
   const locked = persistedId ? hasMovements(state, persistedId) : false;
-  const [sku, setSku] = useState(material?.sku ?? "");
   const [nameEn, setNameEn] = useState(material?.nameEn ?? "");
   const [categoryId, setCategoryId] = useState(material?.categoryId ?? "none");
   const [unit, setUnit] = useState<UnitCode>(material?.unit ?? "piece");
@@ -69,7 +68,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
     setSaving(true);
     try {
       const result = await saveMaterial(
-        { sku, nameZh: material?.nameZh ?? "", nameEn, categoryId, unit, location, minStock, note, active, specs },
+        { sku: material?.sku ?? "", nameZh: material?.nameZh ?? "", nameEn, categoryId, unit, location, minStock, note, active, specs },
         checked.value,
         persistedId,
       );
@@ -105,14 +104,9 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
           <DialogDescription>Enter a name. Everyone who opens this site sees the saved material.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
-          <FormField label="SKU" htmlFor="sku" error={errors.sku} hint={locked ? "This material has movements, so the SKU cannot change." : "Letters, numbers, and hyphens."}>
-            <Input id="sku" value={sku} onChange={(event) => setSku(event.target.value)} readOnly={locked} className="h-11" aria-invalid={!!errors.sku} />
+          <FormField label="SKU" htmlFor="sku" hint="Assigned automatically. This is the barcode.">
+            <Input id="sku" value={material?.sku || "Assigned when you save"} readOnly className="h-11" />
           </FormField>
-          {material?.czCode ? (
-            <FormField label="CZ code" htmlFor="cz-code" hint="Assigned automatically. Printed on the barcode.">
-              <Input id="cz-code" value={material.czCode} readOnly className="h-11" />
-            </FormField>
-          ) : null}
           <FormField label="Name" htmlFor="material-name" error={errors.nameEn}>
             <Input id="material-name" value={nameEn} onChange={(event) => setNameEn(event.target.value)} className="h-11" aria-invalid={!!errors.nameEn} required />
           </FormField>
