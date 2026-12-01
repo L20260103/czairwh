@@ -233,8 +233,11 @@ function failure(error: DbError, fallback: string): RemoteFailure {
   if (error.code === "23503") return { ok: false, error: "Related records still exist, so this cannot be changed.", code: error.code };
   if (error.code === "23514" && message?.includes("stock_movements_")) {
     if (message.includes("operator")) return { ok: false, error: "Operator must be 1 to 40 characters.", code: error.code };
+    if (message.includes("return_needs_recipient")) {
+      return { ok: false, error: "Choose who returned it.", code: error.code };
+    }
     if (message.includes("fields_by_type")) {
-      return { ok: false, error: "A receipt cannot have a job or recipient. An issue needs both. A return needs a job.", code: error.code };
+      return { ok: false, error: "A receipt cannot have a job or recipient. An issue needs both. A return needs a job and who returned it.", code: error.code };
     }
     if (message.includes("job")) return { ok: false, error: "Job cannot be longer than 40 characters.", code: error.code };
     if (message.includes("recipient")) return { ok: false, error: "Recipient cannot be longer than 40 characters.", code: error.code };

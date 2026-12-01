@@ -133,13 +133,13 @@ export function MovementForm({
     setSubmitted(true);
     if (submitting) return;
     if (!validation.ok) {
-      setSubmitError(errors.form ?? null);
+      setSubmitError(errors.form ?? errors.recipient ?? null);
       return;
     }
     const result = await record(draft);
     if (!result) return;
     if (!result.ok) {
-      setSubmitError(result.errors.form ?? result.errors.quantity ?? result.errors.jobNumber ?? null);
+      setSubmitError(result.errors.form ?? result.errors.quantity ?? result.errors.jobNumber ?? result.errors.recipient ?? null);
       return;
     }
     setSubmitError(null);
@@ -312,10 +312,10 @@ export function MovementForm({
 
           {type === "return" ? (
             <FormField
-              label="Returned by (optional)"
+              label="Returned by"
               htmlFor="recipient"
               error={fieldError("recipient")}
-              hint="Optional. Choose active staff. The previous recipient is not filled in."
+              hint="Required. Choose active staff. The previous person is not filled in."
             >
               <EmployeeNameSelect
                 id="recipient"
@@ -323,8 +323,7 @@ export function MovementForm({
                 value={recipient}
                 onChange={setRecipient}
                 employees={state.employees}
-                allowEmpty
-                placeholder="Select recipient"
+                placeholder="Select who returned it"
                 invalid={!!fieldError("recipient")}
               />
             </FormField>
