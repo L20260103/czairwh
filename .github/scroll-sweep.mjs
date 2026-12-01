@@ -12,6 +12,10 @@ function adb(...args) {
   return execFileSync("adb", args, { encoding: "utf8" });
 }
 
+function shell(command) {
+  return execFileSync("adb", ["shell", command], { encoding: "utf8" });
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -41,7 +45,7 @@ async function latest() {
 }
 
 async function openRoute(hash) {
-  adb("shell", "am", "start", "-n", "com.czair.warehouse/.MainActivity", "--es", "cz_route", hash);
+  shell(`am start -n com.czair.warehouse/.MainActivity --es cz_route '${hash.replaceAll("'", "")}'`);
   await sleep(1200);
   const rows = samples();
   return rows.at(-1) ?? (await latest());
