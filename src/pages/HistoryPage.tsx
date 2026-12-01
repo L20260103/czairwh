@@ -49,6 +49,7 @@ export function HistoryPage() {
       const material = materialById.get(row.materialId);
       return [
         material?.sku,
+        material?.czCode,
         material?.nameEn,
         material ? locationText(material.location) : "",
         material ? categoryPath(state.categories, material.categoryId) : "",

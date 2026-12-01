@@ -2,6 +2,7 @@ import { Fragment } from "react";
 
 import { MovementList } from "@/components/MovementList";
 import { Button } from "@/components/ui/button";
+import { queueLabels } from "@/pages/LabelsPage";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LocationChips } from "@/components/LocationChips";
 import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
@@ -46,7 +47,7 @@ export function MaterialDetailDialog({
             {materialName(material)}
           </DialogTitle>
           <DialogDescription>
-            {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
+            {joinMeta([material.czCode, material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
           </DialogDescription>
         </DialogHeader>
 
@@ -62,7 +63,18 @@ export function MaterialDetailDialog({
               {material.active ? "" : " · Inactive"}
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 bg-white"
+              onClick={() => {
+                queueLabels([material.id]);
+                window.location.hash = "#/labels";
+              }}
+            >
+              Print label
+            </Button>
             {(["receipt", "issue", "return"] as const).map((type) => (
               <Button key={type} type="button" variant="outline" className="h-10 bg-white" onClick={() => onAct(type)}>
                 {movementTypeLabel(type)}

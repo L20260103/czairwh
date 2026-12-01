@@ -4,6 +4,7 @@ import { EmployeesPage } from "@/pages/EmployeesPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { InventoryPage } from "@/pages/InventoryPage";
+import { LabelsPage } from "@/pages/LabelsPage";
 import { MaterialsPage } from "@/pages/MaterialsPage";
 import { MovePage } from "@/pages/MovePage";
 import { ReorderPage } from "@/pages/ReorderPage";
@@ -21,6 +22,7 @@ function CurrentPage() {
   if (pathname.startsWith("/move")) return <MovePage />;
   if (pathname.startsWith("/history")) return <HistoryPage />;
   if (pathname.startsWith("/reorder")) return <ReorderPage />;
+  if (pathname.startsWith("/labels")) return <LabelsPage />;
   if (pathname.startsWith("/materials")) return <MaterialsPage />;
   if (pathname.startsWith("/suppliers")) return <SuppliersPage />;
   if (pathname.startsWith("/categories")) return <CategoriesPage />;

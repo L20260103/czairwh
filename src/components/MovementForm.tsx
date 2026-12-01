@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/common";
+import { ScanField } from "@/components/ScanField";
 import { MovementLocationField } from "@/components/MovementLocationField";
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { OptionSelect } from "@/components/OptionSelect";
@@ -11,6 +12,7 @@ import { displayStoredText, formatAud, joinMeta, locationText, materialName, mov
 import { defaultOperatorName, defaultRecipientName, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { specSearchText } from "@/lib/inventory/specs";
+import { resolveScan, type ScanMatch } from "@/lib/inventory/scan";
 import type { MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
@@ -51,6 +53,35 @@ export function MovementForm({
   const [locationCode, setLocationCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [scanMatches, setScanMatches] = useState<ScanMatch[]>([]);
+  const [scanMessage, setScanMessage] = useState<string | null>(null);
+
+  function applyScanned(id: string) {
+    if (id === materialId) {
+      const current = Number(quantity);
+      setQuantity(String(Number.isFinite(current) && current > 0 ? current + 1 : 1));
+    } else {
+      selectMaterial(id);
+      setQuantity("1");
+    }
+    setScanMatches([]);
+    setScanMessage(null);
+  }
+
+  function handleScan(code: string) {
+    const matches = resolveScan(code, state.materials, state.supplierProducts);
+    if (matches.length === 1) {
+      applyScanned(matches[0].material.id);
+      return;
+    }
+    if (matches.length > 1) {
+      setScanMatches(matches);
+      setScanMessage("Several materials use that code. Choose one.");
+      return;
+    }
+    setScanMatches([]);
+    setScanMessage(`No material for ${code}.`);
+  }
 
   function selectMaterial(id: string) {
     setMaterialId(id);
@@ -89,7 +120,7 @@ export function MovementForm({
       .filter((m) => m.active || m.id === materialId)
       .filter((m) =>
         q
-          ? `${m.sku} ${m.nameEn} ${locationText(m.location)} ${specSearchText(m.specs)} ${supplierCodes.get(m.id) ?? ""}`
+          ? `${m.sku} ${m.czCode} ${m.nameEn} ${locationText(m.location)} ${specSearchText(m.specs)} ${supplierCodes.get(m.id) ?? ""}`
               .toLowerCase()
               .includes(q)
           : true,
@@ -124,6 +155,17 @@ export function MovementForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
+        <ScanField
+          autoFocus
+          onScan={handleScan}
+          matches={scanMatches}
+          message={scanMessage}
+          onPick={applyScanned}
+          onDismiss={() => {
+            setScanMatches([]);
+            setScanMessage(null);
+          }}
+        />
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Movement type">
           {MOVEMENT_TYPES.map((option) => {
             const checked = type === option.id;
@@ -195,7 +237,7 @@ export function MovementForm({
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">{materialName(candidate)}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {joinMeta([candidate.sku, displayStoredText(locationText(candidate.location))])}
+                          {joinMeta([candidate.czCode, candidate.sku, displayStoredText(locationText(candidate.location))])}
                         </span>
                       </span>
                       <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">

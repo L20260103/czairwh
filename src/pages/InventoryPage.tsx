@@ -62,7 +62,7 @@ export function InventoryPage() {
         consumable: consumableIds.has(material.categoryId),
         qty: fromCents(onHand.get(material.id) ?? 0),
         haystack:
-          `${material.sku} ${material.nameEn} ${supplierCodes.get(material.id) ?? ""} ${categoryPath(state.categories, material.categoryId)} ${locationText(material.location)} ${material.note} ${specSearchText(material.specs)}`.toLowerCase(),
+          `${material.sku} ${material.czCode} ${material.nameEn} ${supplierCodes.get(material.id) ?? ""} ${categoryPath(state.categories, material.categoryId)} ${locationText(material.location)} ${material.note} ${specSearchText(material.specs)}`.toLowerCase(),
       })),
     [consumableIds, onHand, state.categories, stockedIds, supplierCodes, universe],
   );

@@ -108,6 +108,11 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
           <FormField label="SKU" htmlFor="sku" error={errors.sku} hint={locked ? "This material has movements, so the SKU cannot change." : "Letters, numbers, and hyphens."}>
             <Input id="sku" value={sku} onChange={(event) => setSku(event.target.value)} readOnly={locked} className="h-11" aria-invalid={!!errors.sku} />
           </FormField>
+          {material?.czCode ? (
+            <FormField label="CZ code" htmlFor="cz-code" hint="Assigned automatically. Printed on the barcode.">
+              <Input id="cz-code" value={material.czCode} readOnly className="h-11" />
+            </FormField>
+          ) : null}
           <FormField label="Name" htmlFor="material-name" error={errors.nameEn}>
             <Input id="material-name" value={nameEn} onChange={(event) => setNameEn(event.target.value)} className="h-11" aria-invalid={!!errors.nameEn} required />
           </FormField>

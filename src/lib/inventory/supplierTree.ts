@@ -283,7 +283,7 @@ export function buildComparison(
     if (mine.length === 0) continue;
     const size = sizeOf(material, compare);
     const row = rows.get(size) ?? { size, haystack: size.toLowerCase(), cells: new Map() };
-    row.haystack = `${row.haystack} ${material.sku} ${material.nameEn}`.toLowerCase();
+    row.haystack = `${row.haystack} ${material.sku} ${material.czCode} ${material.nameEn}`.toLowerCase();
     rows.set(size, row);
     const insulation = typeof material.specs.insulation === "string" ? material.specs.insulation : "";
     const note = compare === "pair-coil" ? group.level3 ?? insulation : insulation;
