@@ -244,7 +244,7 @@ export function MaterialsPage() {
                 <Input
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search SKU, name, or specs, for example 250-200"
+                  placeholder="Search SKU, name, supplier code, or specs, for example 250-200"
                   className="h-11 w-full min-w-0 bg-white sm:flex-1"
                   aria-label="Search products"
                   data-testid="catalogue-search"

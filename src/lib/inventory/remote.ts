@@ -585,10 +585,15 @@ export async function queryCatalogue(
   const pageSize = input.pageSize ?? CATALOGUE_PAGE_SIZE;
   const page = Number.isFinite(input.page) && input.page > 0 ? Math.floor(input.page) : 0;
   const plan = catalogueSearchPlan(input.search);
-  const groups = plan.groups.slice();
-  if (groups.length === 1 && plan.codePatterns.length > 0) {
-    const codeIds = await supplierCodeMaterialIds(plan.codePatterns);
-    if (codeIds.length > 0) groups[0] = `${groups[0]},id.in.(${codeIds.join(",")})`;
+  const groups: string[] = [];
+  for (let index = 0; index < plan.groups.length; index += 1) {
+    let group = plan.groups[index] ?? "";
+    const patterns = plan.codePatterns[index] ?? [];
+    if (patterns.length > 0) {
+      const codeIds = await supplierCodeMaterialIds(patterns);
+      if (codeIds.length > 0) group = `${group},id.in.(${codeIds.join(",")})`;
+    }
+    groups.push(group);
   }
 
   const from = page * pageSize;

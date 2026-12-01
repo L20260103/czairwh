@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BilingualName } from "@/components/BilingualName";
 import { displayStoredText, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName, defaultRecipientName } from "@/lib/inventory/catalog";
+import { defaultOperatorName, defaultRecipientName, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
@@ -83,15 +83,20 @@ export function MovementForm({
     return errors[field];
   }
 
+  const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
   const candidates = useMemo(() => {
     const q = materialQuery.trim().toLowerCase();
     return state.materials
       .filter((m) => m.active || m.id === materialId)
       .filter((m) =>
-        q ? `${m.sku} ${m.nameZh} ${m.nameEn} ${locationText(m.location)} ${specSearchText(m.specs)}`.toLowerCase().includes(q) : true,
+        q
+          ? `${m.sku} ${m.nameZh} ${m.nameEn} ${locationText(m.location)} ${specSearchText(m.specs)} ${supplierCodes.get(m.id) ?? ""}`
+              .toLowerCase()
+              .includes(q)
+          : true,
       )
       .slice(0, 12);
-  }, [materialId, materialQuery, state.materials]);
+  }, [materialId, materialQuery, state.materials, supplierCodes]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -156,7 +161,7 @@ export function MovementForm({
             label="Material"
             htmlFor="material-search"
             error={fieldError("materialId")}
-            hint="Search SKU, name, location, or model. Inactive materials stay hidden."
+            hint="Search SKU, name, supplier code, location, or model. Inactive materials stay hidden."
           >
             <Input
               id="material-search"

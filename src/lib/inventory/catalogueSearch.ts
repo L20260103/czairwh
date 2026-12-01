@@ -36,8 +36,8 @@ const DIMENSION_HEAD = /^(\d+(?:[-./xX×–—]\d+)+)/;
 export interface CatalogueSearchPlan {
   /** 每一段是一整个 or() 的内部，多段之间是 AND。 */
   groups: string[];
-  /** 给 supplier_code 用的 ilike 模式，已带前后通配。 */
-  codePatterns: string[];
+  /** 与 groups 对齐。每一词给 supplier_code 用的 ilike 模式，已带前后通配。 */
+  codePatterns: string[][];
 }
 
 function cleanToken(token: string): string {
@@ -94,11 +94,11 @@ export function catalogueSearchPlan(raw: string): CatalogueSearchPlan {
     .map(cleanToken)
     .filter((token) => token.length > 0);
   const groups: string[] = [];
-  const codePatterns: string[] = [];
+  const codePatterns: string[][] = [];
   for (const token of tokens) {
     const patterns = patternsForToken(token);
     if (patterns.length === 0) continue;
-    codePatterns.push(...patterns);
+    codePatterns.push(patterns);
     groups.push(clausesForPatterns(patterns));
   }
   return { groups, codePatterns };

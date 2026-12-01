@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { bilingualLabel, displayStoredText, formatMelbourneTime, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName, materialSupplierIds, receiptSupplierId, supplierName } from "@/lib/inventory/catalog";
+import { defaultOperatorName, materialSupplierIds, receiptSupplierId, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
 import {
   MAP_PLACE_REFERENCE,
   MAP_REMOVE_REFERENCE,
@@ -590,12 +590,13 @@ function MaterialPicker({
   const [quantity, setQuantity] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [busy, setBusy] = useState(false);
+  const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
   const needle = query.trim();
   const matches: Material[] = [];
   let more = false;
   if (needle) {
     for (const material of state.materials) {
-      if (excludeIds.has(material.id) || !materialMatchesQuery(material, needle)) continue;
+      if (excludeIds.has(material.id) || !materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? "")) continue;
       if (matches.length >= 8) {
         more = true;
         break;
@@ -682,7 +683,7 @@ function MaterialPicker({
       <Input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Name or SKU"
+        placeholder="Name, SKU, or supplier code"
         aria-label={`Search materials on ${displayStoredText(locationCode)}`}
         className="h-10 bg-white"
         autoFocus
