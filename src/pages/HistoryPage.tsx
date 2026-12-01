@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 
 import { PageHeader } from "@/components/common";
+import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch } from "@/components/StickyToolbar";
 import { MovementList } from "@/components/MovementList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { locationText, materialName } from "@/lib/format";
-import { categoryPath, supplierName } from "@/lib/inventory/catalog";
+import { categoryPath, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
+import { specSearchText } from "@/lib/inventory/specs";
 import { movementsNewestFirst } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
 import { useSearchParams } from "@/lib/router";
@@ -34,6 +36,7 @@ export function HistoryPage() {
     initialType === "receipt" || initialType === "issue" || initialType === "return" ? initialType : "all",
   );
 
+  const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const jobQuery = job.trim().toLowerCase();
@@ -53,6 +56,8 @@ export function HistoryPage() {
         material?.nameEn,
         material ? locationText(material.location) : "",
         material ? categoryPath(state.categories, material.categoryId) : "",
+        material ? specSearchText(material.specs) : "",
+        material ? supplierCodes.get(material.id) ?? "" : "",
         row.supplierId ? supplierName(state.suppliers, row.supplierId) : "",
         row.operator,
         row.jobNumber,
@@ -64,7 +69,7 @@ export function HistoryPage() {
         .toLowerCase()
         .includes(q);
     });
-  }, [job, materialId, query, state, type]);
+  }, [job, materialId, query, state, supplierCodes, type]);
 
   const selectedMaterial = state.materials.find((m) => m.id === materialId);
 
@@ -75,12 +80,19 @@ export function HistoryPage() {
       </PageHeader>
       <StickySearch
         search={
-          <Input
+          <ScanSearchField
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search SKU, name, job, or notes"
-            className="h-11 w-full bg-white"
-            aria-label="Search history"
+            onChange={(value) => {
+              setMaterialId("");
+              setQuery(value);
+            }}
+            materials={state.materials}
+            offers={state.supplierProducts}
+            onScan={(material) => {
+              setMaterialId(material.id);
+              setQuery(material.sku);
+            }}
+            ariaLabel="Scan or search history"
           />
         }
         filters={() => (

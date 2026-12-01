@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 
 import { EmptyState, PageHeader, ShowMore, useVisibleLimit } from "@/components/common";
+import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch } from "@/components/StickyToolbar";
 import { OptionSelect } from "@/components/OptionSelect";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { displayLocation, displayStoredText, joinMeta, locationText, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds, supplierCodesByMaterial } from "@/lib/inventory/catalog";
@@ -101,12 +101,17 @@ export function InventoryPage() {
       </PageHeader>
       <StickySearch
         search={
-          <Input
+          <ScanSearchField
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search SKU, name, supplier code, or location"
-            className="h-11 w-full min-w-0 bg-white lg:min-w-48 lg:flex-1"
-            aria-label="Search inventory"
+            onChange={setQuery}
+            materials={state.materials}
+            offers={state.supplierProducts}
+            onScan={(material) => {
+              if (!stockedIds.has(material.id)) setShowAll(true);
+              setQuery(material.sku);
+            }}
+            ariaLabel="Scan or search inventory"
+            className="w-full min-w-0 lg:min-w-48 lg:flex-1"
           />
         }
         filters={() => (

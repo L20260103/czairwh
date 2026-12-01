@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BaySheet } from "@/components/BaySheet";
 import { CellDetailSheet } from "@/components/CellDetailSheet";
 import { EmptyState, PageHeader } from "@/components/common";
+import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickyToolbar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { WarehouseFloorPlan } from "@/components/WarehouseFloorPlan";
 import { supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { isPipeAreaCode, materialMatchesQuery } from "@/lib/inventory/locations";
+import { specSearchText } from "@/lib/inventory/specs";
 import { replaceSearchParams, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
 import { useLocations } from "@/store/LocationProvider";
@@ -93,7 +94,9 @@ export function WarehouseMapPage() {
     if (!needle) return null;
     const ids = new Set(
       state.materials
-        .filter((material) => materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? ""))
+        .filter((material) =>
+          materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? "", specSearchText(material.specs)),
+        )
         .map((material) => material.id),
     );
     const codes = new Set<string>();
@@ -124,13 +127,14 @@ export function WarehouseMapPage() {
     <div data-testid="warehouse-map" data-location-count={ready ? locations.length : undefined}>
       <PageHeader title="Warehouse map">Open a bay to see each level. Search a name or SKU to highlight where it is stored.</PageHeader>
       <StickyToolbar>
-        <Input
+        <ScanSearchField
           value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Search by name, SKU, or supplier code"
-          aria-label="Search the warehouse map"
-          data-testid="warehouse-search"
-          className="h-11 bg-white"
+          onChange={setSearchInput}
+          materials={state.materials}
+          offers={state.supplierProducts}
+          onScan={(material) => setSearchInput(material.sku)}
+          ariaLabel="Scan or search the warehouse map"
+          testId="warehouse-search"
         />
         {queryParam.trim() ? (
           <p className="mt-2 text-xs text-muted-foreground">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
-import { ScanField } from "@/components/ScanField";
+import { ScanSearchField } from "@/components/ScanSearchField";
 import { EmptyState, PageHeader } from "@/components/common";
 import { PriceComparison } from "@/components/PriceComparison";
 import { SupplierTree } from "@/components/SupplierTree";
@@ -11,7 +11,6 @@ import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { MaterialDialog } from "@/components/MaterialDialog";
 import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
@@ -20,7 +19,6 @@ import { COMPARE_OPTIONS, branchUsesCategories, buildComparison, buildSupplierTr
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
 import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { queryCatalogue } from "@/lib/inventory/remote";
-import { resolveScan, type ScanMatch } from "@/lib/inventory/scan";
 import { queueLabels } from "@/pages/LabelsPage";
 import { specSummary } from "@/lib/inventory/specs";
 import type { Material, MovementType, Supplier, SupplierProduct } from "@/lib/inventory/types";
@@ -55,8 +53,6 @@ export function MaterialsPage() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Material | "new" | null>(null);
   const [acting, setActing] = useState<{ material: Material; type: MovementType } | null>(null);
-  const [scanMatches, setScanMatches] = useState<ScanMatch[]>([]);
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (writtenQuery.current === null) {
@@ -208,23 +204,6 @@ export function MaterialsPage() {
 
   function openDetail(material: Material) {
     setDetailId(material.id);
-    setScanMatches([]);
-    setScanMessage(null);
-  }
-
-  function handleScan(code: string) {
-    const matches = resolveScan(code, state.materials, state.supplierProducts);
-    if (matches.length === 1) {
-      openDetail(matches[0].material);
-      return;
-    }
-    if (matches.length > 1) {
-      setScanMatches(matches);
-      setScanMessage("Several materials use that code. Choose one.");
-      return;
-    }
-    setScanMatches([]);
-    setScanMessage(`No material for ${code}.`);
   }
 
   function printLabels() {
@@ -301,29 +280,18 @@ export function MaterialsPage() {
           </Sheet>
           <StickySearch
             search={
-              <div className="grid min-w-0 gap-2">
-                <ScanField
-                  autoFocus
-                  onScan={handleScan}
-                  matches={scanMatches}
-                  message={scanMessage}
-                  onPick={(id) => {
-                    const material = state.materials.find((item) => item.id === id);
-                    if (material) openDetail(material);
-                  }}
-                  onDismiss={() => {
-                    setScanMatches([]);
-                    setScanMessage(null);
-                  }}
-                />
               <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                <Input
+                <ScanSearchField
+                  id="catalogue-search"
                   value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search SKU, name, supplier code, or specs, for example 250-200"
-                  className="h-11 w-full min-w-0 bg-white sm:flex-1"
-                  aria-label="Search products"
-                  data-testid="catalogue-search"
+                  onChange={setSearchInput}
+                  materials={state.materials}
+                  offers={state.supplierProducts}
+                  onScan={openDetail}
+                  clearOnScan
+                  ariaLabel="Scan or search products"
+                  testId="catalogue-search"
+                  className="min-w-0 sm:flex-1"
                 />
                 <Button className="hidden h-11 shrink-0 px-4 sm:inline-flex" onClick={() => setEditing("new")}>
                   Add material
@@ -331,7 +299,6 @@ export function MaterialsPage() {
                 <Button type="button" variant="outline" className="h-11 shrink-0 bg-white px-4" onClick={printLabels}>
                   Print labels
                 </Button>
-              </div>
               </div>
             }
             filters={() => (

@@ -42,10 +42,13 @@ export function materialMatchesQuery(
   material: Pick<Material, "sku" | "czCode" | "nameEn">,
   query: string,
   supplierCodes = "",
+  specs = "",
 ): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return false;
-  return [material.sku, material.czCode, material.nameEn, supplierCodes].some((value) => value.toLowerCase().includes(needle));
+  return [material.sku, material.czCode, material.nameEn, supplierCodes, specs].some((value) =>
+    value.toLowerCase().includes(needle),
+  );
 }
 
 export function placementsByCode(placements: MaterialPlacement[]): Map<string, MaterialPlacement[]> {
