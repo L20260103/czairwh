@@ -77,7 +77,7 @@ async function screen(name, xRatio = 0.5) {
   }
   let previous = before.top;
   let stalled = 0;
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     const rows = seen();
     const now = rows.length ? furthest(rows) : before;
     if (now.range <= 48 || now.top >= now.range - 24) break;

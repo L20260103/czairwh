@@ -174,6 +174,9 @@
     overflow-x: hidden !important;
     overflow-y: visible !important;
   }
+  [data-slot="table-container"] {
+    touch-action: pan-x pan-y;
+  }
   .item-scroll {
     overflow-x: hidden;
     overflow-y: auto;

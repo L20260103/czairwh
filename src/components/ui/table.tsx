@@ -36,7 +36,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       data-sticky-scroll={allowHorizontalScroll ? "page" : "unclipped"}
       className={cn(
         "relative w-full min-w-0",
-        allowHorizontalScroll ? "overflow-x-auto overflow-y-clip" : "overflow-visible",
+        allowHorizontalScroll ? "touch-[pan-x_pan-y] overflow-x-auto overflow-y-clip" : "touch-pan-y overflow-visible",
       )}
     >
       <table data-slot="table" className={cn("w-full caption-bottom text-sm", className)} {...props} />
