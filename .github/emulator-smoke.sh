@@ -135,11 +135,11 @@ tap_products() {
 }
 
 assert_scrolled() {
-  local name="$1" width="$2" height="$3"
+  local name="$1" width="$2" height="$3" x="${4:-$((width / 2))}"
   adb logcat -c || true
-  adb shell input swipe $((width / 2)) $((height * 74 / 100)) $((width / 2)) $((height * 34 / 100)) 280
+  adb shell input swipe "$x" $((height * 70 / 100)) "$x" $((height * 38 / 100)) 280
   sleep 1
-  adb shell input touchscreen swipe $((width / 2)) $((height * 74 / 100)) $((width / 2)) $((height * 32 / 100)) 280
+  adb shell input touchscreen swipe "$x" $((height * 72 / 100)) "$x" $((height * 36 / 100)) 280
   sleep 1
   adb logcat -d | grep -oE 'CZ_SCROLL [0-9]+ [0-9]+' | tee "${name}-scroll.txt" || true
   python3 - "$name" "${name}-scroll.txt" << 'PY'
@@ -163,6 +163,30 @@ if room > 48 and top < 16:
     raise SystemExit(f"{name}: content can scroll {room}px but the swipe left it at {top}")
 print(f"{name}: scrolled to {top} of {room}")
 PY
+}
+
+tap_label() {
+  local label="$1"
+  adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || return 1
+  adb exec-out cat /sdcard/window.xml > ui.xml 2>/dev/null || return 1
+  local point
+  point="$(python3 - "$label" ui.xml << 'PY'
+import re, sys
+label, path = sys.argv[1], sys.argv[2]
+xml = open(path, encoding="utf-8", errors="replace").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if f'text="{label}"' not in node and f'content-desc="{label}"' not in node:
+        continue
+    bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if not bounds:
+        continue
+    x1, y1, x2, y2 = (int(bounds.group(i)) for i in range(1, 5))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+    raise SystemExit(0)
+raise SystemExit(1)
+PY
+)" || return 1
+  adb shell input tap $point
 }
 
 tap_first_item() {
@@ -215,7 +239,13 @@ drive() {
   sleep 3
   show_app "$name"
   capture "${name}-item.png"
-  assert_scrolled "${name}-item" "$width" "$height"
+  tap_label Specs || true
+  sleep 1
+  local item_x=$((width / 2))
+  if [ "$mode" = "fold" ]; then
+    item_x=$((width * 78 / 100))
+  fi
+  assert_scrolled "${name}-item" "$width" "$height" "$item_x"
   adb shell input keyevent 4
   sleep 1
 }
