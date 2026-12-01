@@ -62,6 +62,11 @@ export function bilingualLabel(nameZh: string, nameEn: string): string {
   return en || zh;
 }
 
+/** A material has one name, stored in name_en. */
+export function materialName(material: { nameEn: string } | null | undefined): string {
+  return material?.nameEn.trim() ?? "";
+}
+
 /** Stored values that stay readable in English before the data migration runs. */
 const STORED_TEXT: Record<string, string> = {
   水管区: "Pipe Area",

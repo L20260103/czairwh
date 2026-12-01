@@ -571,16 +571,14 @@ export function validateMaterial(
     errors.sku = "SKU already exists.";
   }
 
-  const nameZh = normalizeText(draft.nameZh);
   const nameEn = normalizeText(draft.nameEn);
+  const nameZh = existing ? existing.nameZh : "";
   const location = normalizeText(typeof draft.location === "string" ? draft.location : "");
   const note = normalizeText(draft.note);
   const categoryId = draft.categoryId.trim();
 
-  if (!nameZh && !nameEn) errors.nameZh = "Enter an English name or a Chinese name.";
-  const nameZhTooLong = tooLong(nameZh, MAX_LENGTH.nameZh, "Chinese name");
-  if (nameZhTooLong) errors.nameZh = nameZhTooLong;
-  const nameEnTooLong = tooLong(nameEn, MAX_LENGTH.nameEn, "English name");
+  if (!nameEn) errors.nameEn = "Enter a name.";
+  const nameEnTooLong = tooLong(nameEn, MAX_LENGTH.nameEn, "Name");
   if (nameEnTooLong) errors.nameEn = nameEnTooLong;
 
   if (!categoryId || categoryId === "none") errors.categoryId = "Choose a category.";

@@ -173,7 +173,7 @@ export function SupplierOffersEditor({
             ) : null}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Offers are saved with the material. The Products page shows the English name when one is set.
+            Offers are saved with the material. The Products page shows this name.
           </p>
         </div>
       )}

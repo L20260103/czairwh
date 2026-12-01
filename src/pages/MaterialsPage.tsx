@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CategoryTree } from "@/components/CategoryTree";
 import { EmptyState, PageHeader } from "@/components/common";
-import { BilingualName } from "@/components/BilingualName";
 import { LocationChips } from "@/components/LocationChips";
 import { StickySearch } from "@/components/StickyToolbar";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
@@ -13,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { bilingualLabel, displayStoredText, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
+import { bilingualLabel, displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryMaterialCounts, categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
 import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
@@ -349,7 +348,7 @@ export function MaterialsPage() {
                       <TableRow key={material.id} data-testid="catalogue-row" data-sku={material.sku}>
                         <TableCell className="whitespace-normal">
                           <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#1f5f78]" onClick={() => openDetail(material)}>
-                            <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} />
+                            {materialName(material)}
                           </button>
                           <SpecLine specs={material.specs} />
                           <p className="mt-1 text-xs break-all text-muted-foreground">{material.sku}</p>
@@ -392,7 +391,7 @@ export function MaterialsPage() {
                       <button type="button" className="text-left" onClick={() => openDetail(material)}>
                         <p className="text-xs text-muted-foreground">{material.sku}</p>
                         <h2 className="font-semibold text-[#1c3144]">
-                          <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} />
+                          {materialName(material)}
                         </h2>
                       </button>
                       {summary ? <p className="mt-1 text-sm leading-5 text-[#1f5f78]">{summary}</p> : null}

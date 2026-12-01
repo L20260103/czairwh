@@ -8,7 +8,6 @@ export const CATALOGUE_PAGE_SIZE = 50;
  */
 const SEARCH_COLUMNS = [
   "sku",
-  "name_zh",
   "name_en",
   "specs->>size",
   "specs->>description_as_printed",

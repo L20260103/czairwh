@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { CellDetailSheet } from "@/components/CellDetailSheet";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { bilingualLabel, displayStoredText } from "@/lib/format";
+import { displayStoredText, materialName } from "@/lib/format";
 import { formatQty } from "@/lib/inventory/inventory";
 import { cellAt, columnKeys, isRecyclingBinCode, levelsDescending, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import { getUnit } from "@/lib/inventory/units";
@@ -221,7 +221,7 @@ function LocationCell({
       <p className="font-semibold text-[#1c3144]">{displayStoredText(cell.code)}</p>
       {items.map((item) => {
         const material = state.materials.find((entry) => entry.id === item.materialId);
-        const name = material ? bilingualLabel(material.nameZh, material.nameEn) || material.sku : "Unknown material";
+        const name = material ? materialName(material) || material.sku : "Unknown material";
         const unit = material ? getUnit(material.unit).label : "";
         return (
           <p key={item.id} className="mt-1 text-xs leading-4 text-[#1c3144]">

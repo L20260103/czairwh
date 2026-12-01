@@ -7,7 +7,7 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { bilingualLabel, displayStoredText, formatMelbourneTime, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatMelbourneTime, materialName, movementTypeLabel } from "@/lib/format";
 import { defaultOperatorName, materialSupplierIds, receiptSupplierId, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
 import {
   MAP_PLACE_REFERENCE,
@@ -428,7 +428,7 @@ function MaterialRow({
     0,
   );
   const unplaced = toCents(onHand) - located;
-  const name = material ? bilingualLabel(material.nameZh, material.nameEn) || material.sku : "Missing material";
+  const name = material ? materialName(material) || material.sku : "Missing material";
 
   return (
     <li>
@@ -699,7 +699,7 @@ function MaterialPicker({
       {needle && matches.length === 0 ? <p className="text-xs text-muted-foreground">No matching materials.</p> : null}
       {picked ? (
         <div className="grid gap-2 rounded-md bg-white p-2 ring-1 ring-[#d5dee6]">
-          <p className="text-sm font-medium text-[#1c3144]">{bilingualLabel(picked.nameZh, picked.nameEn) || picked.sku}</p>
+          <p className="text-sm font-medium text-[#1c3144]">{materialName(picked) || picked.sku}</p>
           <Input
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
@@ -730,7 +730,7 @@ function MaterialPicker({
               className="w-full rounded-md bg-white px-2 py-1.5 text-left ring-1 ring-[#d5dee6] hover:ring-[#1f5f78] disabled:opacity-50"
             >
               <span className="block text-sm font-medium text-[#1c3144]">
-                {bilingualLabel(material.nameZh, material.nameEn) || material.sku}
+                {materialName(material) || material.sku}
                 {material.active ? "" : " · Inactive"}
               </span>
               <span className="block text-xs text-muted-foreground">

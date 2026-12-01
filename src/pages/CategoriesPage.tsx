@@ -8,6 +8,7 @@ import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { MaterialDialog } from "@/components/MaterialDialog";
 import { Button } from "@/components/ui/button";
 import { BilingualName } from "@/components/BilingualName";
+import { materialName } from "@/lib/format";
 import { categoriesInTreeOrder } from "@/lib/inventory/catalog";
 import { formatQty, fromCents, onHandCentsByMaterial } from "@/lib/inventory/inventory";
 import type { Category, Material, MovementType } from "@/lib/inventory/types";
@@ -219,7 +220,7 @@ export function CategoriesPage() {
                         >
                           <span className="col-start-1 row-start-1 truncate font-mono text-xs text-[#5d6e7c] sm:col-start-1 sm:row-start-1">{material.sku}</span>
                           <span className="col-start-1 row-start-2 text-sm leading-5 text-[#1c3144] sm:col-start-2 sm:row-start-1 sm:truncate">
-                            <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} />
+                            {materialName(material)}
                           </span>
                           <span className="col-start-2 row-span-2 row-start-1 self-center text-right text-sm whitespace-nowrap tabular-nums text-[#1c3144] sm:col-start-3 sm:row-span-1">
                             {formatQty(fromCents(cents))} <span className="text-xs font-normal text-[#5d6e7c]">{unit}</span>

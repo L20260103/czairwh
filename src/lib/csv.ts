@@ -22,8 +22,8 @@ function toCsv(rows: unknown[][]): string {
   return rows.map((row) => row.map(escapeCell).join(",")).join("\r\n");
 }
 
-function materialNames(material: Material): [string, string] {
-  return [material.nameZh, material.nameEn];
+function materialNames(material: Material): string {
+  return material.nameEn;
 }
 
 function cheapestText(state: InventoryState, materialId: string): [string, string, string, string] {
@@ -38,8 +38,7 @@ export function inventorySnapshotCsv(state: InventoryState): string {
   const specKeys = flattenedSpecKeys(materials);
   const header = [
     "SKU",
-    "Chinese name",
-    "English name",
+    "Name",
     "Category",
     "Unit",
     "Location",
@@ -62,11 +61,9 @@ export function inventorySnapshotCsv(state: InventoryState): string {
     const onHand = getOnHand(state, material.id);
     // 没入过库的目录货，以及安装耗材以外的物料，不算缺货，建议补货量记 0。
     const suggested = reorderShortfall(material.minStock, onHand, stocked, consumable);
-    const [nameZh, nameEn] = materialNames(material);
     return [
       material.sku,
-      nameZh,
-      nameEn,
+      materialNames(material),
       categoryPath(state.categories, material.categoryId),
       getUnit(material.unit).label,
       displayStoredText(locationText(material.location)),
@@ -87,8 +84,7 @@ export function movementsCsv(state: InventoryState): string {
     "Time (Melbourne)",
     "Type",
     "SKU",
-    "Chinese name",
-    "English name",
+    "Name",
     "Unit",
     "Quantity",
     "Before",
@@ -107,7 +103,6 @@ export function movementsCsv(state: InventoryState): string {
       formatMelbourneTime(movement.at),
       movementTypeLabel(movement.type),
       material?.sku ?? "",
-      material?.nameZh ?? "",
       material?.nameEn ?? "",
       material ? getUnit(material.unit).label : "",
       formatQty(movement.quantity),
@@ -128,8 +123,7 @@ export function movementsCsv(state: InventoryState): string {
 export function reorderCsv(state: InventoryState): string {
   const header = [
     "SKU",
-    "Chinese name",
-    "English name",
+    "Name",
     "Category",
     "Unit",
     "Location",
@@ -145,7 +139,6 @@ export function reorderCsv(state: InventoryState): string {
   const explanation = "Suggestion only. No purchase order is sent. Suggested quantity is minimum stock minus on hand. Price is the lowest ex-GST offer.";
   const rows = getReorderSuggestions(state).map((item) => [
     item.material.sku,
-    item.material.nameZh,
     item.material.nameEn,
     categoryPath(state.categories, item.material.categoryId),
     getUnit(item.material.unit).label,
