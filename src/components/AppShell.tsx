@@ -10,7 +10,7 @@ import {
   PackagePlus,
   ExternalLink,
   LayoutDashboard,
-  Map,
+  MapPin,
   Menu,
   MoreHorizontal,
   ScanLine,
@@ -56,7 +56,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/common", label: "Common", icon: Star },
   { href: "/inventory", label: "Inventory", icon: Warehouse },
-  { href: "/map", label: "Warehouse map", icon: Map },
+  { href: "/map", label: "Warehouse map", icon: MapPin },
   { href: "/move", label: "Stock", icon: ArrowLeftRight },
   { href: "/history", label: "History", icon: ScrollText },
   { href: "/reorder", label: "Reorder", icon: ClipboardList },
@@ -297,7 +297,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (atTop || atEnd || delta < -8) hidden = false;
         else if (delta > 8) hidden = true;
         last = y;
-        setCompactTitle(y > 28);
+        if (!document.querySelector("[data-testid='material-detail']")) setCompactTitle(y > 28);
         setChromeHidden((current) => (current === hidden ? current : hidden));
         const deep = y > window.innerHeight * 2;
         setScrollDeep((current) => (current === deep ? current : deep));
@@ -308,7 +308,28 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.removeEventListener("scroll", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [pathname]);
+  }, [pathname, drilled]);
+
+  useEffect(() => {
+    if (!drilled) return;
+    setCompactTitle(false);
+    let scroller: HTMLElement | null = null;
+    const onScroll = () => {
+      if (scroller) setCompactTitle(scroller.scrollTop > 28);
+    };
+    const attach = window.setInterval(() => {
+      const next = document.querySelector<HTMLElement>("[data-testid='material-detail'] .overflow-y-auto");
+      if (!next || next === scroller) return;
+      scroller?.removeEventListener("scroll", onScroll);
+      scroller = next;
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    }, 50);
+    return () => {
+      window.clearInterval(attach);
+      scroller?.removeEventListener("scroll", onScroll);
+    };
+  }, [drilled, item?.id]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -513,7 +534,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
       <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
         <nav
-          className="sticky top-0 hidden h-dvh flex-col items-stretch gap-1 overflow-y-auto border-r border-[#e8f0f6] bg-white px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-3 md:flex lg:hidden"
+          className="fold-rail sticky top-0 hidden h-dvh max-h-dvh min-h-0 flex-col items-stretch gap-1 self-start overflow-y-auto overscroll-contain px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[max(5.5rem,env(safe-area-inset-bottom)+4.5rem)] md:flex lg:hidden"
           aria-label="Sections"
         >
           <Logo compact className="mx-auto mb-2" />
@@ -526,11 +547,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium leading-tight",
+                  "fold-tab flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium leading-tight",
                   active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c]",
                 )}
               >
-                <Icon className="size-5" strokeWidth={1.75} />
+                <Icon className="size-5 shrink-0" strokeWidth={1.75} />
                 {item.label}
               </Link>
             );
@@ -571,7 +592,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 data-testid={item ? "item-title" : undefined}
                 className={cn(
                   "min-w-0 flex-1 truncate text-lg font-semibold text-[#2b2b2b] transition-opacity duration-150",
-                  !drilled && !compactTitle && "opacity-0",
+                  !compactTitle && "phone-title-rest",
                 )}
               >
                 {title}

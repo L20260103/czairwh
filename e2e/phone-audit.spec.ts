@@ -185,6 +185,28 @@ test.describe("phone layout and functions", () => {
     await expect(chrome).toHaveAttribute("data-chrome", "shown");
   });
 
+  test("an opened fold rail has a map pin, scrolls to Scanner, and has no light edge in the dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.setViewportSize({ width: 884, height: 700 });
+    await page.goto("#/");
+    await ready(page);
+    const rail = page.getByRole("navigation", { name: "Sections" });
+    const mapLink = rail.getByRole("link", { name: "Warehouse map" });
+    const icon = mapLink.locator("svg");
+    const box = await icon.boundingBox();
+    expect(box && box.width).toBeGreaterThanOrEqual(16);
+    expect(box && box.height).toBeGreaterThanOrEqual(16);
+    const scanner = rail.getByRole("link", { name: "Scanner" });
+    await scanner.scrollIntoViewIfNeeded();
+    await expect(scanner).toBeVisible();
+    const edge = await rail.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { width: style.borderRightWidth, background: style.backgroundColor };
+    });
+    expect(edge.width).toBe("0px");
+    expect(edge.background).toBe("rgb(22, 23, 27)");
+  });
+
   test("an opened fold keeps the side rail and a desktop window keeps the sidebar", async ({ page }) => {
     await page.setViewportSize({ width: 884, height: 1104 });
     await page.goto("#/materials");
@@ -244,10 +266,11 @@ test.describe("phone layout and functions", () => {
     await expect(rows).toHaveCount(3);
     const clipped = await rows.evaluateAll((items) =>
       items.some((item) => {
-        const label = item.querySelector("span");
+        const label = item.querySelector(".oui-common-name");
         return label ? label.scrollWidth > label.clientWidth + 1 : false;
       }),
     );
+    await expect(rows.first().locator(".oui-move-qty")).toBeVisible();
     expect(clipped).toBe(true);
     await expect(page.getByRole("link", { name: "See all" })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -261,8 +284,13 @@ test.describe("phone layout and functions", () => {
     await page.goto("#/materials?item=m1");
     await ready(page);
     await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
-    await expect(page.getByTestId("item-title")).toHaveText("Test Block");
+    await expect(page.getByTestId("item-title")).toBeHidden();
     await expect(page.getByTestId("material-detail").getByRole("heading", { name: "Test Block" })).toBeVisible();
+    await page.locator("[data-testid='material-detail'] .overflow-y-auto").evaluate((node) => {
+      node.scrollTop = 80;
+      node.dispatchEvent(new Event("scroll"));
+    });
+    await expect(page.getByTestId("item-title")).toHaveText("Test Block");
     await expect(page.getByText("Min 1", { exact: true })).toBeVisible();
     await expect(page.getByText("A1-1", { exact: true })).toBeVisible();
     await expect(page.getByTestId("last-movement")).toContainText("Last movement");

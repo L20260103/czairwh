@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Boxes, ChevronRight, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
+import { Boxes, ChevronRight, PackageMinus, PackagePlus, ScrollText, Star, Undo2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common";
 import { MovementForm } from "@/components/MovementForm";
@@ -7,7 +7,7 @@ import { MovementList } from "@/components/MovementList";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { materialName, movementTypeLabel } from "@/lib/format";
 import { getUnit } from "@/lib/inventory/units";
-import { formatQty, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
+import { formatQty, getOnHand, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { Link } from "@/lib/router";
 import { useAppLayout } from "@/lib/layout";
 import { cn } from "@/lib/utils";
@@ -152,11 +152,29 @@ export function DashboardPage() {
               <p className="mt-2 text-sm font-normal text-[#8e8e93]">Star an item to keep it here.</p>
             ) : (
               <ul className="mt-1">
-                {state.commonItems.slice(0, 4).map((code) => (
-                  <li key={code} className="oui-common" data-testid="common-preview-row">
-                    <span>{state.materials.find((material) => material.czCode === code)?.nameEn || code}</span>
-                  </li>
-                ))}
+                {state.commonItems.slice(0, 4).map((code) => {
+                  const material = state.materials.find((item) => item.czCode === code);
+                  const unit = material ? getUnit(material.unit).label : "";
+                  return (
+                    <li key={code}>
+                      <Link
+                        href={material ? `/materials?item=${encodeURIComponent(material.id)}` : "/common"}
+                        className="oui-common"
+                        data-testid="common-preview-row"
+                      >
+                        <span className="oui-move-icon" aria-hidden>
+                          <Star className="size-4" strokeWidth={1.75} />
+                        </span>
+                        <span className="oui-common-name">{material ? materialName(material) : code}</span>
+                        <span className="oui-move-qty">
+                          {material ? formatQty(getOnHand(state, material.id)) : ""}
+                          <span>{unit}</span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-[#8e8e93]" aria-hidden />
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
