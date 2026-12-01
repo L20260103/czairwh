@@ -27,7 +27,6 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
 import { downloadFile, inventorySnapshotCsv, movementsCsv, reorderCsv } from "@/lib/csv";
-import { displayStoredText } from "@/lib/format";
 import { countBalanceMismatches, getReorderSuggestions } from "@/lib/inventory/inventory";
 import { resolveScan } from "@/lib/inventory/scan";
 import { Link, usePathname } from "@/lib/router";
@@ -183,7 +182,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const headerRef = useElementHeightVar("--app-header-offset");
   const lowCount = getReorderSuggestions(state).length;
   const mismatchCount = ready ? countBalanceMismatches(state) : 0;
-  const operator = state.lastOperator ? displayStoredText(state.lastOperator) : "";
 
   function exportCsv(kind: ExportKind) {
     const file =
@@ -275,11 +273,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <HeaderSearch />
               </div>
               <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:ml-0">
-                {operator ? (
-                  <p className="hidden max-w-40 truncate text-sm text-[#52616c] md:block" title={operator}>
-                    {operator}
-                  </p>
-                ) : null}
                 <TradifyLink />
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="outline" className="h-10 rounded-xl bg-white px-3" />}>
