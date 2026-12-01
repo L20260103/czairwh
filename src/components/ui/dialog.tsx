@@ -19,7 +19,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-[#12324d]/45 duration-100 supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-[#12324d]/45 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className,
       )}
       {...props}
@@ -51,9 +51,12 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl bg-popover text-sm text-popover-foreground shadow-[0_24px_60px_-28px_rgba(18,96,158,0.45)] ring-1 ring-[#d7e5ef] duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed z-50 flex w-full max-w-none translate-none flex-col overflow-x-hidden bg-popover text-sm text-popover-foreground outline-none",
+          "inset-0 h-dvh max-h-none rounded-none",
+          "lg:inset-auto lg:top-1/2 lg:left-1/2 lg:h-auto lg:max-h-[min(90dvh,calc(100dvh-2rem))] lg:w-full lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-2xl lg:shadow-[0_24px_60px_-28px_rgba(18,96,158,0.45)] lg:ring-1 lg:ring-[#d7e5ef]",
+          "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
           className,
-          "max-h-[min(90dvh,calc(100dvh-2rem))] overflow-hidden",
+          "overflow-hidden",
         )}
         {...props}
       >
@@ -96,7 +99,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-2xl border-t border-[#e8f0f6] bg-[#f7fbfd] p-4 sm:flex-row sm:justify-end [&_button]:h-11",
+        "sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-[#e8f0f6] bg-[#f7fbfd] p-4 sm:flex-row sm:justify-end [&_button]:h-11",
         className,
       )}
       {...props}

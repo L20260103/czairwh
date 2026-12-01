@@ -33,7 +33,11 @@ jobs:
           SM="$(find "$SDK" -type f -name sdkmanager | head -1)"
           test -n "$SM"
           yes | "$SM" --sdk_root="$SDK" --licenses >/dev/null || true
-          "$SM" --sdk_root="$SDK" --install "platforms;android-36" "build-tools;36.0.0"
+          "$SM" --sdk_root="$SDK" --install "platforms;android-37.0" "build-tools;37.0.0" \
+            || "$SM" --sdk_root="$SDK" --install "platforms;android-37" "build-tools;36.0.0"
+          if [ -d "$SDK/platforms/android-37.0" ] && [ ! -e "$SDK/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDK/platforms/android-37"
+          fi
 
       - name: Install
         run: npm ci
@@ -58,4 +62,4 @@ jobs:
           gh release create apk-latest android/app/build/outputs/apk/debug/app-debug.apk \
             --target "${GITHUB_SHA}" \
             --title "Coolzone Warehouse" \
-            --notes "Debug APK for sideloading on Android 14–16. On a Samsung phone, allow installs from this source, then open the APK. The hardware scanner trigger still types the code and presses Enter."
+            --notes "Debug APK for sideloading on Android 10–17 (API 29–37). Edge-to-edge, with predictive back on Android 14 and newer. On a Samsung phone, allow installs from this source, then open the APK. The hardware scanner trigger still types the code and presses Enter."

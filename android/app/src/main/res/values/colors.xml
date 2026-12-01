@@ -3,4 +3,5 @@
     <color name="colorPrimary">#12609E</color>
     <color name="colorPrimaryDark">#12609E</color>
     <color name="colorAccent">#2A93D0</color>
+    <color name="windowBackground">#F2F2F6</color>
 </resources>

@@ -1,0 +1,225 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { mockSupabase } from "./mock";
+
+const SIZES = [
+  { name: "pda", width: 360, height: 720 },
+  { name: "fold-cover", width: 344, height: 882 },
+  { name: "pro", width: 402, height: 874 },
+  { name: "promax", width: 440, height: 956 },
+  { name: "fold-open", width: 884, height: 1104 },
+];
+
+const ROUTES = ["#/", "#/common", "#/inventory", "#/materials", "#/map", "#/move", "#/history", "#/reorder", "#/low-stock", "#/labels", "#/suppliers", "#/categories", "#/employees", "#/scanner"];
+
+async function ready(page: Page) {
+  await page.waitForFunction(
+    () => document.querySelector("nav[aria-label='Mobile'], aside") !== null || document.body.innerText.includes("Could not"),
+    undefined,
+    { timeout: 20000 },
+  );
+  await page.waitForTimeout(250);
+}
+
+async function assertNoHorizontalOverflow(page: Page) {
+  const box = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(box.scroll).toBeLessThanOrEqual(box.client + 1);
+}
+
+test.describe("phone layout and functions", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockSupabase(page);
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    for (const size of SIZES) {
+      test(`${scheme} ${size.name} has no horizontal overflow on every route`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width: size.width, height: size.height });
+        for (const route of ROUTES) {
+          await page.goto(route);
+          await ready(page);
+          await assertNoHorizontalOverflow(page);
+          await page.screenshot({ path: `test-results/screens/${scheme}-${size.name}-${route.replace(/[#/]/g, "") || "home"}.png`, fullPage: false });
+        }
+      });
+    }
+  }
+
+  test("edit material is a full-screen phone page", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/materials");
+    await ready(page);
+    await page.getByRole("heading", { name: "Test Block" }).click();
+    await page.getByRole("button", { name: "Edit material" }).click();
+    const dialog = page.locator("[data-slot='dialog-content']");
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeLessThanOrEqual(2);
+    expect(box!.y).toBeLessThanOrEqual(2);
+    expect(box!.width).toBeGreaterThanOrEqual(350);
+    expect(box!.height).toBeGreaterThanOrEqual(700);
+    await expect(page.getByRole("button", { name: "Save material" })).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+    await page.screenshot({ path: "test-results/screens/edit-material-360.png" });
+  });
+
+  test("the first product card starts below the search block", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("#/materials");
+    await ready(page);
+    const filters = page.getByRole("button", { name: "Filters" });
+    const card = page.locator("[data-testid='catalogue-row']:visible").first();
+    await expect(card).toBeVisible();
+    const filterBox = await filters.boundingBox();
+    const cardBox = await card.boundingBox();
+    expect(filterBox && cardBox && cardBox.y).toBeGreaterThanOrEqual((filterBox?.y ?? 0) + (filterBox?.height ?? 0) - 1);
+    await page.screenshot({ path: "test-results/screens/products-402.png" });
+  });
+
+  test("issue without a job stays on the form and does not post", async ({ page }) => {
+    const posts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().includes("stock_movements")) posts.push(request.url());
+    });
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/move?type=issue");
+    await ready(page);
+    await page.getByLabel("Scan or search a material").fill("CZ00001");
+    await page.getByLabel("Scan or search a material").press("Enter");
+    await page.getByLabel("Quantity").fill("1");
+    await page.getByRole("button", { name: "Save issue" }).click();
+    await expect(page.getByText("An issue needs a job number.")).toBeVisible();
+    expect(posts).toEqual([]);
+  });
+
+  test("scanner settings show the N60B broadcast defaults", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/scanner");
+    await ready(page);
+    await expect(page.getByLabel("Result action")).toHaveValue("android.intent.ACTION_DECODE_DATA");
+    await expect(page.getByLabel("Result extra")).toHaveValue("barcode_string");
+    await expect(page.getByLabel("Trigger action")).toHaveValue("android.intent.action.SCANNER_BUTTON_DOWN");
+  });
+
+  test("pulling the dashboard moves the list and refetches", async ({ page }) => {
+    let reads = 0;
+    page.on("request", (request) => {
+      if (request.method() === "GET" && request.url().includes("/rest/v1/materials")) reads += 1;
+    });
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/");
+    await ready(page);
+    const before = reads;
+    await page.evaluate(() => {
+      const start = new Touch({ identifier: 1, target: document.body, clientX: 180, clientY: 240 });
+      window.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [start] }));
+      const move = new Touch({ identifier: 1, target: document.body, clientX: 180, clientY: 420 });
+      window.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, cancelable: true, touches: [move] }));
+    });
+    await expect.poll(async () => page.locator("[data-ptr-offset]").getAttribute("data-ptr-offset")).not.toBe("0");
+    await page.evaluate(() => {
+      window.dispatchEvent(new TouchEvent("touchend", { bubbles: true, cancelable: true, touches: [] }));
+    });
+    await expect.poll(async () => page.locator("[data-ptr-state]").getAttribute("data-ptr-state"), { timeout: 8000 }).toBe("idle");
+    expect(reads).toBeGreaterThan(before);
+  });
+
+  test("the phone tab bar is a floating capsule that hides on scroll down", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("#/materials");
+    await ready(page);
+    const chrome = page.getByTestId("phone-chrome");
+    await expect(chrome).toHaveAttribute("data-chrome", "shown");
+    const box = await chrome.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeLessThanOrEqual(300 + 60 + 12 + 2);
+    expect(box!.width).toBeLessThan(402 - 24);
+    expect(box!.height).toBeGreaterThanOrEqual(56);
+    expect(box!.height).toBeLessThanOrEqual(64);
+    expect(box!.x).toBeGreaterThan(8);
+    expect(box!.x + box!.width).toBeLessThan(402 - 8);
+    const nav = page.getByRole("navigation", { name: "Mobile" });
+    const navBox = await nav.boundingBox();
+    expect(navBox).not.toBeNull();
+    expect(navBox!.width).toBeLessThanOrEqual(300);
+    expect(navBox!.width).toBeLessThanOrEqual(402 - 32);
+    for (const name of ["Dashboard", "Common", "Stock", "Products", "More"]) {
+      await expect(nav.getByRole("link", { name, exact: true }).or(nav.getByRole("button", { name, exact: true }))).toBeVisible();
+    }
+    const scan = chrome.getByRole("button", { name: "Scan" });
+    const scanBox = await scan.boundingBox();
+    expect(scanBox).not.toBeNull();
+    expect(scanBox!.x).toBeGreaterThan((navBox?.x ?? 0) + (navBox?.width ?? 0) - 4);
+    expect(Math.abs((scanBox?.height ?? 0) - (navBox?.height ?? 0))).toBeLessThanOrEqual(6);
+
+    await page.evaluate(() => {
+      const spacer = document.createElement("div");
+      spacer.style.height = "3200px";
+      document.querySelector("main")?.appendChild(spacer);
+    });
+    const clearance = await page.evaluate(() => {
+      const main = document.querySelector("main");
+      const bar = document.querySelector("[data-testid='phone-chrome']");
+      if (!main || !bar) return -1;
+      const pad = Number.parseFloat(getComputedStyle(main).paddingBottom);
+      return bar.getBoundingClientRect().top - (window.innerHeight - pad);
+    });
+    expect(clearance).toBeGreaterThanOrEqual(0);
+
+    await page.evaluate(() => window.scrollTo(0, 480));
+    await expect(chrome).toHaveAttribute("data-chrome", "hidden");
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await expect(chrome).toHaveAttribute("data-chrome", "shown");
+
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2 + 40));
+    await expect(page.getByTestId("scroll-top")).toBeVisible();
+    await page.getByTestId("scroll-top").click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(8);
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(chrome).toHaveAttribute("data-chrome", "shown");
+  });
+
+  test("an opened fold keeps the side rail and a desktop window keeps the sidebar", async ({ page }) => {
+    await page.setViewportSize({ width: 884, height: 1104 });
+    await page.goto("#/materials");
+    await ready(page);
+    await expect(page.getByTestId("phone-chrome")).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("#/");
+    await ready(page);
+    await expect(page.getByTestId("phone-chrome")).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  });
+
+  test("collapsed list screens keep a search action", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("#/materials");
+    await ready(page);
+    await page.evaluate(() => {
+      const spacer = document.createElement("div");
+      spacer.style.height = "800px";
+      document.querySelector("main")?.appendChild(spacer);
+      window.scrollTo(0, 200);
+    });
+    await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
+  });
+
+  test("a broadcast-style scan opens the matching item", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/");
+    await ready(page);
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("cz-hardware-scan", { detail: "CZ00001", cancelable: true }));
+    });
+    await expect(page).toHaveURL(/item=m1/);
+    await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
+  });
+});

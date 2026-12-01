@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/common";
 import { MobileDisclosure } from "@/components/MobileDisclosure";
@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { defaultOperatorName, defaultRecipientName, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
+import { resolveScan } from "@/lib/inventory/scan";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
@@ -53,6 +54,20 @@ export function MovementForm({
   const [locationCode, setLocationCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function onHardware(event: Event) {
+      const code = (event as CustomEvent<string>).detail?.trim();
+      if (!code) return;
+      const matches = resolveScan(code, state.materials, state.supplierProducts);
+      if (matches.length !== 1) return;
+      event.preventDefault();
+      applyScanned(matches[0].material.id);
+      window.dispatchEvent(new CustomEvent("cz-scan-result", { detail: "ok" }));
+    }
+    window.addEventListener("cz-hardware-scan", onHardware, true);
+    return () => window.removeEventListener("cz-hardware-scan", onHardware, true);
+  }, [materialId, quantity, state.materials, state.supplierProducts]);
 
   function applyScanned(id: string) {
     if (id === materialId) {
@@ -380,7 +395,7 @@ export function MovementForm({
           </p>
         ) : null}
 
-        <div className="mt-5 flex flex-col gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[#e6eef4] max-md:bg-white/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur md:max-lg:sticky md:max-lg:bottom-0 md:max-lg:z-10 md:max-lg:-mx-4 md:max-lg:border-t md:max-lg:border-[#e6eef4] md:max-lg:bg-white/95 md:max-lg:px-4 md:max-lg:py-3 md:max-lg:backdrop-blur sm:flex-row sm:items-center">
+        <div className="mt-5 flex flex-col gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(5.75rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[#e6eef4] max-md:bg-white/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur md:max-lg:sticky md:max-lg:bottom-0 md:max-lg:z-10 md:max-lg:-mx-4 md:max-lg:border-t md:max-lg:border-[#e6eef4] md:max-lg:bg-white/95 md:max-lg:px-4 md:max-lg:py-3 md:max-lg:backdrop-blur sm:flex-row sm:items-center">
           <Button type="submit" className="h-12 px-5 text-base" disabled={submitting} data-testid="submit-movement">
             {submitting ? "Saving…" : submitLabel}
           </Button>

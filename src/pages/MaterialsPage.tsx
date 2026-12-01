@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Printer } from "lucide-react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
@@ -305,7 +306,7 @@ export function MaterialsPage() {
             filtersActive={filtersActive}
             search={
               <div className="grid min-w-0 gap-2">
-              <div className="grid min-w-0 gap-2 sm:flex">
+              <div className="flex min-w-0 items-center gap-2">
                 <ScanSearchField
                   id="catalogue-search"
                   value={searchInput}
@@ -316,16 +317,14 @@ export function MaterialsPage() {
                   clearOnScan
                   ariaLabel="Scan or search products"
                   testId="catalogue-search"
-                  className="min-w-0 sm:flex-1"
+                  className="min-w-0 flex-1"
                 />
-                <div className="grid grid-cols-2 gap-2 sm:flex">
-                <Button className="h-11 shrink-0 px-4" onClick={() => setEditing("new")}>
-                  Add material
+                <Button type="button" className="size-11 shrink-0 px-0" aria-label="Add material" onClick={() => setEditing("new")}>
+                  <Plus className="size-5" />
                 </Button>
-                <Button type="button" variant="outline" className="h-11 shrink-0 bg-white px-4" onClick={printLabels}>
-                  Print labels
+                <Button type="button" variant="outline" className="size-11 shrink-0 bg-white px-0" aria-label="Print labels" onClick={printLabels}>
+                  <Printer className="size-5" />
                 </Button>
-                </div>
               </div>
               <Button
                 type="button"

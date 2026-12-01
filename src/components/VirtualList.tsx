@@ -21,22 +21,43 @@ export function VirtualList<T>({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [metrics, setMetrics] = useState({ top: 0, height: 800, columns: 1 });
+  const animated = useRef(false);
 
   useEffect(() => {
+    let frame = 0;
     function measure() {
       const columns = window.innerWidth >= 768 && window.innerWidth < 1024 ? 2 : 1;
       const rect = host.current?.getBoundingClientRect();
       const top = rect ? Math.max(0, -rect.top) : 0;
-      setMetrics({ top, height: window.innerHeight, columns });
+      const height = window.innerHeight;
+      setMetrics((current) => {
+        if (current.columns === columns && current.height === height && Math.abs(current.top - top) < estimate / 2) return current;
+        return { top, height, columns };
+      });
     }
-    measure();
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("scroll", measure);
-      window.removeEventListener("resize", measure);
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
     };
-  }, [items.length]);
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [estimate, items.length]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      animated.current = true;
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const columns = metrics.columns;
   const rowCount = Math.ceil(items.length / columns);
@@ -53,8 +74,8 @@ export function VirtualList<T>({
           return (
             <div
               key={slice.map(getKey).join("-")}
-              className={cn(columns === 2 ? "grid grid-cols-2 gap-3" : "grid", start === 0 && "app-card")}
-              style={start === 0 ? { animationDelay: `${Math.min(offset, 8) * 24}ms` } : undefined}
+              className={cn(columns === 2 ? "grid grid-cols-2 gap-3" : "grid", !animated.current && start === 0 && offset < 8 && "app-card")}
+              style={!animated.current && start === 0 && offset < 8 ? { animationDelay: `${offset * 24}ms` } : undefined}
             >
               {slice.map((item) => (
                 <div key={getKey(item)}>{render(item)}</div>
