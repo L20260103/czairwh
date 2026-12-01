@@ -378,6 +378,7 @@ function buildProductRows(
         offer.supplierCode,
         offer.supplierProductName,
         material?.sku ?? "",
+        material?.czCode ?? "",
         material?.nameEn ?? "",
         material ? specSearchText(material.specs) : "",
       ]

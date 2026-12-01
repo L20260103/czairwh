@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
+import { ScanField } from "@/components/ScanField";
 import { EmptyState, PageHeader } from "@/components/common";
 import { PriceComparison } from "@/components/PriceComparison";
 import { SupplierTree } from "@/components/SupplierTree";
@@ -19,6 +20,8 @@ import { COMPARE_OPTIONS, branchUsesCategories, buildComparison, buildSupplierTr
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
 import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { queryCatalogue } from "@/lib/inventory/remote";
+import { resolveScan, type ScanMatch } from "@/lib/inventory/scan";
+import { queueLabels } from "@/pages/LabelsPage";
 import { specSummary } from "@/lib/inventory/specs";
 import type { Material, MovementType, Supplier, SupplierProduct } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
@@ -52,6 +55,8 @@ export function MaterialsPage() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Material | "new" | null>(null);
   const [acting, setActing] = useState<{ material: Material; type: MovementType } | null>(null);
+  const [scanMatches, setScanMatches] = useState<ScanMatch[]>([]);
+  const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (writtenQuery.current === null) {
@@ -203,6 +208,31 @@ export function MaterialsPage() {
 
   function openDetail(material: Material) {
     setDetailId(material.id);
+    setScanMatches([]);
+    setScanMessage(null);
+  }
+
+  function handleScan(code: string) {
+    const matches = resolveScan(code, state.materials, state.supplierProducts);
+    if (matches.length === 1) {
+      openDetail(matches[0].material);
+      return;
+    }
+    if (matches.length > 1) {
+      setScanMatches(matches);
+      setScanMessage("Several materials use that code. Choose one.");
+      return;
+    }
+    setScanMatches([]);
+    setScanMessage(`No material for ${code}.`);
+  }
+
+  function printLabels() {
+    const ids = selectedNode
+      ? selectedNode.materialIds
+      : rows.map((material) => material.id);
+    queueLabels(ids);
+    window.location.hash = "#/labels";
   }
 
   function openAct(material: Material, type: MovementType) {
@@ -271,6 +301,21 @@ export function MaterialsPage() {
           </Sheet>
           <StickySearch
             search={
+              <div className="grid min-w-0 gap-2">
+                <ScanField
+                  autoFocus
+                  onScan={handleScan}
+                  matches={scanMatches}
+                  message={scanMessage}
+                  onPick={(id) => {
+                    const material = state.materials.find((item) => item.id === id);
+                    if (material) openDetail(material);
+                  }}
+                  onDismiss={() => {
+                    setScanMatches([]);
+                    setScanMessage(null);
+                  }}
+                />
               <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
                 <Input
                   value={searchInput}
@@ -283,6 +328,10 @@ export function MaterialsPage() {
                 <Button className="hidden h-11 shrink-0 px-4 sm:inline-flex" onClick={() => setEditing("new")}>
                   Add material
                 </Button>
+                <Button type="button" variant="outline" className="h-11 shrink-0 bg-white px-4" onClick={printLabels}>
+                  Print labels
+                </Button>
+              </div>
               </div>
             }
             filters={() => (
@@ -395,7 +444,7 @@ export function MaterialsPage() {
                             {materialName(material)}
                           </button>
                           <SpecLine specs={material.specs} />
-                          <p className="mt-1 text-xs break-all text-muted-foreground">{material.sku}</p>
+                          <p className="mt-1 text-xs break-all text-muted-foreground">{material.czCode} · {material.sku}</p>
                           <div className="mt-1">
                             <LocationChips materialId={material.id} />
                           </div>
@@ -433,7 +482,7 @@ export function MaterialsPage() {
                   return (
                     <li key={material.id} data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <button type="button" className="text-left" onClick={() => openDetail(material)}>
-                        <p className="text-xs text-muted-foreground">{material.sku}</p>
+                        <p className="text-xs text-muted-foreground">{material.czCode} · {material.sku}</p>
                         <h2 className="font-semibold text-[#1c3144]">
                           {materialName(material)}
                         </h2>

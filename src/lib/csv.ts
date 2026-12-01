@@ -38,6 +38,7 @@ export function inventorySnapshotCsv(state: InventoryState): string {
   const specKeys = flattenedSpecKeys(materials);
   const header = [
     "SKU",
+    "CZ code",
     "Name",
     "Category",
     "Unit",
@@ -63,6 +64,7 @@ export function inventorySnapshotCsv(state: InventoryState): string {
     const suggested = reorderShortfall(material.minStock, onHand, stocked, consumable);
     return [
       material.sku,
+      material.czCode,
       materialNames(material),
       categoryPath(state.categories, material.categoryId),
       getUnit(material.unit).label,
@@ -84,6 +86,7 @@ export function movementsCsv(state: InventoryState): string {
     "Time (Melbourne)",
     "Type",
     "SKU",
+    "CZ code",
     "Name",
     "Unit",
     "Quantity",
@@ -103,6 +106,7 @@ export function movementsCsv(state: InventoryState): string {
       formatMelbourneTime(movement.at),
       movementTypeLabel(movement.type),
       material?.sku ?? "",
+      material?.czCode ?? "",
       material?.nameEn ?? "",
       material ? getUnit(material.unit).label : "",
       formatQty(movement.quantity),
@@ -123,6 +127,7 @@ export function movementsCsv(state: InventoryState): string {
 export function reorderCsv(state: InventoryState): string {
   const header = [
     "SKU",
+    "CZ code",
     "Name",
     "Category",
     "Unit",
@@ -139,6 +144,7 @@ export function reorderCsv(state: InventoryState): string {
   const explanation = "Suggestion only. No purchase order is sent. Suggested quantity is minimum stock minus on hand. Price is the lowest ex-GST offer.";
   const rows = getReorderSuggestions(state).map((item) => [
     item.material.sku,
+    item.material.czCode,
     item.material.nameEn,
     categoryPath(state.categories, item.material.categoryId),
     getUnit(item.material.unit).label,

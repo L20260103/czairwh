@@ -14,6 +14,8 @@ export interface Category {
 export interface Material {
   id: string;
   sku: string;
+  /** Coolzone barcode, assigned by the database. */
+  czCode: string;
   nameZh: string;
   nameEn: string;
   categoryId: string;

@@ -16,7 +16,7 @@ import { isUnitCode } from "@/lib/inventory/units";
 import { supabase } from "@/lib/supabase/client";
 
 const MATERIAL_COLUMNS =
-  "id, sku, name_zh, name_en, category_id, unit, location, min_stock, active, note, created_at, specs";
+  "id, sku, cz_code, name_zh, name_en, category_id, unit, location, min_stock, active, note, created_at, specs";
 const MOVEMENT_COLUMNS =
   "id, at, type, material_id, quantity, before_qty, after_qty, operator, job_number, recipient, supplier_id, reference, notes, location_code";
 const CATEGORY_COLUMNS = "id, name_zh, name_en, parent_id, sort_order, created_at";
@@ -102,6 +102,7 @@ function mapMaterial(value: unknown): Material {
   return {
     id: asString(row.id, "Material"),
     sku: asString(row.sku, "SKU"),
+    czCode: asString(row.cz_code, "CZ code"),
     nameZh,
     nameEn,
     categoryId: asString(row.category_id, "Category"),
@@ -304,6 +305,7 @@ function materialRow(material: Material) {
   return {
     id: material.id,
     sku: material.sku,
+    cz_code: material.czCode,
     name_zh: material.nameZh,
     name_en: material.nameEn,
     category_id: material.categoryId,
@@ -318,7 +320,9 @@ function materialRow(material: Material) {
 }
 
 export async function insertMaterial(material: Material): Promise<{ ok: true; material: Material } | RemoteFailure> {
-  const { data, error } = await supabase.from("materials").insert(materialRow(material)).select(MATERIAL_COLUMNS).single();
+  const { cz_code: czCode, ...withoutCode } = materialRow(material);
+  const row = czCode ? { ...withoutCode, cz_code: czCode } : withoutCode;
+  const { data, error } = await supabase.from("materials").insert(row).select(MATERIAL_COLUMNS).single();
   if (error) return failure(error, "Could not save the material");
   try {
     return { ok: true, material: mapMaterial(data) };
