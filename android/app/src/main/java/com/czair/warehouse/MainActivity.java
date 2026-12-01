@@ -1,27 +1,81 @@
 package com.czair.warehouse;
 
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
-import android.view.Window;
+import android.view.View;
+import androidx.activity.EdgeToEdge;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ScannerPlugin.class);
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-        Window window = getWindow();
-        int navy = Color.parseColor("#12609E");
-        window.setStatusBarColor(navy);
-        window.setNavigationBarColor(navy);
+        paintOpaqueBackground();
+        applySystemBars();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        applySystemBars();
+        paintOpaqueBackground();
         if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().setFocusable(true);
-            getBridge().getWebView().setFocusableInTouchMode(true);
-            getBridge().getWebView().requestFocus();
+            android.webkit.WebView webView = getBridge().getWebView();
+            webView.setFocusable(true);
+            webView.setFocusableInTouchMode(true);
+            webView.requestFocus();
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            webView.setBackgroundColor(pageColor());
+            if (isEmulator()) {
+                webView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            }
         }
+    }
+
+    /** The launch theme must not leave a tiled bitmap under a transparent WebView. */
+    private void paintOpaqueBackground() {
+        int color = pageColor();
+        getWindow().getDecorView().setBackgroundColor(color);
+        View content = findViewById(android.R.id.content);
+        if (content != null) content.setBackgroundColor(color);
+    }
+
+    private int pageColor() {
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return night ? Color.parseColor("#0B0C0E") : Color.parseColor("#F6F6F8");
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applySystemBars();
+    }
+
+    /** Transparent system bars. Icon colour follows the device theme so light and dark both stay readable. */
+    private void applySystemBars() {
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller == null) return;
+        controller.setAppearanceLightStatusBars(!night);
+        controller.setAppearanceLightNavigationBars(!night);
+    }
+
+    /** Hardware WebView layers screenshot as black on the emulator GPU. Real devices stay accelerated. */
+    private boolean isEmulator() {
+        String fingerprint = Build.FINGERPRINT == null ? "" : Build.FINGERPRINT;
+        String model = Build.MODEL == null ? "" : Build.MODEL;
+        String hardware = Build.HARDWARE == null ? "" : Build.HARDWARE;
+        return fingerprint.contains("generic")
+            || fingerprint.contains("emulator")
+            || model.contains("Emulator")
+            || model.contains("Android SDK built for")
+            || hardware.contains("goldfish")
+            || hardware.contains("ranchu");
     }
 }

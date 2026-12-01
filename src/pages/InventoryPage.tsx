@@ -164,7 +164,7 @@ export function InventoryPage() {
           </div>
         )}
       />
-      <p className="mb-3 text-xs text-muted-foreground">
+      <p className="mb-3 hidden text-xs text-muted-foreground lg:block">
         Showing {rows.length} / {universe.length}
       </p>
       {universe.length === 0 ? (

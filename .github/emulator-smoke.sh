@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Drive the installed APK at phone, opened-fold, and PDA sizes.
+set -euo pipefail
+
+test -f android/app/build/outputs/apk/debug/app-debug.apk
+sudo apt-get update -y
+sudo apt-get install -y python3-pil
+
+adb wait-for-device
+adb shell 'while [[ -z $(getprop sys.boot_completed) ]]; do sleep 2; done'
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
+mkdir -p emulator-artifacts
+cd emulator-artifacts
+
+not_black() {
+  python3 - "$1" << 'PY'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+sample = list(im.resize((64, 64)).getdata())
+dark = sum(1 for r, g, b in sample if r + g + b < 36)
+ratio = dark / len(sample)
+print(f"{sys.argv[1]} dark_ratio={ratio:.3f} size={im.size}")
+if ratio > 0.9:
+    sys.exit(1)
+PY
+}
+
+capture() {
+  local file="$1"
+  adb exec-out screencap -p > "$file"
+  if ! not_black "$file"; then
+    echo "exec-out frame is black, trying a device-side capture"
+    adb shell screencap -p "/sdcard/cz-frame.png"
+    adb pull /sdcard/cz-frame.png "$file"
+    not_black "$file"
+  fi
+}
+
+dismiss_anr() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 0
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || return 0
+  if ! grep -q "isn't responding" ui.xml; then
+    return 0
+  fi
+  echo "Dismissing an app-not-responding dialog"
+  local tap
+  tap="$(python3 - << 'PY'
+import re
+xml = open("ui.xml", encoding="utf-8", errors="replace").read()
+match = re.search(r'text="(?:Wait|Close app)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+if not match:
+    match = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*text="(?:Wait|Close app)"', xml)
+if match:
+    x1, y1, x2, y2 = map(int, match.groups())
+    print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+PY
+)"
+  if [ -n "$tap" ]; then
+    adb shell input tap $tap
+    sleep 2
+  fi
+}
+
+wait_painted() {
+  adb logcat -c || true
+  adb shell input keyevent KEYCODE_WAKEUP || true
+  adb shell wm dismiss-keyguard || true
+  adb shell am force-stop com.czair.warehouse
+  adb shell am start -W -n com.czair.warehouse/.MainActivity
+  local i
+  for i in $(seq 1 40); do
+    if adb logcat -d | grep -q CZ_APP_READY; then
+      echo "WebView painted"
+      sleep 3
+      return 0
+    fi
+    sleep 2
+  done
+  echo "CZ_APP_READY was not seen"
+  adb logcat -d | tail -n 80
+  return 1
+}
+
+require_focus() {
+  local name="$1"
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | tee "${name}-focus.txt"
+  if ! grep -q 'com.czair.warehouse/.MainActivity' "${name}-focus.txt"; then
+    echo "Warehouse app is not the focused window"
+    adb logcat -d | tail -n 60 | tee "${name}-log.txt"
+    return 1
+  fi
+}
+
+focus_app() {
+  local name="$1"
+  local i
+  for i in 1 2 3; do
+    wait_painted
+    dismiss_anr
+    if require_focus "$name"; then
+      return 0
+    fi
+    echo "Bringing the app forward (attempt ${i})"
+  done
+  return 1
+}
+
+tap_products() {
+  local mode="$1" width="$2" height="$3"
+  if [ "$mode" = "fold" ]; then
+    # Side rail. Measured on a 2176x1812 capture: the Products icon sits near y=930.
+    adb shell input tap 100 930
+  else
+    adb shell input tap $((width * 58 / 100)) $((height * 92 / 100))
+  fi
+}
+
+tap_first_item() {
+  local mode="$1" width="$2" height="$3"
+  if [ "$mode" = "fold" ]; then
+    adb shell input tap $((width * 35 / 100)) 560
+  else
+    adb shell input tap $((width / 2)) $((height * 42 / 100))
+  fi
+}
+
+drive() {
+  local name="$1" width="$2" height="$3" density="$4" mode="$5"
+  adb shell wm size "${width}x${height}"
+  adb shell wm density "$density"
+  local i
+  for i in $(seq 1 15); do
+    if adb shell wm size | grep -q "${width}x${height}"; then
+      break
+    fi
+    sleep 1
+  done
+  sleep 2
+  focus_app "$name"
+  capture "${name}-home.png"
+  dismiss_anr
+  require_focus "$name"
+  capture "${name}-home.png"
+  # Swipe inside the list. Starting at 55% avoids the status bar and the notification shade.
+  adb shell input swipe $((width / 2)) $((height * 55 / 100)) $((width / 2)) $((height * 80 / 100)) 400
+  sleep 1
+  adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 40 / 100)) 300
+  sleep 2
+  adb shell dumpsys gfxinfo com.czair.warehouse framestats > "${name}-gfxinfo.txt" || true
+  tap_products "$mode" "$width" "$height"
+  sleep 3
+  require_focus "$name"
+  capture "${name}-products.png"
+  tap_first_item "$mode" "$width" "$height"
+  sleep 3
+  require_focus "$name"
+  capture "${name}-item.png"
+  adb shell input keyevent 4
+  sleep 1
+}
+
+drive phone 1080 2400 420 phone
+drive fold 2176 1812 420 fold
+drive pda 720 1440 320 phone
+echo "emulator smoke finished"

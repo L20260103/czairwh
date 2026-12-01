@@ -1,0 +1,152 @@
+import type { Page, Route } from "@playwright/test";
+
+const now = new Date().toISOString();
+const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+
+const NAMES = [
+  ["m1", "CZ00001", "Test Block", "c1", "piece", 4, 1, "A1-1", false],
+  ["m2", "CZ00002", "Flexible duct 150", "c1", "metre", 24, 10, "A1-2", false],
+  ["m3", "CZ00003", "Flexible duct 200", "c1", "metre", 8, 10, "A1-3", true],
+  ["m4", "CZ00004", "Rigid duct 150", "c1", "length", 16, 4, "A2-1", false],
+  ["m5", "CZ00005", "Elbow 90 150", "c2", "piece", 30, 6, "B1-1", false],
+  ["m6", "CZ00006", "Elbow 45 150", "c2", "piece", 2, 6, "B1-2", true],
+  ["m7", "CZ00007", "Y branch 150", "c2", "piece", 11, 2, "B1-3", false],
+  ["m8", "CZ00008", "Joiner 150", "c2", "piece", 40, 8, "B2-1", false],
+  ["m9", "CZ00009", "Damper 150", "c2", "piece", 5, 2, "B2-2", false],
+  ["m10", "CZ00010", "Grille 300x150", "c2", "piece", 7, 2, "B2-3", false],
+  ["m11", "CZ00011", "Foil tape", "c3", "roll", 14, 4, "C1-1", false],
+  ["m12", "CZ00012", "Duct tape", "c3", "roll", 1, 4, "C1-1", true],
+  ["m13", "CZ00013", "Cable ties 200", "c3", "box", 22, 5, "C1-2", false],
+  ["m14", "CZ00014", "Mastic sealant", "c3", "piece", 9, 3, "C1-2", false],
+  ["m15", "CZ00015", "Hangar strap", "c3", "roll", 6, 2, "C1-3", false],
+  ["m16", "CZ00016", "Screws 10g", "c3", "box", 3, 2, "C2-1", false],
+  ["m17", "CZ00017", "Wall bracket", "c2", "pair", 12, 4, "B3-1", false],
+  ["m18", "CZ00018", "Canvas connector", "c1", "piece", 18, 4, "A3-1", false],
+  ["m19", "CZ00019", "Reducer 200-150", "c2", "piece", 0, 2, "B3-2", true],
+  ["m20", "CZ00020", "Cap 150", "c2", "piece", 15, 4, "B3-3", false],
+  ["m21", "CZ00021", "Worm drive clamp", "c3", "piece", 48, 10, "C2-2", false],
+  ["m22", "CZ00022", "Spin-in collar", "c2", "piece", 6, 2, "B4-1", false],
+] as const;
+
+const tables: Record<string, unknown[]> = {
+  categories: [
+    { id: "c1", name_zh: "", name_en: "Ducting", parent_id: null, sort_order: 1, created_at: now },
+    { id: "c2", name_zh: "", name_en: "Fittings", parent_id: null, sort_order: 2, created_at: now },
+    { id: "c3", name_zh: "", name_en: "Consumables", parent_id: null, sort_order: 3, created_at: now },
+  ],
+  materials: NAMES.map(([id, sku, name, category, unit, onHand, min, location, restock]) => ({
+    id,
+    sku,
+    cz_code: sku,
+    name_zh: "",
+    name_en: name,
+    category_id: category,
+    unit,
+    location,
+    min_stock: min,
+    active: true,
+    note: "",
+    created_at: now,
+    specs: {},
+    needs_restock: restock,
+  })),
+  suppliers: [{ id: "s1", name: "Ideal", contact: "", notes: "", updated_at: now }],
+  supplier_products: [
+    {
+      id: "o1",
+      material_id: "m1",
+      supplier_id: "s1",
+      supplier_code: "CRBB",
+      supplier_product_name: "Block",
+      price_ex_gst: 8,
+      currency: "AUD",
+      notes: "",
+      updated_at: now,
+    },
+  ],
+  stock_movements: NAMES.flatMap(([id, , , , , onHand], index) => {
+    const issuedToday = index === 1 || index === 4 || index === 10;
+    const rows = [
+      {
+        id: `mv-${id}`,
+        at: yesterday,
+        type: "receipt",
+        material_id: id,
+        quantity: onHand + (issuedToday ? 1 : 0),
+        before_qty: 0,
+        after_qty: onHand + (issuedToday ? 1 : 0),
+        operator: "Jack Li",
+        job_number: "",
+        recipient: "",
+        supplier_id: "s1",
+        reference: "",
+        notes: "",
+        location_code: "",
+      },
+    ];
+    if (issuedToday) {
+      rows.push({
+        id: `iss-${id}`,
+        at: now,
+        type: "issue",
+        material_id: id,
+        quantity: 1,
+        before_qty: onHand + 1,
+        after_qty: onHand,
+        operator: "Jack Li",
+        job_number: "J-2401",
+        recipient: "Sam Sun",
+        supplier_id: null,
+        reference: "",
+        notes: "",
+        location_code: "",
+      });
+    }
+    return rows;
+  }),
+  employees: [{ id: "e1", name: "Jack Li", active: true, sort_order: 1, created_at: now }],
+  app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
+  restock_log: [],
+  storage_locations: [{ code: "A1-1", zone: "A", bay: "A", col: 1, level: 1, sort: 1, notes: "" }],
+  material_locations: [],
+};
+
+function tableFrom(url: URL): string {
+  const parts = url.pathname.split("/");
+  return parts[parts.length - 1] ?? "";
+}
+
+/** Answers Supabase from memory. Nothing is sent to the live project. */
+export async function mockSupabase(page: Page) {
+  const writes: string[] = [];
+  await page.route("**://*.supabase.co/**", async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (!url.pathname.includes("/rest/v1/")) {
+      await route.fulfill({ status: 200, body: "{}" });
+      return;
+    }
+    const table = tableFrom(url);
+    const method = request.method();
+    if (method === "GET" || method === "HEAD") {
+      const rows = tables[table] ?? [];
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` },
+        body: JSON.stringify(rows),
+      });
+      return;
+    }
+    writes.push(`${method} ${table}`);
+    const body = request.postDataJSON() as Record<string, unknown> | null;
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify(body ?? { id: "new" }),
+    });
+  });
+  return {
+    writes: () => writes.slice(),
+  };
+}

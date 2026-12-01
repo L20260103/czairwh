@@ -1,0 +1,28 @@
+name: Docs
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: App changes must update the README and changelog
+        run: |
+          set -euo pipefail
+          base="origin/${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          files="$(git diff --name-only "$base"...HEAD)"
+          echo "$files"
+          if echo "$files" | grep -Eq '^(src/|android/|e2e/)'; then
+            echo "$files" | grep -qx 'README.md'
+            echo "$files" | grep -qx 'CHANGELOG.md'
+          fi

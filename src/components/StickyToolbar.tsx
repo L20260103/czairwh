@@ -49,7 +49,7 @@ export function StickyToolbar({ children, className }: { children: ReactNode; cl
       ref={ref}
       data-slot="sticky-toolbar"
       data-testid="sticky-toolbar"
-      className={cn("sticky z-20 min-w-0 border-b border-[#e8f1f6] bg-white pt-2 pb-3", className)}
+      className={cn("z-20 min-w-0 border-b border-[#e8f1f6] bg-white pt-2 pb-3 max-lg:relative max-lg:mb-3 lg:sticky", className)}
       style={{ top: "calc(var(--app-frame-inset, 0px) + var(--app-header-offset, 0px) - 1px)" }}
     >
       {children}
@@ -65,13 +65,17 @@ export function StickySearch({
   search,
   filters,
   filtersActive = false,
+  mobileActions,
 }: {
   search: ReactNode;
   filters?: () => ReactNode;
   filtersActive?: boolean;
+  /** Phone chips that sit on one row. Receives the opener for the filters sheet. */
+  mobileActions?: (openFilters: () => void) => ReactNode;
 }) {
   const desktop = useAppLayout() === "desktop";
   const [open, setOpen] = useState(false);
+  const openFilters = () => setOpen(true);
   return (
     <>
       <StickyToolbar>
@@ -79,18 +83,20 @@ export function StickySearch({
           {search}
           {filters && desktop ? <div className="min-w-0">{filters()}</div> : null}
           {filters && !desktop ? (
-            <button
-              type="button"
-              className={cn(
-                "flex h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-medium",
-                filtersActive ? "bg-[#e7f4fb] text-[#12609e]" : "bg-[#f4f7f9] text-[#1c3144]",
-              )}
-              aria-expanded={open}
-              onClick={() => setOpen(true)}
-            >
-              <span>Filters</span>
-              <span className="text-xs font-semibold">{filtersActive ? "On" : ""}</span>
-            </button>
+            mobileActions ? (
+              mobileActions(openFilters)
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={cn("oui-chip", filtersActive && "oui-chip-on")}
+                  aria-expanded={open}
+                  onClick={openFilters}
+                >
+                  Filters{filtersActive ? " · On" : ""}
+                </button>
+              </div>
+            )
           ) : null}
         </div>
       </StickyToolbar>

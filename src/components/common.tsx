@@ -109,7 +109,8 @@ export function FormField({
 /** 空列表提示。 */
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-[#d5e3ee] bg-[#f8fbfd] px-4 py-10 text-center">
+    <div className="oui-empty rounded-2xl border border-dashed border-[#d5e3ee] bg-[#f8fbfd] px-4 py-10 text-center max-lg:border-0">
+      <div className="oui-empty-mark" aria-hidden />
       <p className="font-medium text-[#2b2b2b]">{title}</p>
       {children ? <div className="mt-1 text-sm text-muted-foreground">{children}</div> : null}
     </div>

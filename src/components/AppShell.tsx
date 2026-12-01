@@ -1,9 +1,11 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
   Boxes,
   ChevronRight,
+  ChevronUp,
+  Search,
   ClipboardList,
   PackagePlus,
   ExternalLink,
@@ -25,6 +27,9 @@ import { toast } from "sonner";
 import logoFull from "@/assets/czair-logo.png";
 import logoMark from "@/assets/czair-mark.png";
 import { SCAN_SEARCH_PLACEHOLDER, ScanSearchField } from "@/components/ScanSearchField";
+import { CommonStar } from "@/components/CommonStar";
+import { PullToRefresh } from "@/components/PullToRefresh";
+import { ScanCapture } from "@/components/ScanCapture";
 import { useElementHeightVar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -34,9 +39,12 @@ import { Toaster } from "@/components/ui/sonner";
 import { downloadFile, inventorySnapshotCsv, movementsCsv, reorderCsv } from "@/lib/csv";
 import { countBalanceMismatches } from "@/lib/inventory/inventory";
 import { resolveScan } from "@/lib/inventory/scan";
+import { cameraScanSupported, configureNativeScanner, listenForHardwareScan, nativeScannerStatus, startNativeScan } from "@/lib/scanner";
+import { loadScannerSettings } from "@/lib/scannerProfiles";
 import { goBack, Link, replaceHash, usePathname, useSearchParams } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
+import { useLocations } from "@/store/LocationProvider";
 
 interface NavItem {
   href: string;
@@ -57,6 +65,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/suppliers", label: "Suppliers", icon: Store },
   { href: "/categories", label: "Categories", icon: Tags },
   { href: "/employees", label: "Employees", icon: Users },
+  { href: "/scanner", label: "Scanner", icon: ScanLine },
 ];
 
 /** Phone tabs. Everything else is behind More. */
@@ -83,6 +92,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/suppliers": "Suppliers",
   "/categories": "Categories",
   "/employees": "Employees",
+  "/scanner": "Scanner",
 };
 
 function pageTitle(pathname: string, type: string | null): string {
@@ -103,6 +113,17 @@ function pageTitle(pathname: string, type: string | null): string {
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels"]);
+
+function focusPageSearch() {
+  const field = document.querySelector(
+    "main input[aria-label*='Search' i], main input[aria-label*='Scan' i], main input[type='search']",
+  );
+  if (!(field instanceof HTMLInputElement)) return;
+  field.scrollIntoView({ block: "center", behavior: "smooth" });
+  field.focus();
 }
 
 function TradifyLink({ className }: { className?: string }) {
@@ -221,10 +242,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const { ready, loadError, state, persistError, reload } = useInventory();
-  const [pull, setPull] = useState(0);
+  const locations = useLocations();
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
+  const [scrollDeep, setScrollDeep] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [tabTip, setTabTip] = useState<string | null>(null);
+  const tipTimer = useRef<number | null>(null);
   const [scanValue, setScanValue] = useState("");
   const [scanFlash, setScanFlash] = useState<"ok" | "bad" | null>(null);
   const [compactTitle, setCompactTitle] = useState(false);
@@ -237,13 +266,66 @@ export function AppShell({ children }: { children: ReactNode }) {
     (pathname.startsWith("/suppliers/") && pathname.length > "/suppliers/".length);
   const item = state.materials.find((material) => material.id === params.get("item"));
   const title = item ? item.nameEn.trim() || item.sku : pageTitle(pathname, params.get("type"));
+  const activeTab = moreOpen ? 4 : PHONE_TABS.findIndex((tab) => isActive(pathname, tab.href));
+
+  function armTip(label: string) {
+    if (tipTimer.current) window.clearTimeout(tipTimer.current);
+    tipTimer.current = window.setTimeout(() => setTabTip(label), 420);
+  }
+
+  function clearTip() {
+    if (tipTimer.current) window.clearTimeout(tipTimer.current);
+    tipTimer.current = null;
+    setTabTip(null);
+  }
 
   useEffect(() => {
     setCompactTitle(window.scrollY > 28);
-    const onScroll = () => setCompactTitle(window.scrollY > 28);
+    setChromeHidden(false);
+    setScrollDeep(false);
+    let last = window.scrollY;
+    let frame = 0;
+    let hidden = false;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const delta = y - last;
+        const atTop = y <= 4;
+        const atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 8;
+        if (atTop || atEnd || delta < -8) hidden = false;
+        else if (delta > 8) hidden = true;
+        last = y;
+        setCompactTitle(y > 28);
+        setChromeHidden((current) => (current === hidden ? current : hidden));
+        const deep = y > window.innerHeight * 2;
+        setScrollDeep((current) => (current === deep ? current : deep));
+      });
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [pathname]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const onResize = () => setKeyboardOpen(window.innerHeight - viewport.height > 120);
+    viewport.addEventListener("resize", onResize);
+    return () => viewport.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      setOverlayOpen(document.querySelector("[data-slot='dialog-content'], [data-slot='sheet-content']") !== null);
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let startX = 0;
@@ -284,6 +366,28 @@ export function AppShell({ children }: { children: ReactNode }) {
       const kind = (event as CustomEvent<string>).detail === "ok" ? "ok" : "bad";
       flash(kind);
     }
+    function applyCode(code: string) {
+      const matches = resolveScan(code, state.materials, state.supplierProducts);
+      if (matches.length === 1) {
+        flash("ok");
+        toast.success(matches[0].material.nameEn.trim() || matches[0].material.sku);
+        window.location.hash = `#/materials?item=${encodeURIComponent(matches[0].material.id)}`;
+        return;
+      }
+      flash("bad");
+      if (matches.length > 1) {
+        setScanValue(code);
+        setScanOpen(true);
+        toast.message("Several materials use that code. Choose one.");
+        return;
+      }
+      toast.error(`No material for ${code}`);
+    }
+    function onHardware(event: Event) {
+      if (event.defaultPrevented) return;
+      const code = (event as CustomEvent<string>).detail?.trim();
+      if (code) applyCode(code);
+    }
     function onKeyDown(event: KeyboardEvent) {
       if (window.innerWidth >= 1024) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
@@ -299,21 +403,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (!wasRapid || code.length < 3) return;
         event.preventDefault();
         event.stopPropagation();
-        const matches = resolveScan(code, state.materials, state.supplierProducts);
-        if (matches.length === 1) {
-          flash("ok");
-          toast.success(matches[0].material.nameEn.trim() || matches[0].material.sku);
-          window.location.hash = `#/materials?item=${encodeURIComponent(matches[0].material.id)}`;
-          return;
-        }
-        flash("bad");
-        if (matches.length > 1) {
-          setScanValue(code);
-          setScanOpen(true);
-          toast.message("Several materials use that code. Choose one.");
-          return;
-        }
-        toast.error(`No material for ${code}`);
+        applyCode(code);
         return;
       }
       if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -328,12 +418,46 @@ export function AppShell({ children }: { children: ReactNode }) {
       buffer += event.key;
     }
     window.addEventListener("cz-scan-result", onResult);
+    window.addEventListener("cz-hardware-scan", onHardware);
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
       window.removeEventListener("cz-scan-result", onResult);
+      window.removeEventListener("cz-hardware-scan", onHardware);
       window.removeEventListener("keydown", onKeyDown, true);
     };
   }, [state.materials, state.supplierProducts]);
+
+  useEffect(() => {
+    void configureNativeScanner();
+    let stop = () => {};
+    void listenForHardwareScan((code) => {
+      window.dispatchEvent(new CustomEvent("cz-hardware-scan", { detail: code, cancelable: true }));
+    }).then((cleanup) => {
+      stop = cleanup;
+    });
+    return () => stop();
+  }, []);
+
+  async function beginScan() {
+    const status = await nativeScannerStatus();
+    if (status?.detected) {
+      setScanning(true);
+      try {
+        await startNativeScan(loadScannerSettings().timeoutMs);
+      } catch {
+        window.dispatchEvent(new CustomEvent("cz-scan-result", { detail: "bad" }));
+        toast.error("No scan");
+      } finally {
+        setScanning(false);
+      }
+      return;
+    }
+    if (cameraScanSupported()) {
+      setCameraOpen(true);
+      return;
+    }
+    setScanOpen(true);
+  }
 
   function openScanned(materialId: string) {
     setScanOpen(false);
@@ -352,44 +476,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     downloadFile(file.name, `\uFEFF${file.body}`, "text/csv;charset=utf-8");
     toast.success(`Downloaded ${file.name}`);
   }
-
-  useEffect(() => {
-    if (window.innerWidth >= 1024) return;
-    let startY = 0;
-    let tracking = false;
-    let distance = 0;
-    const onStart = (event: TouchEvent) => {
-      if (window.scrollY > 2) return;
-      startY = event.touches[0]?.clientY ?? 0;
-      tracking = true;
-      distance = 0;
-    };
-    const onMove = (event: TouchEvent) => {
-      if (!tracking) return;
-      const dy = (event.touches[0]?.clientY ?? 0) - startY;
-      if (dy <= 0 || window.scrollY > 2) {
-        distance = 0;
-        setPull(0);
-        return;
-      }
-      distance = Math.min(72, dy * 0.45);
-      setPull(distance);
-    };
-    const onEnd = () => {
-      if (distance > 56) reload();
-      distance = 0;
-      tracking = false;
-      setPull(0);
-    };
-    window.addEventListener("touchstart", onStart, { passive: true });
-    window.addEventListener("touchmove", onMove, { passive: true });
-    window.addEventListener("touchend", onEnd);
-    return () => {
-      window.removeEventListener("touchstart", onStart);
-      window.removeEventListener("touchmove", onMove);
-      window.removeEventListener("touchend", onEnd);
-    };
-  }, [reload]);
 
   if (!ready) {
     return (
@@ -423,16 +509,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh bg-[#f3f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
+    <div className="min-h-dvh bg-[#f6f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
-      {pull > 0 ? (
-        <div
-          className="pull-indicator pointer-events-none fixed left-1/2 z-40 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#12609e] shadow-sm lg:hidden"
-          style={{ top: `calc(3.5rem + env(safe-area-inset-top) + ${Math.round(pull)}px)` }}
-        >
-          {pull > 56 ? "Release to refresh" : "Pull to refresh"}
-        </div>
-      ) : null}
       <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
         <nav
           className="sticky top-0 hidden h-dvh flex-col items-stretch gap-1 overflow-y-auto border-r border-[#e8f0f6] bg-white px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-3 md:flex lg:hidden"
@@ -471,12 +549,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className="min-w-0 max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))] lg:rounded-r-[24px] lg:rounded-l-none">
+        <div className={cn("min-w-0 lg:rounded-r-[24px] lg:rounded-l-none", drilled || compactTitle ? "max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))]" : "max-lg:pt-[env(safe-area-inset-top)]")}>
           <header
             ref={headerRef}
-            className="sticky z-30 border-b border-[#eef3f7] bg-white/95 backdrop-blur-md max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
+            className="sticky z-30 border-b border-[#eef3f7] bg-white/95 backdrop-blur-md max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-blur-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
           >
-            <div className="flex h-14 items-center gap-1 px-2 lg:hidden">
+            <div className={cn("flex h-14 items-center gap-1 px-2 lg:hidden", !drilled && !compactTitle && "max-lg:hidden")}>
               {drilled ? (
                 <button
                   type="button"
@@ -487,7 +565,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <ArrowLeft className="size-6" strokeWidth={1.75} />
                 </button>
               ) : (
-                <Logo compact className="ml-1 md:hidden" />
+                <span className="w-3" />
               )}
               <h1
                 className={cn(
@@ -497,6 +575,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {title}
               </h1>
+              {item ? <CommonStar czCode={item.czCode} /> : null}
+              {compactTitle && !drilled && LIST_ROUTES.has(pathname) ? (
+                <button
+                  type="button"
+                  className="grid size-11 place-items-center rounded-full text-[#12609e]"
+                  aria-label="Search"
+                  onClick={focusPageSearch}
+                >
+                  <Search className="size-5" strokeWidth={1.75} />
+                </button>
+              ) : null}
             </div>
             <div className="hidden flex-wrap items-center gap-2 px-3 py-3 lg:flex lg:flex-nowrap lg:px-6">
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -551,79 +640,106 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
+          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(92px+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
+            <PullToRefresh
+              enabled
+              onRefresh={async () => {
+                await Promise.all([reload(), locations.reload()]);
+              }}
+            >
             <div key={pathname} className="app-rise">
               {drilled ? null : (
-                <p aria-hidden className="app-large-title pt-1 pb-3 text-[34px] leading-none font-bold tracking-tight text-[#1c3144] lg:hidden">{title}</p>
+                <p aria-hidden className="app-large-title pt-1 pb-3 text-[32px] leading-none font-bold tracking-tight text-[#1c3144] lg:hidden">{title}</p>
               )}
               {children}
             </div>
+            </PullToRefresh>
           </main>
         </div>
       </div>
 
-      <button
-        type="button"
-        className={cn(
-          "fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-[#12609e] text-white shadow-[0_12px_28px_-10px_rgba(18,96,158,0.8)] md:hidden",
-          (params.has("item") ||
-            ["/materials", "/inventory", "/map", "/suppliers", "/history", "/reorder", "/move"].some(
-              (path) => pathname === path || pathname.startsWith(`${path}/`),
-            )) &&
-            "hidden",
-        )}
-        style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
-        aria-label="Scan"
-        onClick={() => setScanOpen(true)}
-      >
-        <ScanLine className="size-7" strokeWidth={1.75} />
-      </button>
+      {scrollDeep && !keyboardOpen && !overlayOpen ? (
+        <button
+          type="button"
+          data-testid="scroll-top"
+          className="phone-top fixed left-1/2 z-40 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-white text-[#12609e] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] md:hidden"
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 16px + 60px + 12px)" }}
+          aria-label="Scroll to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <ChevronUp className="size-5" strokeWidth={1.75} />
+        </button>
+      ) : null}
 
-      <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e6eef3] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgba(18,96,158,0.45)] md:hidden"
-        aria-label="Mobile"
+      <div
+        data-testid="phone-chrome"
+        data-chrome={chromeHidden || keyboardOpen || overlayOpen || moreOpen || scanOpen || cameraOpen || scanning ? "hidden" : "shown"}
+        className={cn(
+          "phone-dock pointer-events-none fixed inset-x-4 z-40 flex items-center justify-center gap-3 md:hidden",
+          (chromeHidden || keyboardOpen || overlayOpen || moreOpen || scanOpen || cameraOpen || scanning) && "phone-dock-hidden",
+        )}
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
       >
-        <ul className="grid grid-cols-5">
+        <nav className="phone-capsule pointer-events-auto" aria-label="Mobile">
+          <span
+            aria-hidden
+            className="phone-capsule-thumb"
+            style={{ transform: `translate3d(calc(${Math.max(activeTab, 0)} * 100%), -50%, 0)`, opacity: activeTab < 0 ? 0 : 1 }}
+          />
           {PHONE_TABS.map((item) => {
-            const active = isActive(pathname, item.href) && !params.has("item");
+            const active = isActive(pathname, item.href) && !moreOpen;
             const Icon = item.icon;
             return (
-              <li key={item.href}>
-                <a
-                  href={`#${item.href}`}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium",
-                    active ? "text-[#12609e]" : "text-[#5c6d7a]",
-                  )}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    replaceHash(item.href);
-                  }}
-                >
-                  <span className={cn("grid size-9 place-items-center rounded-2xl", active && "bg-[#e7f4fb]")}>
-                    <Icon className="size-6" strokeWidth={1.75} />
-                  </span>
-                  {item.label}
-                </a>
-              </li>
+              <a
+                key={item.href}
+                href={`#${item.href}`}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
+                title={item.label}
+                className={cn("phone-tab", active && "phone-tab-active")}
+                onPointerDown={() => armTip(item.label)}
+                onPointerUp={clearTip}
+                onPointerLeave={clearTip}
+                onPointerCancel={clearTip}
+                onClick={(event) => {
+                  event.preventDefault();
+                  clearTip();
+                  replaceHash(item.href);
+                }}
+              >
+                <Icon className="size-6" strokeWidth={1.75} />
+                {tabTip === item.label ? <span className="phone-tab-tip">{item.label}</span> : null}
+              </a>
             );
           })}
-          <li>
-            <button
-              type="button"
-              className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#5c6d7a]"
-              aria-expanded={moreOpen}
-              onClick={() => setMoreOpen(true)}
-            >
-              <span className="grid size-9 place-items-center rounded-2xl">
-                <MoreHorizontal className="size-6" strokeWidth={1.75} />
-              </span>
-              More
-            </button>
-          </li>
-        </ul>
-      </nav>
+          <button
+            type="button"
+            className={cn("phone-tab", moreOpen && "phone-tab-active")}
+            aria-label="More"
+            aria-expanded={moreOpen}
+            title="More"
+            onPointerDown={() => armTip("More")}
+            onPointerUp={clearTip}
+            onPointerLeave={clearTip}
+            onPointerCancel={clearTip}
+            onClick={() => {
+              clearTip();
+              setMoreOpen(true);
+            }}
+          >
+            <MoreHorizontal className="size-6" strokeWidth={1.75} />
+            {tabTip === "More" ? <span className="phone-tab-tip">More</span> : null}
+          </button>
+        </nav>
+        <button
+          type="button"
+          className="pointer-events-auto grid size-[60px] shrink-0 place-items-center rounded-full bg-primary text-white shadow-[0_10px_24px_-12px_rgba(18,96,158,0.9)]"
+          aria-label="Scan"
+          onClick={() => void beginScan()}
+        >
+          <ScanLine className="size-7" strokeWidth={1.75} />
+        </button>
+      </div>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent side="bottom" className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
@@ -667,6 +783,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
 
+      {scanning ? (
+        <div className="pointer-events-none fixed inset-0 z-[75] grid place-items-center bg-[#0b0f14]/55 lg:hidden" data-testid="scanning">
+          <div className="scan-laser h-1 w-48 rounded-full bg-[#2a93d0]" />
+          <p className="mt-4 text-sm font-medium text-white">Scanning…</p>
+        </div>
+      ) : null}
+      {cameraOpen ? (
+        <ScanCapture
+          onCode={(code) => {
+            setCameraOpen(false);
+            window.dispatchEvent(new CustomEvent("cz-hardware-scan", { detail: code, cancelable: true }));
+          }}
+          onClose={() => setCameraOpen(false)}
+        />
+      ) : null}
       <Sheet open={scanOpen} onOpenChange={setScanOpen}>
         <SheetContent side="bottom" className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
           <SheetHeader>

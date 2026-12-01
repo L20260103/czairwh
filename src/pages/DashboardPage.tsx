@@ -1,13 +1,13 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Boxes, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
+import { Boxes, ChevronRight, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common";
-import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { movementTypeLabel } from "@/lib/format";
-import { movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
+import { materialName, movementTypeLabel } from "@/lib/format";
+import { getUnit } from "@/lib/inventory/units";
+import { formatQty, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { Link } from "@/lib/router";
 import { useAppLayout } from "@/lib/layout";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,11 @@ export function DashboardPage() {
   const layout = useAppLayout();
   const [moveType, setMoveType] = useState<MovementType | null>(null);
   const recent = movementsNewestFirst(state).slice(0, 6);
+  const preview = recent.slice(0, 3);
+  const lowStock = state.materials.filter((material) => material.needsRestock).length;
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const todayCount = state.movements.filter((row) => Date.parse(row.at) >= startOfDay.getTime()).length;
   const stockedIds = stockedMaterialIds(state);
   const stockedCount = state.materials.reduce((count, material) => count + (stockedIds.has(material.id) ? 1 : 0), 0);
   const stats: { href: string; label: string; value: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
@@ -63,7 +68,97 @@ export function DashboardPage() {
     <div>
       <PageHeader title="Dashboard" />
 
-      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-3 md:gap-3">
+      {layout !== "desktop" ? (
+        <section className="oui-home" aria-label="Warehouse">
+          <Link href="/inventory" className="oui-hero app-card">
+            <p className="oui-kicker">Stocked</p>
+            <p className="oui-hero-num">
+              <CountUp value={String(stockedCount)} />
+            </p>
+            <p className="oui-hero-caption">Stocked materials</p>
+          </Link>
+          <Link href="/history" className="oui-side app-card" style={{ animationDelay: "40ms" }}>
+            <p className="oui-kicker">History</p>
+            <p className="oui-side-num">
+              <CountUp value={String(state.movements.length)} />
+            </p>
+            <p className="oui-hero-caption">Movements</p>
+          </Link>
+          <div className="oui-action-row">
+            {QUICK_ACTIONS.map((action) => {
+              const Icon = action.icon;
+              return (
+                <button
+                  key={action.type}
+                  type="button"
+                  className="oui-action"
+                  onClick={() => {
+                    window.location.hash = `#/move?type=${action.type}`;
+                  }}
+                >
+                  <Icon className="size-5" strokeWidth={1.75} />
+                  {action.label}
+                </button>
+              );
+            })}
+          </div>
+          {lowStock > 0 ? (
+            <Link href="/low-stock" className="oui-attention oui-span">
+              <span>{lowStock}</span>
+              <span className="flex-1">Need restock</span>
+              <ChevronRight className="size-5" />
+            </Link>
+          ) : null}
+          <Link href="/history" className="oui-panel oui-span">
+            <div className="flex items-baseline justify-between">
+              <p className="oui-kicker">Today</p>
+              <p className="text-sm font-semibold text-[#12609e]">All history</p>
+            </div>
+            <p className="oui-side-num">{todayCount}</p>
+            <p className="oui-hero-caption">Movements recorded today</p>
+          </Link>
+          <section className="oui-panel oui-span">
+            <p className="oui-kicker">Recent</p>
+            <ul>
+              {preview.map((row) => {
+                const material = state.materials.find((item) => item.id === row.materialId);
+                const Icon = row.type === "receipt" ? PackagePlus : row.type === "return" ? Undo2 : PackageMinus;
+                return (
+                  <li key={row.id} className="oui-move">
+                    <span className="oui-move-icon" aria-hidden>
+                      <Icon className="size-4" strokeWidth={1.75} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{material ? materialName(material) : "Material"}</span>
+                      <span className="block text-xs text-[#8e8e93]">{movementTypeLabel(row.type)}</span>
+                    </span>
+                    <span className="oui-move-qty">
+                      {formatQty(row.quantity)}
+                      <span>{material ? getUnit(material.unit).label : ""}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <Link href="/common" className="oui-panel oui-span">
+            <span className="font-semibold text-[#1c1c1e]">Common items</span>
+            <span className="mt-2 flex flex-wrap gap-2">
+              {state.commonItems.length === 0 ? (
+                <span className="text-sm font-normal text-[#8e8e93]">Star an item to keep it here.</span>
+              ) : (
+                state.commonItems.slice(0, 4).map((code) => (
+                  <span key={code} className="oui-chip">
+                    {state.materials.find((material) => material.czCode === code)?.nameEn || code}
+                  </span>
+                ))
+              )}
+            </span>
+          </Link>
+        </section>
+      ) : null}
+
+      <div className={cn("grid grid-cols-1 items-stretch gap-2 sm:grid-cols-3 md:gap-3", layout !== "desktop" && "hidden")}>
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -123,18 +218,7 @@ export function DashboardPage() {
           </div>
           <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} summary />
         </section>
-      ) : (
-        <div className="mt-3">
-          <MobileDisclosure title="Recent movements">
-            <div className="mb-2 flex justify-end">
-              <Link href="/history" className="text-sm font-medium text-[#12609e]">
-                All history
-              </Link>
-            </div>
-            <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} summary />
-          </MobileDisclosure>
-        </div>
-      )}
+      ) : null}
 
       {moveType ? (
         <Dialog open onOpenChange={(open) => !open && setMoveType(null)}>

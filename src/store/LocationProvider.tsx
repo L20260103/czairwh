@@ -16,7 +16,7 @@ interface LocationContextValue {
   error: string | null;
   locations: StorageLocation[];
   placements: MaterialPlacement[];
-  reload: () => void;
+  reload: () => Promise<void>;
   placeMaterial: (input: {
     materialId: string;
     locationCode: string;
@@ -91,9 +91,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       error,
       locations,
       placements,
-      reload: () => {
-        void refresh();
-      },
+      reload: () => refresh(),
       placeMaterial: async (input) => {
         const saved = await placeMaterial(input);
         if (!saved.ok) return saved;

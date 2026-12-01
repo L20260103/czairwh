@@ -74,7 +74,7 @@ export function CommonPage() {
         <EmptyState title="No common items yet" />
       ) : (
         <div className="grid gap-6">
-          <p className="text-xs text-muted-foreground">
+          <p className="hidden text-xs text-muted-foreground lg:block">
             {count} {count === 1 ? "item" : "items"}
           </p>
           {groups.map((group) => (

@@ -60,7 +60,7 @@ export interface InventoryContextValue {
   loadError: string | null;
   state: InventoryState;
   persistError: string | null;
-  reload: () => void;
+  reload: () => Promise<void>;
   postMovement: (draft: MovementDraft) => Promise<{ ok: true; movement: Movement } | { ok: false; errors: MovementErrors }>;
   saveMovementText: (
     id: string,
@@ -239,9 +239,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       loadError,
       state: viewState,
       persistError,
-      reload: () => {
-        void refresh();
-      },
+      reload: () => refresh(),
       postMovement: async (draft) => {
         const result = postMovement(stateRef.current, draft, { id: createId(), at: new Date().toISOString() });
         if (!result.ok) return result;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Printer } from "lucide-react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
@@ -16,7 +17,7 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { formatAud, joinMeta, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { branchUsesCategories, buildComparison, buildSupplierTree, findSupplierNode } from "@/lib/inventory/supplierTree";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
@@ -49,6 +50,7 @@ export function MaterialsPage() {
   const consumableOnly = params.get("consumable") === "1";
   const compareOn = params.get("compare") === "1";
   const page = Math.max(1, Number(params.get("page")) || 1);
+  const phoneList = layout !== "desktop";
 
   const [searchInput, setSearchInput] = useState(queryParam);
   const writtenQuery = useRef<string | null>(null);
@@ -129,6 +131,13 @@ export function MaterialsPage() {
   const listKey = listQuery
     ? `${listQuery.search}|${listQuery.supplierId ?? ""}|${listQuery.categoryIds?.join(",") ?? ""}|${listQuery.materialIds?.join(",") ?? ""}`
     : "compare";
+  const [seenList, setSeenList] = useState(listKey);
+  const [loadedPages, setLoadedPages] = useState(1);
+  if (seenList !== listKey) {
+    setSeenList(listKey);
+    setLoadedPages(1);
+  }
+  const requestPage = phoneList ? (seenList === listKey ? loadedPages : 1) : page;
 
   useEffect(() => {
     if (!listQuery) {
@@ -137,13 +146,13 @@ export function MaterialsPage() {
       return;
     }
     let cancelled = false;
-    setLoading(true);
+    if (requestPage <= 1) setLoading(true);
     void queryCatalogue({
       search: listQuery.search,
       categoryIds: listQuery.categoryIds,
       supplierId: listQuery.supplierId,
       materialIds: listQuery.materialIds,
-      page: page - 1,
+      page: requestPage - 1,
     }).then((result) => {
       if (cancelled) return;
       if (!result.ok) {
@@ -152,7 +161,11 @@ export function MaterialsPage() {
         setTotal(0);
       } else {
         setError(null);
-        setRows(result.materials);
+        setRows((current) => {
+          if (requestPage <= 1) return result.materials;
+          const seen = new Set(current.map((row) => row.id));
+          return [...current, ...result.materials.filter((row) => !seen.has(row.id))];
+        });
         setTotal(result.total);
       }
       setLoading(false);
@@ -160,7 +173,7 @@ export function MaterialsPage() {
     return () => {
       cancelled = true;
     };
-  }, [attempt, listKey, listQuery, page]);
+  }, [attempt, listKey, listQuery, requestPage]);
 
   useEffect(() => {
     if (loading || error) return;
@@ -305,7 +318,7 @@ export function MaterialsPage() {
             filtersActive={filtersActive}
             search={
               <div className="grid min-w-0 gap-2">
-              <div className="grid min-w-0 gap-2 sm:flex">
+              <div className="flex min-w-0 items-center gap-2">
                 <ScanSearchField
                   id="catalogue-search"
                   value={searchInput}
@@ -316,30 +329,29 @@ export function MaterialsPage() {
                   clearOnScan
                   ariaLabel="Scan or search products"
                   testId="catalogue-search"
-                  className="min-w-0 sm:flex-1"
+                  className="min-w-0 flex-1"
                 />
-                <div className="grid grid-cols-2 gap-2 sm:flex">
-                <Button className="h-11 shrink-0 px-4" onClick={() => setEditing("new")}>
-                  Add material
+                <Button type="button" className="size-11 shrink-0 px-0" aria-label="Add material" onClick={() => setEditing("new")}>
+                  <Plus className="size-5" />
                 </Button>
-                <Button type="button" variant="outline" className="h-11 shrink-0 bg-white px-4" onClick={printLabels}>
-                  Print labels
+                <Button type="button" variant="outline" className="oui-icon size-11 shrink-0 bg-white px-0" aria-label="Print labels" onClick={printLabels}>
+                  <Printer className="size-5" />
                 </Button>
-                </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 w-full justify-between bg-white xl:hidden"
-                onClick={() => setTreeOpen(true)}
-              >
-                <span className="truncate">
-                  {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
-                </span>
-                <span className="text-xs text-muted-foreground">Suppliers</span>
-              </Button>
               </div>
             }
+            mobileActions={(openFilters) => (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={cn("oui-chip min-w-0 max-w-full", (selectedNode || selectedCategory) && "oui-chip-on")} onClick={() => setTreeOpen(true)}>
+                  <span className="truncate">
+                    {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
+                  </span>
+                </button>
+                <button type="button" className={cn("oui-chip", filtersActive && "oui-chip-on")} onClick={openFilters}>
+                  Filters{filtersActive ? " · On" : ""}
+                </button>
+              </div>
+            )}
             filters={() => (
               <div className="grid min-w-0 gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -392,10 +404,12 @@ export function MaterialsPage() {
             )}
           />
 
-          <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
-            {comparison ? `${comparisonRows.length} ${comparisonRows.length === 1 ? "row" : "rows"}` : loading ? "Loading products…" : `${start}–${end} of ${total}`}
-            {error ? ` · ${error}` : ""}
-          </p>
+          {layout === "desktop" || error ? (
+            <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
+              {comparison ? `${comparisonRows.length} ${comparisonRows.length === 1 ? "row" : "rows"}` : loading && rows.length === 0 ? "Loading products…" : `${start}–${end} of ${total}`}
+              {error ? ` · ${error}` : ""}
+            </p>
+          ) : null}
 
           {error ? (
             <Button type="button" variant="outline" className="mb-3 h-10 bg-white" onClick={() => setAttempt((value) => value + 1)}>
@@ -474,37 +488,31 @@ export function MaterialsPage() {
 
               <VirtualList
                 items={rows}
-                estimate={210}
+                estimate={84}
                 getKey={(material) => material.id}
-                className={cn("lg:hidden", loading && "opacity-60")}
+                className={cn("oui-list lg:hidden", loading && "opacity-60")}
                 render={(material) => {
+                  const qty = fromCents(onHand.get(material.id) ?? 0);
                   return (
                     <SwipeRow
+                      className="oui-swipe"
                       actions={[
                         { label: "Issue", onClick: () => openAct(material, "issue") },
                         { label: "Receipt", onClick: () => openAct(material, "receipt"), tone: "neutral" },
                       ]}
                     >
-                    <div data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-                      <div className="flex items-start gap-2">
-                        <CommonStar czCode={material.czCode} />
-                            <NeedsRestockMark materialId={material.id} />
-                        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openDetail(material)}>
-                          <p className="text-xs text-muted-foreground">{material.sku}</p>
-                          <h2 className="font-semibold text-[#1c3144]">{materialName(material)}</h2>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {joinMeta([
-                              categoryPath(state.categories, material.categoryId) || "Uncategorised",
-                              displayStoredText(locationText(material.location)),
-                            ])}
-                          </p>
-                          <p className="mt-2 text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]">
-                            {formatQty(fromCents(onHand.get(material.id) ?? 0))}
-                            <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
-                          </p>
-                          {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
-                        </button>
-                      </div>
+                    <div data-testid="catalogue-row" data-sku={material.sku} className="oui-line">
+                      <button type="button" className="min-w-0 flex-1 py-3 text-left" onClick={() => openDetail(material)}>
+                        <h2 className="truncate text-[17px] font-semibold tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
+                        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                          {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
+                        </p>
+                      </button>
+                      <p className="oui-qty">
+                        {formatQty(qty)}
+                        <span>{getUnit(material.unit).label}</span>
+                      </p>
+                      <CommonStar czCode={material.czCode} className="size-10 text-base" />
                     </div>
                     </SwipeRow>
                   );
@@ -513,7 +521,7 @@ export function MaterialsPage() {
             </>
           )}
 
-          {!comparison && total > 0 ? (
+          {!comparison && total > 0 && layout === "desktop" ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted-foreground">
                 Page {page} of {pageCount}
@@ -533,6 +541,13 @@ export function MaterialsPage() {
                   Next
                 </Button>
               </div>
+            </div>
+          ) : null}
+          {!comparison && phoneList && rows.length < total ? (
+            <div className="mt-3 flex justify-center">
+              <button type="button" className="oui-chip" data-testid="catalogue-more" disabled={loading} onClick={() => setLoadedPages((current) => current + 1)}>
+                {loading ? "Loading…" : "Load more"}
+              </button>
             </div>
           ) : null}
         </div>

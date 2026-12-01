@@ -4,10 +4,17 @@ const config: CapacitorConfig = {
   appId: "com.czair.warehouse",
   appName: "Coolzone Warehouse",
   webDir: "dist",
-  backgroundColor: "#12609e",
+  backgroundColor: "#f6f6f8",
   android: {
-    backgroundColor: "#12609e",
+    backgroundColor: "#f6f6f8",
     allowMixedContent: false,
+  },
+  plugins: {
+    SystemBars: {
+      insetsHandling: "native",
+      style: "DEFAULT",
+      initialViewportFitValueHint: "cover",
+    },
   },
 };
 
