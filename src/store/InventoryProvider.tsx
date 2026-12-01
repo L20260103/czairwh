@@ -20,6 +20,7 @@ import {
   loadRemoteState,
   rememberOperator,
   replaceMaterialOffers,
+  saveCommonItems,
   updateCategory,
   updateEmployee,
   updateMaterial,
@@ -28,6 +29,7 @@ import {
 } from "@/lib/inventory/remote";
 import { adjustPlacement, ensureIssueFitsLocation, notifyLocationRefresh, setPlacementRecord } from "@/lib/inventory/locationsRemote";
 import { supabase } from "@/lib/supabase/client";
+import { toast } from "sonner";
 import type {
   Category,
   CategoryDraft,
@@ -82,9 +84,15 @@ export interface InventoryContextValue {
     id?: string,
   ) => Promise<{ ok: true; employee: Employee } | { ok: false; errors: EmployeeErrors }>;
   setEmployeeActive: (id: string, active: boolean) => Promise<{ ok: true; employee: Employee } | { ok: false; error: string }>;
+  /** Star or unstar a CZ code in Common. Updates the screen immediately, then upserts app_settings. */
+  setCommonItem: (czCode: string, starred: boolean) => void;
 }
 
 const InventoryContext = createContext<InventoryContextValue | null>(null);
+
+function sameCodes(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((code, index) => code === right[index]);
+}
 
 const REALTIME_TABLES = ["categories", "materials", "suppliers", "supplier_products", "stock_movements", "app_settings"] as const;
 
@@ -93,15 +101,65 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [persistError, setPersistError] = useState<string | null>(null);
   const [state, setState] = useState<InventoryState>(() => createEmptyState());
+  const [commonItems, setCommonItems] = useState<string[]>([]);
   const stateRef = useRef(state);
+  const commonItemsRef = useRef<string[]>([]);
   const revision = useRef(0);
   const hasLoaded = useRef(false);
   const timer = useRef<number | undefined>(undefined);
+  /** Bumps when a Common save attempt finishes, so an older reload cannot wipe the star. */
+  const commonEpoch = useRef(0);
+  const commonSave = useRef<{ pending: string[] | null; running: boolean; good: string[] }>({
+    pending: null,
+    running: false,
+    good: [],
+  });
   stateRef.current = state;
+
+  const applyCommonItems = useCallback((codes: string[]) => {
+    commonItemsRef.current = codes;
+    setCommonItems(codes);
+  }, []);
+
+  const flushCommon = useCallback(async () => {
+    const job = commonSave.current;
+    if (job.running) return;
+    job.running = true;
+    try {
+      while (job.pending) {
+        const payload = job.pending;
+        job.pending = null;
+        let saved: Awaited<ReturnType<typeof saveCommonItems>>;
+        try {
+          saved = await saveCommonItems(payload);
+        } catch (error) {
+          saved = { ok: false, error: error instanceof Error ? error.message : "Could not update Common" };
+        }
+        commonEpoch.current += 1;
+        if (saved.ok) {
+          job.good = payload;
+          if (!job.pending) {
+            setPersistError((current) => (current?.startsWith("Could not update Common.") ? null : current));
+          }
+          continue;
+        }
+        if (job.pending) continue;
+        applyCommonItems(job.good);
+        const message = `Could not update Common. ${saved.error}`;
+        setPersistError(message);
+        toast.error(message);
+        break;
+      }
+    } finally {
+      job.running = false;
+      if (job.pending) void flushCommon();
+    }
+  }, [applyCommonItems]);
 
   // 首次打开、realtime、回到页面，都重新调用 loadRemoteState。分页只写在那一个函数里。
   const refresh = useCallback(async () => {
     const token = ++revision.current;
+    const epochAtStart = commonEpoch.current;
     let result: Awaited<ReturnType<typeof loadRemoteState>>;
     try {
       result = await loadRemoteState();
@@ -116,12 +174,20 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       return;
     }
     hasLoaded.current = true;
+    const job = commonSave.current;
+    const keepLocalCommon = epochAtStart !== commonEpoch.current || job.running || job.pending !== null;
+    if (keepLocalCommon) {
+      result.state = { ...result.state, commonItems: commonItemsRef.current };
+    } else {
+      job.good = result.state.commonItems;
+      applyCommonItems(result.state.commonItems);
+    }
     stateRef.current = result.state;
     setState(result.state);
     setLoadError(null);
-    setPersistError(null);
+    if (!keepLocalCommon) setPersistError(null);
     setReady(true);
-  }, []);
+  }, [applyCommonItems]);
 
   const commit = useCallback(
     (next: InventoryState) => {
@@ -160,10 +226,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo<InventoryContextValue>(() => {
+    const viewState: InventoryState = { ...state, commonItems };
     return {
       ready,
       loadError,
-      state,
+      state: viewState,
       persistError,
       reload: () => {
         void refresh();
@@ -368,8 +435,19 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         commit({ ...stateRef.current, employees });
         return { ok: true, employee: saved.employee };
       },
+      setCommonItem: (czCode, starred) => {
+        const code = czCode.trim();
+        if (!code) return;
+        const previous = commonItemsRef.current;
+        const has = previous.includes(code);
+        const next = starred ? (has ? previous : [...previous, code]) : previous.filter((item) => item !== code);
+        if (sameCodes(previous, next)) return;
+        applyCommonItems(next);
+        commonSave.current.pending = next;
+        void flushCommon();
+      },
     };
-  }, [commit, loadError, persistError, ready, refresh, state]);
+  }, [applyCommonItems, commit, commonItems, flushCommon, loadError, persistError, ready, refresh, state]);
 
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>;
 }

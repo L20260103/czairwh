@@ -93,6 +93,8 @@ export interface InventoryState {
   movements: Movement[];
   employees: Employee[];
   lastOperator: string;
+  /** CZ codes starred into the Common tab. Stored as app_settings.common_items. */
+  commonItems: string[];
 }
 
 /** 记账表单的原始输入（数量是字符串）。 */

@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { CommonStar } from "@/components/CommonStar";
 import { MovementList } from "@/components/MovementList";
 import { Button } from "@/components/ui/button";
 import { queueLabels } from "@/pages/LabelsPage";
@@ -43,12 +44,15 @@ export function MaterialDetailDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-3xl" style={{ maxWidth: "48rem" }} data-testid="material-detail">
         <DialogHeader>
-          <DialogTitle>
-            {materialName(material)}
-          </DialogTitle>
-          <DialogDescription>
-            {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
-          </DialogDescription>
+          <div className="flex items-start gap-2">
+            <CommonStar czCode={material.czCode} />
+            <div className="min-w-0">
+              <DialogTitle>{materialName(material)}</DialogTitle>
+              <DialogDescription>
+                {joinMeta([material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
         <div className="flex flex-wrap items-end justify-between gap-3">

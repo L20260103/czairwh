@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
+import { CommonStar } from "@/components/CommonStar";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { EmptyState, PageHeader } from "@/components/common";
 import { PriceComparison } from "@/components/PriceComparison";
@@ -431,13 +432,18 @@ export function MaterialsPage() {
                     {rows.map((material) => (
                       <TableRow key={material.id} data-testid="catalogue-row" data-sku={material.sku}>
                         <TableCell className="whitespace-normal">
-                          <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#1f5f78]" onClick={() => openDetail(material)}>
-                            {materialName(material)}
-                          </button>
-                          <SpecLine specs={material.specs} />
-                          <p className="mt-1 text-xs break-all text-muted-foreground">{material.sku}</p>
-                          <div className="mt-1">
-                            <LocationChips materialId={material.id} />
+                          <div className="flex items-start gap-1">
+                            <CommonStar czCode={material.czCode} />
+                            <div className="min-w-0">
+                              <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#1f5f78]" onClick={() => openDetail(material)}>
+                                {materialName(material)}
+                              </button>
+                              <SpecLine specs={material.specs} />
+                              <p className="mt-1 text-xs break-all text-muted-foreground">{material.sku}</p>
+                              <div className="mt-1">
+                                <LocationChips materialId={material.id} />
+                              </div>
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-normal text-xs break-words text-muted-foreground">
@@ -477,12 +483,13 @@ export function MaterialsPage() {
                   const summary = specSummary(material.specs);
                   return (
                     <li key={material.id} data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-                      <button type="button" className="text-left" onClick={() => openDetail(material)}>
-                        <p className="text-xs text-muted-foreground">{material.sku}</p>
-                        <h2 className="font-semibold text-[#1c3144]">
-                          {materialName(material)}
-                        </h2>
-                      </button>
+                      <div className="flex items-start gap-2">
+                        <CommonStar czCode={material.czCode} />
+                        <button type="button" className="min-w-0 text-left" onClick={() => openDetail(material)}>
+                          <p className="text-xs text-muted-foreground">{material.sku}</p>
+                          <h2 className="font-semibold text-[#1c3144]">{materialName(material)}</h2>
+                        </button>
+                      </div>
                       {summary ? <p className="mt-1 text-sm leading-5 text-[#1f5f78]">{summary}</p> : null}
                       <p className="mt-1 text-xs text-muted-foreground">
                         {joinMeta([

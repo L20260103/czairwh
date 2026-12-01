@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/AppShell";
 import { CategoriesPage } from "@/pages/CategoriesPage";
+import { CommonPage } from "@/pages/CommonPage";
 import { EmployeesPage } from "@/pages/EmployeesPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { HistoryPage } from "@/pages/HistoryPage";
@@ -17,6 +18,7 @@ import { LocationProvider } from "@/store/LocationProvider";
 /** 按 hash 路径选页面。 */
 function CurrentPage() {
   const pathname = usePathname();
+  if (pathname.startsWith("/common")) return <CommonPage />;
   if (pathname.startsWith("/inventory")) return <InventoryPage />;
   if (pathname.startsWith("/map")) return <WarehouseMapPage />;
   if (pathname.startsWith("/move")) return <MovePage />;
