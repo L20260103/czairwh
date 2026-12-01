@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { bilingualLabel, displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryMaterialCounts, categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
 import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
@@ -262,7 +262,7 @@ export function MaterialsPage() {
                   onClick={() => setTreeOpen(true)}
                 >
                   <span className="truncate">
-                    {selectedCategory ? bilingualLabel(selectedCategory.nameZh, selectedCategory.nameEn) : "All categories"}
+                    {selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All categories"}
                   </span>
                   <span className="text-xs text-muted-foreground">Filter</span>
                 </Button>

@@ -99,9 +99,9 @@ export function descendantIds(categories: Category[], categoryId: string): Set<s
 export function categorySelectOptions(categories: Category[], excludeIds: Set<string> = new Set()): { value: string; label: string }[] {
   return categoriesInTreeOrder(categories)
     .filter(({ category }) => !excludeIds.has(category.id))
-    .map(({ category, depth }) => ({
+    .map(({ category }) => ({
       value: category.id,
-      label: `${depth > 0 ? `${"· ".repeat(depth)}` : ""}${bilingualLabel(category.nameZh, category.nameEn)}`,
+      label: categoryPath(categories, category.id),
     }));
 }
 
