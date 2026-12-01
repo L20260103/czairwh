@@ -3,6 +3,7 @@
 set -euo pipefail
 
 test -f android/app/build/outputs/apk/debug/app-debug.apk
+ROOT=$PWD
 sudo apt-get update -y
 sudo apt-get install -y python3-pil
 
@@ -256,7 +257,7 @@ sweep() {
   adb shell wm density "$density"
   sleep 2
   focus_app "$name"
-  node .github/scroll-sweep.mjs "$name" "$width" "$height"
+  node "$ROOT/.github/scroll-sweep.mjs" "$name" "$width" "$height"
 }
 
 drive phone 1080 2400 420 phone
