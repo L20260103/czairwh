@@ -168,7 +168,8 @@ export function MaterialDetailDialog({
     ] as const;
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="material-detail">
-        <div className="flex min-h-0 flex-1 basis-0 flex-col gap-3 overflow-y-auto overscroll-contain pb-4">
+        <div data-scroll-root className="item-scroll min-h-0 flex-1">
+        <div className="grid gap-3">
         <div className="oui-detail-hero">
           <h2 className="oui-name-3 text-[22px] font-bold leading-tight tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
           <div className="mt-1 min-w-0">
@@ -225,7 +226,7 @@ export function MaterialDetailDialog({
                 {specs.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No specs.</p>
                 ) : (
-                  <dl className="grid grid-cols-[minmax(6.5rem,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2">
+                  <dl data-testid="spec-list" className="grid grid-cols-[minmax(6.5rem,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2">
                     {specs.map((entry) => (
                       <Fragment key={entry.key}>
                         <dt className="text-[13px] font-medium leading-5 text-[#1c3144]">{entry.label.secondary || entry.label.primary}</dt>
@@ -297,6 +298,7 @@ export function MaterialDetailDialog({
             )}
           </section>
         ) : null}
+        </div>
         </div>
         <div className="oui-detail-actions mt-auto shrink-0">
           {(["receipt", "issue", "return"] as const).map((type) => (

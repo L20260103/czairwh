@@ -326,7 +326,7 @@ test.describe("phone layout and functions", () => {
     await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
     await expect(page.getByTestId("item-title")).toBeHidden();
     await expect(page.getByTestId("material-detail").getByRole("heading", { name: "Test Block" })).toBeVisible();
-    await page.locator("[data-testid='material-detail'] .overflow-y-auto").evaluate((node) => {
+    await page.locator("[data-testid='material-detail'] [data-scroll-root]").evaluate((node) => {
       node.scrollTop = 80;
       node.dispatchEvent(new Event("scroll"));
     });
@@ -336,7 +336,7 @@ test.describe("phone layout and functions", () => {
     await expect(page.getByTestId("last-movement")).toContainText("Last movement");
     await expect(page.locator(".oui-chip", { hasText: "No movements yet" })).toHaveCount(0);
     await expect(page.getByTestId("material-detail").getByTestId("needs-restock")).toHaveCount(0);
-    await page.locator("[data-testid='material-detail'] .overflow-y-auto").evaluate((node) => {
+    await page.locator("[data-testid='material-detail'] [data-scroll-root]").evaluate((node) => {
       node.scrollTop = node.scrollHeight;
     });
     const edit = await page.getByRole("button", { name: "Edit material" }).boundingBox();

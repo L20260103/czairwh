@@ -159,15 +159,28 @@
 
 @media (max-width: 1023px) {
   html {
+    height: auto;
+    max-width: 100%;
     overflow-x: hidden !important;
-    overflow-y: scroll !important;
+    overflow-y: auto !important;
     overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
   body {
+    height: auto;
+    min-height: 100%;
+    max-width: 100%;
     overflow-x: hidden !important;
     overflow-y: visible !important;
-    overscroll-behavior-y: contain;
-    max-width: 100%;
+  }
+  .item-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding-bottom: 16px;
   }
   input,
   textarea,

@@ -134,6 +134,37 @@ tap_products() {
   fi
 }
 
+assert_scrolled() {
+  local name="$1" width="$2" height="$3"
+  adb logcat -c || true
+  adb shell input swipe $((width / 2)) $((height * 74 / 100)) $((width / 2)) $((height * 34 / 100)) 280
+  sleep 1
+  adb shell input touchscreen swipe $((width / 2)) $((height * 74 / 100)) $((width / 2)) $((height * 32 / 100)) 280
+  sleep 1
+  adb logcat -d | grep -oE 'CZ_SCROLL [0-9]+ [0-9]+' | tee "${name}-scroll.txt" || true
+  python3 - "$name" "${name}-scroll.txt" << 'PY'
+import sys
+name, path = sys.argv[1], sys.argv[2]
+rows = []
+try:
+    text = open(path, encoding="utf-8", errors="replace").read().splitlines()
+except FileNotFoundError:
+    text = []
+for line in text:
+    parts = line.split()
+    if len(parts) >= 3 and parts[0] == "CZ_SCROLL":
+        rows.append((int(parts[1]), int(parts[2])))
+print(name, "scroll samples", rows[-6:])
+if not rows:
+    raise SystemExit(f"{name}: no CZ_SCROLL marker after the swipe")
+top = max(item[0] for item in rows)
+room = max(item[1] for item in rows)
+if room > 48 and top < 16:
+    raise SystemExit(f"{name}: content can scroll {room}px but the swipe left it at {top}")
+print(f"{name}: scrolled to {top} of {room}")
+PY
+}
+
 tap_first_item() {
   local mode="$1" width="$2" height="$3"
   if [ "$mode" = "fold" ]; then
@@ -157,6 +188,10 @@ drive() {
   sleep 2
   focus_app "$name"
   capture "${name}-home.png"
+  assert_scrolled "$name" "$width" "$height"
+  # Return to the top before the next gesture.
+  adb shell input swipe $((width / 2)) $((height * 30 / 100)) $((width / 2)) $((height * 80 / 100)) 200
+  sleep 1
   dismiss_anr
   show_app "$name"
   capture "${name}-home.png"

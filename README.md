@@ -58,6 +58,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 
 - The large title scrolls away. A compact title pins after a short scroll. The logo lives in More, not in a separate band.
 - The capsule and Scan hide after a downward scroll, and return on an upward scroll, at the top, at the end of the list, when the route changes, or when the keyboard closes. They hide while a form, sheet, or the keyboard is open.
+- Every screen scrolls with a finger. Pull to refresh runs only when that screen is already at the top and the finger pulls down. Lists keep padding under the capsule.
 - Lists clear the capsule: bottom padding is the capsule height plus 16px plus the safe area. Common items on the dashboard are at most four rows, with See all. Material names wrap to two lines in lists and three lines on an item, so the size is not cut off.
 - The Android window has no native title bar. The status bar is transparent and uses the page background in light and dark. An open item shows its name in the hero, and again in the top bar only after you scroll. The opened Fold rail scrolls, and in dark mode it is a tonal step from the page with no light edge.
 - Pull down at the top of a list. The list moves as one block. A disc sits under the top bar and spins only while the refresh runs. Inventory and the map reload.
