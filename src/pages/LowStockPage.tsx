@@ -7,7 +7,7 @@ import { EmptyState, PageHeader } from "@/components/common";
 import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatSydneyDate, materialName } from "@/lib/format";
+import { formatSydneyDate, joinMeta, materialName } from "@/lib/format";
 import { categoryPath } from "@/lib/inventory/catalog";
 import type { Material, RestockLog } from "@/lib/inventory/types";
 import { useAppLayout } from "@/lib/layout";
@@ -48,9 +48,7 @@ export function LowStockPage() {
 
   return (
     <div>
-      <PageHeader title="Low stock">
-        Products marked Needs restock. Ticking Mark restocked takes a product off this list and keeps that date in the history below. Flagging it again from Products or its detail puts it back.
-      </PageHeader>
+      <PageHeader title="Low stock" />
       <Input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -62,9 +60,7 @@ export function LowStockPage() {
       <section>
         <h2 className="mb-3 text-sm font-semibold text-[#2b2b2b]">Needs restock</h2>
         {needs.length === 0 ? (
-          <EmptyState title={needle ? "No flagged products match" : "Nothing is flagged for restock"}>
-            {needle ? "Try a different name or code." : "Use Needs restock on a product row or in its detail."}
-          </EmptyState>
+          <EmptyState title={needle ? "No flagged products match" : "Nothing is flagged for restock"} />
         ) : (
           <ul className="grid gap-2 md:grid-cols-2">
             {needs.map((material) => (
@@ -80,7 +76,7 @@ export function LowStockPage() {
                 >
                   <p className="font-medium text-[#2b2b2b]">{materialName(material)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {[material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised"].filter(Boolean).join(" · ")}
+                    {joinMeta([material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
                   </p>
                 </button>
                 <Button
@@ -150,7 +146,7 @@ function HistoryRow({ row, material, category }: { row: RestockLog; material: Ma
           <p className="text-sm font-medium text-[#12609e]">Restocked {when}</p>
         </div>
         <p className="text-xs text-muted-foreground">
-          {[material?.sku, material?.czCode, category || "Uncategorised"].filter(Boolean).join(" · ")}
+          {joinMeta([material?.sku, material?.czCode, category || "Uncategorised"])}
         </p>
       </div>
     </li>

@@ -42,9 +42,16 @@ export function displayLocation(location: string | null | undefined): string {
 
 /** 用「 · 」拼接非空片段。库位为空时不占一段；全部为空时返回「—」。 */
 export function joinMeta(parts: Array<string | null | undefined>): string {
+  const seen = new Set<string>();
   const text = parts
     .map((part) => (part ?? "").trim())
-    .filter((part) => part.length > 0)
+    .filter((part) => {
+      if (!part) return false;
+      const key = part.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .join(" · ");
   return text || "—";
 }

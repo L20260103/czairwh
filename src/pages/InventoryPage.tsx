@@ -107,11 +107,7 @@ export function InventoryPage() {
 
   return (
     <div>
-      <PageHeader title="Inventory">
-        {showAll
-          ? "Showing products that have never been stocked as well. Items with no movements are not short. Quantities come from history and are not edited here."
-          : "Only materials with a movement in this warehouse. A quantity of 0 stays listed. Products that have never been stocked are not here. Quantities come from history and are not edited here. Installation consumables below their minimum are listed first."}
-      </PageHeader>
+      <PageHeader title="Inventory" />
       <StickySearch
         search={
           <ScanSearchField
@@ -170,17 +166,7 @@ export function InventoryPage() {
         Showing {rows.length} / {universe.length}
       </p>
       {universe.length === 0 ? (
-        <EmptyState title={state.materials.length === 0 ? "No materials yet" : "Nothing has been stocked yet"}>
-          {state.materials.length === 0 ? (
-            <Link href="/materials" className="text-[#1f5f78]">
-              Add the first one in Products
-            </Link>
-          ) : (
-            <Link href="/move" className="text-[#1f5f78]">
-              Record the first movement in Stock
-            </Link>
-          )}
-        </EmptyState>
+        <EmptyState title={state.materials.length === 0 ? "No materials yet" : "Nothing has been stocked yet"} />
       ) : rows.length === 0 ? (
         <EmptyState title="No materials match these filters">
           <button

@@ -54,11 +54,6 @@ export function MovementLocationField({
     <FormField
       label="Location (optional)"
       htmlFor={id}
-      hint={
-        type === "issue"
-          ? "Only cells that already hold this material. Leave it blank to change on hand only."
-          : "You can record a cell. Leave it blank to change on hand only."
-      }
     >
       <OptionSelect
         id={id}

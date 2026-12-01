@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { displayStoredText, formatMelbourneTime, materialName, movementTypeLabel } from "@/lib/format";
-import { formatQty, MAX_LENGTH } from "@/lib/inventory/inventory";
+import { formatQty } from "@/lib/inventory/inventory";
 import type { DerivedMovement, Material, MovementTextErrors } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { useInventory } from "@/store/InventoryProvider";
@@ -62,9 +62,7 @@ export function MovementEditDialog({
       <DialogContent className="sm:max-w-lg" style={{ maxWidth: "32rem" }}>
         <DialogHeader>
           <DialogTitle>Edit movement</DialogTitle>
-          <DialogDescription>
-            You can change the operator, job, recipient, reference, and notes. Quantity, material, type, time, and the before and after quantities stay fixed. On hand is still the sum of every movement.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Edit movement</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-3" noValidate>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg bg-[#f4f7f9] p-2.5 text-xs" data-locked-fields="true">
@@ -106,7 +104,6 @@ export function MovementEditDialog({
               label="Operator"
               htmlFor="movement-edit-operator"
               error={errors.operator}
-              hint={`Choose active staff. Required, up to ${MAX_LENGTH.operator} characters. A current value that is not on the list is kept.`}
             >
               <EmployeeNameSelect
                 id="movement-edit-operator"
@@ -123,7 +120,6 @@ export function MovementEditDialog({
               label="Job"
               htmlFor="movement-edit-job"
               error={errors.jobNumber}
-              hint={receipt ? "Receipts do not store a job number." : `Required for issues and returns, up to ${MAX_LENGTH.job} characters.`}
             >
               <Input
                 id="movement-edit-job"
@@ -145,13 +141,6 @@ export function MovementEditDialog({
               label={movement.type === "return" ? "Returned by" : "Recipient"}
               htmlFor="movement-edit-recipient"
               error={errors.recipient}
-              hint={
-                receipt
-                  ? "Receipts do not store a recipient."
-                  : movement.type === "issue"
-                    ? `Required for an issue, up to ${MAX_LENGTH.recipient} characters.`
-                    : `Required. Choose who returned it. Up to ${MAX_LENGTH.recipient} characters.`
-              }
             >
               {receipt ? (
                 <Input
@@ -180,7 +169,6 @@ export function MovementEditDialog({
               label="Reference"
               htmlFor="movement-edit-reference"
               error={errors.reference}
-              hint={`Optional, up to ${MAX_LENGTH.reference} characters. The supplier shown above is not edited here.`}
             >
               <Input
                 id="movement-edit-reference"
@@ -195,12 +183,12 @@ export function MovementEditDialog({
             </FormField>
           </div>
 
-          <FormField label="Notes" htmlFor="movement-edit-notes" error={errors.notes} hint={`Optional, up to ${MAX_LENGTH.notes} characters.`}>
+          <FormField label="Notes" htmlFor="movement-edit-notes" error={errors.notes}>
             <Textarea
               id="movement-edit-notes"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="e.g. a note that was missing at the time"
+              placeholder=""
               className="min-h-16"
               aria-invalid={!!errors.notes}
               data-editable="true"

@@ -205,15 +205,6 @@ export function CellDetailSheet({
               maxLocationQuantity={materialAction === "issue" ? selected.quantity : undefined}
               initialQuantity={materialAction === "issue" ? (issuePreset?.quantity ?? "") : ""}
               initialReference={materialAction === "issue" ? (issuePreset?.reference ?? "") : ""}
-              notice={
-                materialAction === "receipt"
-                  ? "New goods. On hand increases. Stock already in the warehouse uses Place material."
-                  : materialAction === "return"
-                    ? "Returned onto this cell. On hand increases too."
-                    : issuePreset?.reference === MAP_REMOVE_REFERENCE
-                      ? "Removes the goods and issues them. On hand decreases. Keep reference and notes separate."
-                      : undefined
-              }
               onClose={() => setAction(null)}
               onRecorded={() => setAction(null)}
             />
@@ -223,7 +214,6 @@ export function CellDetailSheet({
               placement={selected}
               unitCode={material.unit}
               employees={state.employees}
-              operatorName={defaultOperatorName(state.employees)}
               busy={busy}
               onClose={() => setAction(null)}
               onHand={fromCents(onHandCents(state, selected.materialId))}
@@ -367,7 +357,6 @@ export function CellDetailSheet({
             <CountForm
               placement={selected}
               unitCode={material.unit}
-              operator={defaultOperatorName(state.employees)}
               busy={busy}
               onClose={() => setAction(null)}
               onSave={async (counted) => {
@@ -595,7 +584,6 @@ function MaterialPicker({
   const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
   const needle = query.trim();
   const matches: Material[] = [];
-  let more = false;
   if (needle) {
     for (const material of state.materials) {
       if (
@@ -603,10 +591,7 @@ function MaterialPicker({
         !materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? "", specSearchText(material.specs))
       )
         continue;
-      if (matches.length >= 8) {
-        more = true;
-        break;
-      }
+      if (matches.length >= 8) break;
       matches.push(material);
     }
   }
@@ -685,7 +670,6 @@ function MaterialPicker({
 
   return (
     <div className="mt-3 grid gap-2">
-      <p className="text-[11px] leading-4 text-muted-foreground">Unlocated stock goes on this cell first. Only the extra quantity is received. Operator Jack Li. Returns from a job use Return.</p>
       <ScanSearchField
         value={query}
         onChange={setQuery}
@@ -755,7 +739,6 @@ function MaterialPicker({
           </li>
         ))}
       </ul>
-      {more ? <p className="text-xs text-muted-foreground">More matches. Narrow the search.</p> : null}
       <Button type="button" variant="outline" className="h-9 bg-white" onClick={onCancel}>
         Cancel
       </Button>
@@ -795,7 +778,6 @@ function EditForm({
   placement,
   unitCode,
   employees,
-  operatorName,
   busy,
   onClose,
   onHand,
@@ -807,7 +789,6 @@ function EditForm({
   placement: MaterialPlacement;
   unitCode: string;
   employees: Employee[];
-  operatorName: string;
   busy: boolean;
   onClose: () => void;
   onHand: number;
@@ -873,11 +854,8 @@ function EditForm({
             maxLength={80}
             className="h-9 bg-white"
           />
-          <p className="text-[11px] leading-4 text-muted-foreground">The reduction is issued. Operator {displayStoredText(operatorName)}. Do not copy the location note into the reference or the movement notes.</p>
         </>
-      ) : (
-        <p className="text-[11px] leading-4 text-muted-foreground">A higher quantity uses unlocated stock first. Only the extra is a receipt. A job return uses Return. Operator {displayStoredText(operatorName)}.</p>
-      )}
+      ) : null}
       {receipt > 0 ? (
         <ReceiptSupplier supplierIds={supplierIds} suppliers={suppliers} value={supplierId} onChange={setSupplierId} />
       ) : null}
@@ -949,7 +927,6 @@ function MoveForm({
           </li>
         ))}
       </ul>
-      <p className="text-[11px] text-muted-foreground">Changes the cell only. On hand stays the same.</p>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" className="h-8 px-3" disabled={busy}>Move</Button>
@@ -962,14 +939,12 @@ function MoveForm({
 function CountForm({
   placement,
   unitCode,
-  operator,
   busy,
   onClose,
   onSave,
 }: {
   placement: MaterialPlacement;
   unitCode: string;
-  operator: string;
   busy: boolean;
   onClose: () => void;
   onSave: (counted: number) => Promise<void>;
@@ -991,9 +966,6 @@ function CountForm({
       }}
     >
       <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} aria-label="Counted quantity" className="h-9 bg-white tabular-nums" inputMode="decimal" />
-      <p className="text-[11px] leading-4 text-muted-foreground">
-        If the count differs, the extra is stocktake in and the shortfall is stocktake out. Operator {displayStoredText(operator)}. No recipient.
-      </p>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" className="h-8 px-3" disabled={busy}>Save</Button>

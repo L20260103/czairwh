@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/common";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
 import { materialName } from "@/lib/format";
-import { DUPLICATE_WINDOW_MS, movementsNewestFirst } from "@/lib/inventory/inventory";
+import { movementsNewestFirst } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
 import { Link, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
@@ -38,9 +38,7 @@ function MovePageContent({ initialType, initialMaterialId }: { initialType: Move
 
   return (
     <div>
-      <PageHeader title="Stock">
-        Stock changes only when you record a movement. If the quantity, material, or type is wrong, record another movement. Operator, job, recipient, reference, and notes can be changed on the History page. An identical entry within {DUPLICATE_WINDOW_MS / 1000} seconds is blocked so a double tap is not saved twice.
-      </PageHeader>
+      <PageHeader title="Stock" />
       <MovementForm
         initialType={initialType}
         initialMaterialId={initialMaterialId}

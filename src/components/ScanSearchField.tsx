@@ -6,7 +6,7 @@ import { resolveScan } from "@/lib/inventory/scan";
 import type { Material, SupplierProduct } from "@/lib/inventory/types";
 import { cn } from "@/lib/utils";
 
-export const SCAN_SEARCH_PLACEHOLDER = "Scan or search SKU, name, supplier code, specs";
+export const SCAN_SEARCH_PLACEHOLDER = "Scan or search";
 
 /**
  * One box for typing and for a keyboard-wedge scanner.

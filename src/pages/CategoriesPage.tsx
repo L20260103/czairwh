@@ -137,8 +137,9 @@ export function CategoriesPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b]">Categories</h1>
-          <PageBreadcrumb current="Categories" />
-          <p className="mt-2 text-sm text-muted-foreground">Top level only. Show materials lists that whole branch.</p>
+          <div className="max-lg:hidden">
+            <PageBreadcrumb current="Categories" />
+          </div>
         </div>
         <div className="flex shrink-0 gap-2">
           {canExpand ? (
@@ -157,7 +158,7 @@ export function CategoriesPage() {
         </div>
       </div>
       {roots.length === 0 ? (
-        <EmptyState title="No categories yet">Add a top-level category first, then add children if you need them.</EmptyState>
+        <EmptyState title="No categories yet" />
       ) : (
         <ul className="grid min-w-0 grid-cols-1 gap-1.5" data-testid="categories-list" data-expanded-count={expanded.size}>
           {rows.map(({ node, depth }) => {

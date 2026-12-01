@@ -56,11 +56,11 @@ export function CategoryDialog({ category, onClose }: { category: Category | nul
       <DialogContent className="sm:max-w-lg" style={{ maxWidth: "32rem" }}>
         <DialogHeader>
           <DialogTitle>{category ? "Edit category" : "Add category"}</DialogTitle>
-          <DialogDescription>Enter a Chinese name, an English name, or both. The list shows the English name when one is set. You can place it under a parent.</DialogDescription>
+          <DialogDescription className="sr-only">{category ? "Edit category" : "Add category"}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
           <FormField label="Chinese name" htmlFor="category-zh" error={errors.nameZh}>
-            <Input id="category-zh" value={nameZh} onChange={(event) => setNameZh(event.target.value)} className="h-11" placeholder="Optional if the English name is set" />
+            <Input id="category-zh" value={nameZh} onChange={(event) => setNameZh(event.target.value)} className="h-11" />
           </FormField>
           <FormField label="English name" htmlFor="category-en" error={errors.nameEn}>
             <Input
@@ -68,10 +68,10 @@ export function CategoryDialog({ category, onClose }: { category: Category | nul
               value={nameEn}
               onChange={(event) => setNameEn(event.target.value)}
               className="h-11"
-              placeholder="e.g. Ducting & Air Distribution"
+              placeholder=""
             />
           </FormField>
-          <FormField label="Parent" htmlFor="category-parent" error={errors.parentId} hint="Top level has no parent.">
+          <FormField label="Parent" htmlFor="category-parent" error={errors.parentId}>
             <OptionSelect
               id="category-parent"
               label="Parent category"
@@ -80,7 +80,7 @@ export function CategoryDialog({ category, onClose }: { category: Category | nul
               options={[{ value: "root", label: "None (top level)" }, ...categorySelectOptions(state.categories, excluded)]}
             />
           </FormField>
-          <FormField label="Sort" htmlFor="category-sort" error={errors.sortOrder} hint="Lower numbers come first, then the name.">
+          <FormField label="Sort" htmlFor="category-sort" error={errors.sortOrder}>
             <Input id="category-sort" inputMode="numeric" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="h-11 tabular-nums" />
           </FormField>
           {errors.form ? <p className="text-sm text-destructive">{errors.form}</p> : null}
@@ -99,7 +99,7 @@ export function CategoryDialog({ category, onClose }: { category: Category | nul
           </DialogFooter>
           {confirmDelete ? (
             <div className="rounded-lg bg-[#fff1ef] p-3 text-sm text-[#8d2f2f]">
-              <p>Cannot delete a category that has subcategories or materials.</p>
+              <p>Delete this category?</p>
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
                   Keep

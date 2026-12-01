@@ -18,10 +18,10 @@ import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 import { useRecordMovement } from "@/store/useRecordMovement";
 
-const MOVEMENT_TYPES: { id: MovementType; label: string; hint: string }[] = [
-  { id: "receipt", label: "Receipt", hint: "Goods in, opening stock, or a gain" },
-  { id: "issue", label: "Issue", hint: "Issued to a job" },
-  { id: "return", label: "Return", hint: "Unused goods back from a job" },
+const MOVEMENT_TYPES: { id: MovementType; label: string }[] = [
+  { id: "receipt", label: "Receipt" },
+  { id: "issue", label: "Issue" },
+  { id: "return", label: "Return" },
 ];
 
 /** 入库 / 出库 / 退库表单 + 右侧预览。 */
@@ -133,7 +133,7 @@ export function MovementForm({
   const submitLabel = type === "receipt" ? "Save receipt" : type === "issue" ? "Save issue" : "Save return";
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <form onSubmit={handleSubmit} noValidate className="grid gap-5 max-md:pb-28 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
         <ScanSearchField
           id="material-search"
@@ -216,7 +216,6 @@ export function MovementForm({
                 )}
               >
                 <span className="block text-sm font-semibold text-[#1c3144]">{option.label}</span>
-                <span className="mt-0.5 block text-[11px] text-muted-foreground">{option.hint}</span>
               </button>
             );
           })}
@@ -233,11 +232,6 @@ export function MovementForm({
             label="Quantity"
             htmlFor="quantity"
             error={fieldError("quantity", quantity.trim().length > 0)}
-            hint={
-              material
-                ? `Unit ${getUnit(material.unit).label}. ${getUnit(material.unit).integer ? "Whole numbers only" : "Up to two decimal places"}. Cannot be 0 or negative.`
-                : "Choose a material first."
-            }
           >
             <Input
               id="quantity"
@@ -256,7 +250,6 @@ export function MovementForm({
               label="Job"
               htmlFor="job-number"
               error={fieldError("jobNumber", jobNumber.trim().length > 0)}
-              hint="Typed in. There is no fixed job-number format yet."
             >
               <Input
                 id="job-number"
@@ -275,7 +268,6 @@ export function MovementForm({
               label="Recipient"
               htmlFor="recipient"
               error={fieldError("recipient")}
-              hint="Required for an issue. Choose active staff. The previous recipient is not filled in."
             >
               <EmployeeNameSelect
                 id="recipient"
@@ -294,7 +286,6 @@ export function MovementForm({
               label="Returned by"
               htmlFor="recipient"
               error={fieldError("recipient")}
-              hint="Required. Choose active staff. The previous person is not filled in."
             >
               <EmployeeNameSelect
                 id="recipient"
@@ -313,7 +304,6 @@ export function MovementForm({
               label="Reference (optional)"
               htmlFor="reference"
               error={fieldError("reference")}
-              hint="Delivery note or other reference."
             >
               <Input
                 id="reference"
@@ -327,7 +317,7 @@ export function MovementForm({
           ) : null}
 
           {type === "receipt" ? (
-            <FormField label="Supplier (optional)" htmlFor="movement-supplier" error={fieldError("supplierId")} hint="You can record which supplier sent the goods.">
+            <FormField label="Supplier (optional)" htmlFor="movement-supplier" error={fieldError("supplierId")}>
               <OptionSelect
                 id="movement-supplier"
                 label="Supplier"
@@ -361,7 +351,6 @@ export function MovementForm({
             label="Operator"
             htmlFor="operator"
             error={fieldError("operator")}
-            hint="Choose active staff. A value that is not on the list stays until you pick someone else. There is no sign-in, so this name does not prove who did it."
           >
             <EmployeeNameSelect
               id="operator"
@@ -379,7 +368,7 @@ export function MovementForm({
               id="notes"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="e.g. level 2 plant room, or why this looks like the previous line"
+              placeholder=""
               className="min-h-20"
             />
           </FormField>
@@ -391,13 +380,10 @@ export function MovementForm({
           </p>
         ) : null}
 
-        <div className="mt-5 flex flex-col gap-3 max-lg:sticky max-lg:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-lg:z-10 max-lg:-mx-4 max-lg:border-t max-lg:border-[#e6eef4] max-lg:bg-white/95 max-lg:px-4 max-lg:py-3 max-lg:backdrop-blur md:bottom-0 sm:flex-row sm:items-center">
+        <div className="mt-5 flex flex-col gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[#e6eef4] max-md:bg-white/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur md:max-lg:sticky md:max-lg:bottom-0 md:max-lg:z-10 md:max-lg:-mx-4 md:max-lg:border-t md:max-lg:border-[#e6eef4] md:max-lg:bg-white/95 md:max-lg:px-4 md:max-lg:py-3 md:max-lg:backdrop-blur sm:flex-row sm:items-center">
           <Button type="submit" className="h-12 px-5 text-base" disabled={submitting} data-testid="submit-movement">
             {submitting ? "Saving…" : submitLabel}
           </Button>
-          <p className="text-xs leading-5 text-muted-foreground">
-            Quantity, material, and type cannot be changed after saving. Operator, job, recipient, reference, and notes can be edited in History. A quantity of 0, a negative, or more than on hand is not saved.
-          </p>
         </div>
       </div>
 
@@ -438,12 +424,12 @@ export function MovementForm({
                   errors.materialId ||
                   errors.operator ||
                   errors.recipient ||
-                  "Fill in the required fields to see before and after."}
+                  ""}
               </p>
             )}
           </div>
         ) : (
-          <p className="mt-3 text-sm text-[#b7c6d4]">Choose a material to see on hand and the result.</p>
+          <p className="mt-3 text-sm text-[#5d7384]">—</p>
         )}
       </aside>
     </form>

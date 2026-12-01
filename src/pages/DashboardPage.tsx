@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { Boxes, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common";
@@ -22,31 +22,52 @@ const QUICK_ACTIONS: { type: MovementType; label: string; icon: ComponentType<{ 
 ];
 
 /** 总览（#/）。 */
+export function CountUp({ value }: { value: string }) {
+  const target = Number(value);
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    if (!Number.isFinite(target)) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || window.innerWidth >= 1024) {
+      setShown(String(target));
+      return;
+    }
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 180);
+      setShown(String(Math.round(target * t)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return <>{shown}</>;
+}
+
 export function DashboardPage() {
   const { state } = useInventory();
   const [moveType, setMoveType] = useState<MovementType | null>(null);
   const recent = movementsNewestFirst(state).slice(0, 6);
   const stockedIds = stockedMaterialIds(state);
   const stockedCount = state.materials.reduce((count, material) => count + (stockedIds.has(material.id) ? 1 : 0), 0);
-  const stats: { href: string; label: string; value: string; note: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
-    { href: "/inventory", label: "Stocked materials", value: String(stockedCount), note: "Has a movement. Zero still counts.", icon: Boxes },
-    { href: "/history", label: "Movements", value: String(state.movements.length), note: "Quantities stay fixed. Text can be edited in History.", icon: ScrollText },
+  const stats: { href: string; label: string; value: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+    { href: "/inventory", label: "Stocked materials", value: String(stockedCount), icon: Boxes },
+    { href: "/history", label: "Movements", value: String(state.movements.length), icon: ScrollText },
   ];
 
   return (
     <div>
-      <PageHeader title="Dashboard" descriptionClassName="max-lg:hidden">
-        Coolzone Heating & Cooling warehouse ledger. On-hand counts include only materials that have had a receipt, issue, or return. Products that have never been stocked are not treated as short. Every device shares this ledger. New entries use the current time.
-      </PageHeader>
+      <PageHeader title="Dashboard" />
 
-      <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-3 md:gap-3">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
             <Link
               key={stat.href}
               href={stat.href}
-              className={cn(kpiClass, "min-h-36 ring-[#e7eef4] transition hover:ring-[#b7d7ea]")}
+              className={cn(kpiClass, "min-h-20 ring-[#e7eef4] transition hover:ring-[#b7d7ea] md:min-h-36")}
             >
               <div className="flex min-h-8 items-start justify-between gap-3">
                 <p className="text-xs font-medium text-[#5c6d7a]">{stat.label}</p>
@@ -54,22 +75,23 @@ export function DashboardPage() {
                   <Icon className="size-4" strokeWidth={1.75} />
                 </span>
               </div>
-              <p className="mt-3 truncate text-2xl font-semibold tabular-nums text-[#2b2b2b]">{stat.value}</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{stat.note}</p>
+              <p className="mt-1 truncate text-2xl font-semibold tabular-nums text-[#2b2b2b] md:mt-3">
+                <CountUp value={stat.value} />
+              </p>
             </Link>
           );
         })}
 
         <section className={cn(kpiClass, "ring-[#e7eef4]")}>
           <p className="flex min-h-8 items-center text-xs font-medium text-[#5c6d7a]">Quick actions</p>
-          <div className="mt-3 grid min-h-[4.5rem] flex-1 grid-cols-3 gap-2 sm:min-h-20">
+          <div className="mt-2 grid min-h-14 flex-1 grid-cols-3 gap-2 md:mt-3 md:min-h-20">
             {QUICK_ACTIONS.map((action) => {
               const Icon = action.icon;
               return (
                 <button
                   key={action.type}
                   type="button"
-                  className="flex h-full min-h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#f3f8fc] px-2 text-sm font-semibold text-[#2b2b2b] ring-1 ring-[#d5e6f2] transition hover:bg-[#e7f4fb] hover:ring-[#2a93d0] active:translate-y-px active:bg-[#dcedf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12609e] sm:min-h-20"
+                  className="flex h-full min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-[#f3f8fc] px-2 text-sm font-semibold text-[#2b2b2b] ring-1 ring-[#d5e6f2] transition hover:bg-[#e7f4fb] hover:ring-[#2a93d0] active:translate-y-px active:bg-[#dcedf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12609e] md:min-h-20 md:gap-1.5"
                   onClick={() => {
                     if (window.innerWidth < 1024) {
                       window.location.hash = `#/move?type=${action.type}`;
@@ -87,8 +109,8 @@ export function DashboardPage() {
         </section>
       </div>
 
-      <section className={cn(panelClass, "mt-5")}>
-        <div className="mb-3 flex items-center justify-between gap-3">
+      <section className={cn(panelClass, "mt-3 md:mt-5")}>
+        <div className="mb-1 flex items-center justify-between gap-3 max-md:pr-16 md:mb-3">
           <h2 className="font-semibold text-[#2b2b2b]">Recent movements</h2>
           <Link href="/history" className="text-sm font-medium text-[#12609e]">
             All history
@@ -102,7 +124,7 @@ export function DashboardPage() {
           <DialogContent className="sm:max-w-5xl" style={{ maxWidth: "64rem" }}>
             <DialogHeader>
               <DialogTitle>{movementTypeLabel(moveType)}</DialogTitle>
-              <DialogDescription>Record a {movementTypeLabel(moveType).toLowerCase()} on the shared ledger.</DialogDescription>
+              <DialogDescription className="sr-only">{movementTypeLabel(moveType)}</DialogDescription>
             </DialogHeader>
             <MovementForm
               key={moveType}
