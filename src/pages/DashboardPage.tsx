@@ -117,11 +117,6 @@ export function DashboardPage() {
           )}
         </section>
       </div>
-
-      <section className="mt-4 rounded-xl border border-[#ead9c4] bg-[#fbf6ee] p-4 text-sm leading-6 text-[#6b4423]">
-        <p className="font-medium">These figures are shared.</p>
-        <p>Stored in Supabase. Another computer that opens this address sees the same stock and history. There is no sign-in, so anyone with the address can edit. Nothing is written to Tradify or monday.</p>
-      </section>
     </div>
   );
 }
