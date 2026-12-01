@@ -108,11 +108,27 @@ focus_app() {
   return 1
 }
 
+# Resume the current page. Does not force-stop, so a products or item screen stays open.
+show_app() {
+  local name="$1"
+  if require_focus "$name"; then
+    return 0
+  fi
+  echo "App left the foreground, resuming it"
+  adb shell am start -n com.czair.warehouse/.MainActivity
+  sleep 2
+  dismiss_anr
+  require_focus "$name"
+}
+
 tap_products() {
   local mode="$1" width="$2" height="$3"
   if [ "$mode" = "fold" ]; then
-    # Side rail. Measured on a 2176x1812 capture: the Products icon sits near y=930.
-    adb shell input tap 100 930
+    # Side rail on a 2176x1812 capture. Products sits above Reorder.
+    adb shell input tap 110 800
+  elif [ "$width" -le 800 ]; then
+    # PDA capsule is narrower, so Products is right of centre.
+    adb shell input tap $((width * 72 / 100)) $((height * 92 / 100))
   else
     adb shell input tap $((width * 58 / 100)) $((height * 92 / 100))
   fi
@@ -142,7 +158,7 @@ drive() {
   focus_app "$name"
   capture "${name}-home.png"
   dismiss_anr
-  require_focus "$name"
+  show_app "$name"
   capture "${name}-home.png"
   # Swipe inside the list. Starting at 55% avoids the status bar and the notification shade.
   adb shell input swipe $((width / 2)) $((height * 55 / 100)) $((width / 2)) $((height * 80 / 100)) 400
@@ -150,13 +166,16 @@ drive() {
   adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 40 / 100)) 300
   sleep 2
   adb shell dumpsys gfxinfo com.czair.warehouse framestats > "${name}-gfxinfo.txt" || true
+  # Return to the top so the capsule is on screen before the tab tap.
+  adb shell input swipe $((width / 2)) $((height * 30 / 100)) $((width / 2)) $((height * 85 / 100)) 200
+  sleep 1
   tap_products "$mode" "$width" "$height"
   sleep 3
-  require_focus "$name"
+  show_app "$name"
   capture "${name}-products.png"
   tap_first_item "$mode" "$width" "$height"
   sleep 3
-  require_focus "$name"
+  show_app "$name"
   capture "${name}-item.png"
   adb shell input keyevent 4
   sleep 1
@@ -165,4 +184,11 @@ drive() {
 drive phone 1080 2400 420 phone
 drive fold 2176 1812 420 fold
 drive pda 720 1440 320 phone
+
+adb shell cmd uimode night yes
+sleep 2
+drive dark-phone 1080 2400 420 phone
+drive dark-fold 2176 1812 420 fold
+drive dark-pda 720 1440 320 phone
+adb shell cmd uimode night no
 echo "emulator smoke finished"
