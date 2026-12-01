@@ -488,7 +488,7 @@ export function MaterialsPage() {
 
               <VirtualList
                 items={rows}
-                estimate={84}
+                estimate={104}
                 getKey={(material) => material.id}
                 className={cn("oui-list lg:hidden", loading && "opacity-60")}
                 render={(material) => {
@@ -503,7 +503,7 @@ export function MaterialsPage() {
                     >
                     <div data-testid="catalogue-row" data-sku={material.sku} className="oui-line">
                       <button type="button" className="min-w-0 flex-1 py-3 text-left" onClick={() => openDetail(material)}>
-                        <h2 className="truncate text-[17px] font-semibold tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
+                        <h2 className="oui-name-2 text-[17px] font-semibold tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
                         <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
                           {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
                         </p>

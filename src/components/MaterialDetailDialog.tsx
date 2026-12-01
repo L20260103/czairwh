@@ -170,7 +170,7 @@ export function MaterialDetailDialog({
       <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="material-detail">
         <div className="flex min-h-0 flex-1 basis-0 flex-col gap-3 overflow-y-auto overscroll-contain pb-4">
         <div className="oui-detail-hero">
-          <h2 className="truncate text-[22px] font-bold leading-tight tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
+          <h2 className="oui-name-3 text-[22px] font-bold leading-tight tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
           <div className="mt-1 min-w-0">
             <p className="text-[13px] text-muted-foreground">{material.sku}</p>
             <p className="text-[13px] text-muted-foreground">{categoryPath(state.categories, material.categoryId) || "Uncategorised"}</p>

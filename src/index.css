@@ -473,6 +473,16 @@ html[data-app-paused] * {
   .oui-panel, .oui-attention { background: #fff; border-radius: 28px; padding: 14px 16px; }
   .oui-attention { display: flex; align-items: baseline; gap: 8px; color: #9f221c; font-weight: 650; }
   .oui-attention span:first-child { font-size: 28px; letter-spacing: -0.04em; }
+  .oui-name-2, .oui-name-3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-width: 0;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  .oui-name-2 { -webkit-line-clamp: 2; line-clamp: 2; }
+  .oui-name-3 { -webkit-line-clamp: 3; line-clamp: 3; }
   .oui-move { display: flex; min-height: 56px; align-items: center; gap: 10px; }
   .oui-move + .oui-move { box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06); }
   .oui-move-icon { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 12px; background: #e7f3fb; color: #12609e; }
@@ -510,13 +520,7 @@ html[data-app-paused] * {
     font-weight: 600;
   }
   .oui-common + .oui-common { box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06); }
-  .oui-common-name {
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .oui-common-name { flex: 1; }
   .oui-last { font-size: 13px; font-weight: 500; color: #8e8e93; }
   .oui-hero-caption { margin-top: 6px; font-size: 13px; font-weight: 550; color: #636366; }
   .oui-action-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

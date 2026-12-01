@@ -265,7 +265,7 @@ export function InventoryPage() {
                     onClick={() => pushSearchParams((next) => next.set("item", material.id))}
                   >
                     <p className="text-xs text-muted-foreground">{material.sku}</p>
-                    <h2 className="font-semibold">{materialName(material)}</h2>
+                    <h2 className="oui-name-2 font-semibold">{materialName(material)}</h2>
                     <p className="text-xs text-muted-foreground">
                       {joinMeta([categoryPath(state.categories, material.categoryId), displayStoredText(locationText(material.location))])}
                     </p>
