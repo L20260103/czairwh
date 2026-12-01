@@ -157,6 +157,13 @@
   top: calc(var(--app-frame-inset, 0px) + var(--app-header-offset, 0px) + 0.5rem) !important;
 }
 
+@media (max-width: 1023px) and (min-height: 800px) {
+  .app-large-title {
+    padding-top: 1.75rem;
+    padding-bottom: 1.25rem;
+  }
+}
+
 @media (max-width: 1023px) {
   html {
     overflow-x: hidden !important;

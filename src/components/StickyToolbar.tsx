@@ -1,5 +1,7 @@
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useAppLayout } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 /**
@@ -62,19 +64,47 @@ export function StickyToolbar({ children, className }: { children: ReactNode; cl
 export function StickySearch({
   search,
   filters,
+  filtersActive = false,
 }: {
   search: ReactNode;
   filters?: () => ReactNode;
+  filtersActive?: boolean;
 }) {
+  const desktop = useAppLayout() === "desktop";
+  const [open, setOpen] = useState(false);
   return (
     <>
       <StickyToolbar>
         <div className="grid min-w-0 gap-2">
           {search}
-          {filters ? <div className="hidden min-w-0 lg:block">{filters()}</div> : null}
+          {filters && desktop ? <div className="min-w-0">{filters()}</div> : null}
+          {filters && !desktop ? (
+            <button
+              type="button"
+              className={cn(
+                "flex h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-medium",
+                filtersActive ? "bg-[#e7f4fb] text-[#12609e]" : "bg-[#f4f7f9] text-[#1c3144]",
+              )}
+              aria-expanded={open}
+              onClick={() => setOpen(true)}
+            >
+              <span>Filters</span>
+              <span className="text-xs font-semibold">{filtersActive ? "On" : ""}</span>
+            </button>
+          ) : null}
         </div>
       </StickyToolbar>
-      {filters ? <div className="mb-3 grid min-w-0 gap-2 lg:hidden">{filters()}</div> : null}
+      {filters && !desktop ? (
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent side="bottom" className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
+            <SheetHeader>
+              <SheetTitle>Filters</SheetTitle>
+              <SheetDescription className="sr-only">Filters</SheetDescription>
+            </SheetHeader>
+            <div className="grid gap-3 px-4 pb-4">{filters()}</div>
+          </SheetContent>
+        </Sheet>
+      ) : null}
     </>
   );
 }

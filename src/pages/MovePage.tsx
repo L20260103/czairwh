@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { PageHeader } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
 import { materialName } from "@/lib/format";
@@ -45,20 +46,23 @@ function MovePageContent({ initialType, initialMaterialId }: { initialType: Move
         unknownMaterial={unknownMaterial}
         onMaterialChange={setSelectedMaterialId}
       />
-      <section className="mt-6 min-w-0 rounded-xl bg-white p-4 ring-1 ring-foreground/10">
+      <MobileDisclosure
+        title={selectedMaterial ? `History · ${materialName(selectedMaterial)}` : "Recent history"}
+        desktopClassName="mt-6 min-w-0 rounded-xl bg-white p-4 ring-1 ring-foreground/10"
+      >
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="min-w-0 flex-1 break-words font-semibold text-[#1c3144]">
+          <h2 className="hidden min-w-0 flex-1 break-words font-semibold text-[#1c3144] lg:block">
             {selectedMaterial ? `Recent history for ${materialName(selectedMaterial)}` : "Recent history"}
           </h2>
           <Link
             href={selectedMaterial ? `/history?material=${selectedMaterial.id}` : "/history"}
-            className="text-sm text-[#1f5f78]"
+            className="text-sm text-[#1f5f78] lg:shrink-0"
           >
             View in History
           </Link>
         </div>
         <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} />
-      </section>
+      </MobileDisclosure>
     </div>
   );
 }

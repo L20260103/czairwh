@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { MovementLocationField } from "@/components/MovementLocationField";
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
@@ -300,43 +301,40 @@ export function MovementForm({
           ) : null}
 
           {type === "receipt" ? (
-            <FormField
-              label="Reference (optional)"
-              htmlFor="reference"
-              error={fieldError("reference")}
-            >
-              <Input
-                id="reference"
-                value={reference}
-                onChange={(event) => setReference(event.target.value)}
-                placeholder="e.g. DN-1102"
-                className="h-11"
-                autoComplete="off"
-              />
-            </FormField>
-          ) : null}
-
-          {type === "receipt" ? (
-            <FormField label="Supplier (optional)" htmlFor="movement-supplier" error={fieldError("supplierId")}>
-              <OptionSelect
-                id="movement-supplier"
-                label="Supplier"
-                value={supplierId}
-                onChange={setSupplierId}
-                options={[
-                  { value: "none", label: state.suppliers.length === 0 ? "No suppliers yet" : "No supplier" },
-                  ...state.suppliers.map((supplier) => {
-                    const offer = state.supplierProducts
-                      .filter((item) => item.supplierId === supplier.id && item.materialId === materialId)
-                      .sort((a, b) => a.priceExGst - b.priceExGst)[0];
-                    const label = offer
-                      ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatAud(offer.priceExGst)}`
-                      : supplier.name;
-                    return { value: supplier.id, label };
-                  }),
-                ]}
-              />
-            </FormField>
+            <MobileDisclosure title="Reference and supplier" forceOpen={!!(fieldError("reference") || fieldError("supplierId"))}>
+              <div className="grid gap-4">
+                <FormField label="Reference (optional)" htmlFor="reference" error={fieldError("reference")}>
+                  <Input
+                    id="reference"
+                    value={reference}
+                    onChange={(event) => setReference(event.target.value)}
+                    placeholder="e.g. DN-1102"
+                    className="h-11"
+                    autoComplete="off"
+                  />
+                </FormField>
+                <FormField label="Supplier (optional)" htmlFor="movement-supplier" error={fieldError("supplierId")}>
+                  <OptionSelect
+                    id="movement-supplier"
+                    label="Supplier"
+                    value={supplierId}
+                    onChange={setSupplierId}
+                    options={[
+                      { value: "none", label: state.suppliers.length === 0 ? "No suppliers yet" : "No supplier" },
+                      ...state.suppliers.map((supplier) => {
+                        const offer = state.supplierProducts
+                          .filter((item) => item.supplierId === supplier.id && item.materialId === materialId)
+                          .sort((a, b) => a.priceExGst - b.priceExGst)[0];
+                        const label = offer
+                          ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatAud(offer.priceExGst)}`
+                          : supplier.name;
+                        return { value: supplier.id, label };
+                      }),
+                    ]}
+                  />
+                </FormField>
+              </div>
+            </MobileDisclosure>
           ) : null}
 
           <MovementLocationField
@@ -363,15 +361,17 @@ export function MovementForm({
             />
           </FormField>
 
-          <FormField label="Notes (optional)" htmlFor="notes" error={fieldError("notes")}>
-            <Textarea
-              id="notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder=""
-              className="min-h-20"
-            />
-          </FormField>
+          <MobileDisclosure title="Notes" forceOpen={!!fieldError("notes")}>
+            <FormField label="Notes (optional)" htmlFor="notes" error={fieldError("notes")}>
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder=""
+                className="min-h-20"
+              />
+            </FormField>
+          </MobileDisclosure>
         </div>
 
         {fieldError("form") || submitError ? (
@@ -387,7 +387,12 @@ export function MovementForm({
         </div>
       </div>
 
-      <aside className="h-fit rounded-2xl bg-[#f4f9fc] p-4 text-[#2b2b2b] ring-1 ring-[#e3eef5] xl:sticky xl:top-28">
+      {type === "return" && jobBalance ? (
+        <p className="text-xs leading-5 text-[#3d4d5c] lg:hidden">
+          Issued on this job {formatQty(jobBalance.issued)}, returned {formatQty(jobBalance.returned)}, returnable {formatQty(jobBalance.returnable)}.
+        </p>
+      ) : null}
+      <MobileDisclosure title="Preview" desktopClassName="h-fit rounded-2xl bg-[#f4f9fc] p-4 text-[#2b2b2b] ring-1 ring-[#e3eef5] xl:sticky xl:top-28">
         <p className="text-xs font-medium tracking-wide text-[#5d7384]">Preview</p>
         {material ? (
           <div className="mt-3 space-y-3">
@@ -431,7 +436,7 @@ export function MovementForm({
         ) : (
           <p className="mt-3 text-sm text-[#5d7384]">—</p>
         )}
-      </aside>
+      </MobileDisclosure>
     </form>
   );
 }

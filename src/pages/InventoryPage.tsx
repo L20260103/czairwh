@@ -8,6 +8,7 @@ import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader, ShowMore, useVisibleLimit } from "@/components/common";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch } from "@/components/StickyToolbar";
+import { SwipeRow } from "@/components/SwipeRow";
 import { OptionSelect } from "@/components/OptionSelect";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -109,6 +110,7 @@ export function InventoryPage() {
     <div>
       <PageHeader title="Inventory" />
       <StickySearch
+        filtersActive={category !== "all" || location !== "all" || lowOnly || showAll}
         search={
           <ScanSearchField
             value={query}
@@ -236,6 +238,23 @@ export function InventoryPage() {
             getKey={({ material }) => material.id}
             className="lg:hidden"
             render={({ material, qty }) => (
+              <SwipeRow
+                actions={[
+                  {
+                    label: "Issue",
+                    onClick: () => {
+                      window.location.hash = `#/move?type=issue&material=${encodeURIComponent(material.id)}`;
+                    },
+                  },
+                  {
+                    label: "Receipt",
+                    tone: "neutral",
+                    onClick: () => {
+                      window.location.hash = `#/move?type=receipt&material=${encodeURIComponent(material.id)}`;
+                    },
+                  },
+                ]}
+              >
               <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                 <div className="flex items-start gap-2">
                   <CommonStar czCode={material.czCode} />
@@ -247,7 +266,6 @@ export function InventoryPage() {
                   >
                     <p className="text-xs text-muted-foreground">{material.sku}</p>
                     <h2 className="font-semibold">{materialName(material)}</h2>
-                    <SpecSummary specs={material.specs} />
                     <p className="text-xs text-muted-foreground">
                       {joinMeta([categoryPath(state.categories, material.categoryId), displayStoredText(locationText(material.location))])}
                     </p>
@@ -258,6 +276,7 @@ export function InventoryPage() {
                   </button>
                 </div>
               </div>
+              </SwipeRow>
             )}
           />
           {rows.length > visibleRows.length ? <ShowMore onClick={showMore} /> : null}

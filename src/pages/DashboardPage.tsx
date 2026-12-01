@@ -2,12 +2,14 @@ import { useEffect, useState, type ComponentType } from "react";
 import { Boxes, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { movementTypeLabel } from "@/lib/format";
 import { movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { Link } from "@/lib/router";
+import { useAppLayout } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import type { MovementType } from "@/lib/inventory/types";
 import { useInventory } from "@/store/InventoryProvider";
@@ -47,6 +49,7 @@ export function CountUp({ value }: { value: string }) {
 
 export function DashboardPage() {
   const { state } = useInventory();
+  const layout = useAppLayout();
   const [moveType, setMoveType] = useState<MovementType | null>(null);
   const recent = movementsNewestFirst(state).slice(0, 6);
   const stockedIds = stockedMaterialIds(state);
@@ -109,15 +112,28 @@ export function DashboardPage() {
         </section>
       </div>
 
-      <section className={cn(panelClass, "mt-3 md:mt-5")}>
-        <div className="mb-1 flex items-center justify-between gap-3 max-md:pr-16 md:mb-3">
-          <h2 className="font-semibold text-[#2b2b2b]">Recent movements</h2>
-          <Link href="/history" className="text-sm font-medium text-[#12609e]">
-            All history
-          </Link>
+      {layout === "desktop" ? (
+        <section className={cn(panelClass, "mt-3 md:mt-5")}>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="font-semibold text-[#2b2b2b]">Recent movements</h2>
+            <Link href="/history" className="text-sm font-medium text-[#12609e]">
+              All history
+            </Link>
+          </div>
+          <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} summary />
+        </section>
+      ) : (
+        <div className="mt-3">
+          <MobileDisclosure title="Recent movements">
+            <div className="mb-2 flex justify-end">
+              <Link href="/history" className="text-sm font-medium text-[#12609e]">
+                All history
+              </Link>
+            </div>
+            <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} summary />
+          </MobileDisclosure>
         </div>
-        <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} summary />
-      </section>
+      )}
 
       {moveType ? (
         <Dialog open onOpenChange={(open) => !open && setMoveType(null)}>
