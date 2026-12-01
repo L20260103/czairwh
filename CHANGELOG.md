@@ -11,6 +11,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 - The release build uses the optimized ProGuard defaults required by Android Gradle Plugin 9.
 - Emulator builds paint the WebView in software so screencaps are not black, and the smoke waits for the first frame.
 - The splash screen centres the Coolzone mark instead of tiling the wordmark.
+- The Android launch theme no longer uses a bitmap as the default view background, so the mark cannot tile behind the page title.
 
 ## Merged
 

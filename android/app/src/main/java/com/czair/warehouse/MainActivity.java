@@ -16,7 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ScannerPlugin.class);
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#F6F6F8"));
+        paintOpaqueBackground();
         applySystemBars();
     }
 
@@ -24,15 +24,31 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         applySystemBars();
+        paintOpaqueBackground();
         if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().setFocusable(true);
-            getBridge().getWebView().setFocusableInTouchMode(true);
-            getBridge().getWebView().requestFocus();
-            getBridge().getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
+            android.webkit.WebView webView = getBridge().getWebView();
+            webView.setFocusable(true);
+            webView.setFocusableInTouchMode(true);
+            webView.requestFocus();
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            webView.setBackgroundColor(pageColor());
             if (isEmulator()) {
-                getBridge().getWebView().setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                webView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
             }
         }
+    }
+
+    /** The launch theme must not leave a tiled bitmap under a transparent WebView. */
+    private void paintOpaqueBackground() {
+        int color = pageColor();
+        getWindow().getDecorView().setBackgroundColor(color);
+        View content = findViewById(android.R.id.content);
+        if (content != null) content.setBackgroundColor(color);
+    }
+
+    private int pageColor() {
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return night ? Color.parseColor("#0B0C0E") : Color.parseColor("#F6F6F8");
     }
 
     @Override

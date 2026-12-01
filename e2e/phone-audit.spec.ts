@@ -235,4 +235,24 @@ test.describe("phone layout and functions", () => {
     await expect(page).toHaveURL(/item=m1/);
     await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
   });
+
+  test("the idle dashboard is not running a looping animation", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("#/");
+    await ready(page);
+    await page.waitForTimeout(600);
+    const running = await page.evaluate(() =>
+      document.getAnimations().filter((animation) => animation.playState === "running").map((animation) => {
+        const effect = animation.effect;
+        const target = effect && "target" in effect ? (effect.target as Element | null) : null;
+        const timing = animation.effect?.getComputedTiming();
+        return {
+          name: target instanceof Element ? target.className.toString().slice(0, 80) : "",
+          iterations: timing?.iterations ?? 1,
+        };
+      }),
+    );
+    const loops = running.filter((animation) => animation.iterations === Infinity);
+    expect(loops).toEqual([]);
+  });
 });

@@ -403,9 +403,11 @@ html[data-app-paused] * {
 
 @media (max-width: 1023px) {
   html { color-scheme: light; }
-  body {
+  html, body, #root {
     background: #f6f6f8 !important;
     background-image: none !important;
+  }
+  body {
     font-family: Roboto, "Helvetica Neue", system-ui, sans-serif;
   }
   .app-aurora { display: none; }
