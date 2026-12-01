@@ -12,7 +12,7 @@ export function NeedsRestockMark({ materialId, className }: { materialId: string
     <button
       type="button"
       className={cn(
-        "inline-flex size-9 shrink-0 items-center justify-center rounded-md",
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-md md:size-9",
         flagged ? "bg-[#fdecea] text-[#d9342b]" : "text-[#7d92a3] hover:bg-[#f3f7fa] hover:text-[#12609e]",
         className,
       )}

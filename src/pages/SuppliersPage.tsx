@@ -49,16 +49,14 @@ function SupplierDirectory() {
 
   return (
     <div>
-      <PageHeader title="Suppliers">
-        Names and contact details for suppliers. When a supplier has many prices, open View products to browse them by page. Supplier code, product name, and the ex-GST price still live on the material.
-      </PageHeader>
+      <PageHeader title="Suppliers" />
       <StickyToolbar>
         <Button className="h-11 px-4" onClick={() => setEditing("new")}>
           Add supplier
         </Button>
       </StickyToolbar>
       {suppliers.length === 0 ? (
-        <EmptyState title="No suppliers yet">After you add a supplier, you can store their code and price on a material and choose them on a receipt.</EmptyState>
+        <EmptyState title="No suppliers yet" />
       ) : (
         <ul className="grid gap-3">
           {suppliers.map((supplier) => {
@@ -221,7 +219,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
           : `Showing ${formatCount(start + 1)}–${formatCount(start + visible.length)} / ${formatCount(filtered.length)}`}
       </p>
       {rows.length === 0 ? (
-        <EmptyState title="This supplier has no prices yet">Prices are entered on the material. Add or edit a material to set this supplier’s code and price.</EmptyState>
+        <EmptyState title="This supplier has no prices yet" />
       ) : filtered.length === 0 ? (
         <EmptyState title="No products match these filters">
           <button

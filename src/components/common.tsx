@@ -61,7 +61,7 @@ export function PageHeader({
   descriptionClassName?: string;
 }) {
   return (
-    <div className="mb-5">
+    <div className="mb-5 max-lg:mb-0">
       <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b] max-lg:sr-only">{title}</h1>
       <div className="max-lg:hidden">
         <PageBreadcrumb current={title} />

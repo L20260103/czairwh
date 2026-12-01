@@ -351,8 +351,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto w-fit">
             <Logo />
           </div>
-          <p className="mt-4 text-sm font-medium text-[#2b2b2b]">Loading shared stock…</p>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">Every device sees the same data</p>
+          <p className="mt-4 text-sm font-medium text-[#2b2b2b]">Loading…</p>
         </div>
       </div>
     );
@@ -489,7 +488,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">{children}</main>
+          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
+            <div key={pathname} className="app-rise">
+              {children}
+            </div>
+          </main>
         </div>
       </div>
 
@@ -497,7 +500,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         type="button"
         className={cn(
           "fixed right-4 z-40 grid size-14 place-items-center rounded-full bg-[#12609e] text-white shadow-[0_12px_28px_-10px_rgba(18,96,158,0.8)] md:hidden",
-          (pathname === "/move" || params.has("item")) && "hidden",
+          (params.has("item") ||
+            ["/materials", "/inventory", "/map", "/suppliers", "/history", "/reorder", "/move"].some(
+              (path) => pathname === path || pathname.startsWith(`${path}/`),
+            )) &&
+            "hidden",
         )}
         style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
         aria-label="Scan"
@@ -556,7 +563,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SheetContent side="bottom" className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
           <SheetHeader>
             <SheetTitle>More</SheetTitle>
-            <SheetDescription>The rest of the warehouse.</SheetDescription>
+            <SheetDescription className="sr-only">More</SheetDescription>
           </SheetHeader>
           <ul className="grid grid-cols-2 gap-2 px-4 pb-4">
             {MORE_ITEMS.map((item) => {
@@ -598,7 +605,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SheetContent side="bottom" className="rounded-t-3xl pb-[env(safe-area-inset-bottom)]">
           <SheetHeader>
             <SheetTitle>Scan</SheetTitle>
-            <SheetDescription>Scan a code or search, then open the item.</SheetDescription>
+            <SheetDescription className="sr-only">Scan</SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-4">
             <ScanSearchField
@@ -621,7 +628,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-hidden
           className={cn(
             "pointer-events-none fixed inset-0 z-[70] lg:hidden",
-            scanFlash === "ok" ? "bg-[#12609e]/25" : "bg-[#d9342b]/30",
+            scanFlash === "ok" ? "scan-flash-ok bg-[#12609e]/30" : "scan-flash-bad bg-[#d9342b]/35",
           )}
         />
       ) : null}

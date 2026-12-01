@@ -83,19 +83,17 @@ export function EmployeesPage() {
 
   return (
     <div>
-      <PageHeader title="Employees">
-        Operator and recipient are chosen from active staff here. They appear in sort order on stock and history edits. Inactive staff no longer appear in those lists. Names already saved on a movement stay as written. A value that is not on the list still shows until you choose someone else.
-      </PageHeader>
+      <PageHeader title="Employees" />
       <div className="max-w-2xl">
       <section className="mb-4 rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
         <h2 className="text-sm font-semibold text-[#1c3144]">Add staff</h2>
         <form onSubmit={handleAdd} className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start" noValidate>
-          <FormField label="Name" htmlFor="employee-name" error={addErrors.name ?? addErrors.form} hint="1 to 40 characters. Cannot duplicate an existing name.">
+          <FormField label="Name" htmlFor="employee-name" error={addErrors.name ?? addErrors.form}>
             <Input
               id="employee-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Sam Sun"
+              placeholder=""
               className="h-11"
               autoComplete="off"
               aria-invalid={!!(addErrors.name || addErrors.form)}
@@ -116,7 +114,7 @@ export function EmployeesPage() {
         </div>
         {rows.length === 0 ? (
           <div className="mt-3">
-            <EmptyState title="No staff yet">After you add someone, stock and history edits can pick them as operator or recipient.</EmptyState>
+            <EmptyState title="No staff yet" />
           </div>
         ) : (
           <ul className="mt-3 grid gap-2" aria-label="Staff list">

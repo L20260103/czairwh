@@ -68,13 +68,9 @@ export function CommonPage() {
 
   return (
     <div data-testid="common-page">
-      <PageHeader title="Common">
-        Frequently used items. Star a row in Inventory or Products to add it here. Receipt, Issue, and Return open the usual stock form.
-      </PageHeader>
+      <PageHeader title="Common" />
       {count === 0 ? (
-        <EmptyState title="No common items yet">
-          Open Inventory or Products and tap the star on a row. Starred items are listed here, grouped by category, on every device after a reload.
-        </EmptyState>
+        <EmptyState title="No common items yet" />
       ) : (
         <div className="grid gap-6">
           <p className="text-xs text-muted-foreground">

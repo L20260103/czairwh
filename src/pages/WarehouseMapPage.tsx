@@ -125,7 +125,7 @@ export function WarehouseMapPage() {
 
   return (
     <div data-testid="warehouse-map" data-location-count={ready ? locations.length : undefined}>
-      <PageHeader title="Warehouse map">Open a bay to see each level. Search a name or SKU to highlight where it is stored.</PageHeader>
+      <PageHeader title="Warehouse map" />
       <StickyToolbar>
         <ScanSearchField
           value={searchInput}
@@ -168,9 +168,6 @@ export function WarehouseMapPage() {
             }}
             onOpenPipe={openPipe}
           />
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            Circles show bay and item count. Orange: pallet racking. Grey-blue: small racking. Green arrows: forklift aisle. Light blue: Pipe Area. Blue outline: search hit.
-          </p>
         </>
       ) : null}
 

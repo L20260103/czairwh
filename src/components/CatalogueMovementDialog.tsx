@@ -25,7 +25,6 @@ export function CatalogueMovementDialog({
   embedded = false,
   initialQuantity = "",
   initialReference = "",
-  notice,
   onClose,
   onRecorded,
 }: {
@@ -41,8 +40,6 @@ export function CatalogueMovementDialog({
   initialQuantity?: string;
   /** 参考单号。备注另起，不抄这一句。 */
   initialReference?: string;
-  /** 地图上多写的一行说明。 */
-  notice?: string;
   onClose: () => void;
   onRecorded: (materialId: string) => void;
 }) {
@@ -137,11 +134,6 @@ export function CatalogueMovementDialog({
             label="Quantity"
             htmlFor="catalogue-quantity"
             error={fieldError("quantity", quantity.trim().length > 0)}
-            hint={
-              type === "issue" && typeof maxLocationQuantity === "number"
-                ? `Unit ${unit.label}. No more than ${formatQty(maxLocationQuantity)} ${unit.label} on this cell, and not above on hand.`
-                : `Unit ${unit.label}. ${unit.integer ? "Whole numbers only" : "Up to two decimal places"}. Cannot be 0 or negative.`
-            }
           >
             <Input
               id="catalogue-quantity"
@@ -174,7 +166,6 @@ export function CatalogueMovementDialog({
               label="Recipient"
               htmlFor="catalogue-recipient"
               error={fieldError("recipient")}
-              hint="Required for an issue. Choose active staff. The previous recipient is not filled in."
             >
               <EmployeeNameSelect
                 id="catalogue-recipient"
@@ -193,7 +184,6 @@ export function CatalogueMovementDialog({
               label="Returned by"
               htmlFor="catalogue-recipient"
               error={fieldError("recipient")}
-              hint="Required. Choose active staff. The previous person is not filled in."
             >
               <EmployeeNameSelect
                 id="catalogue-recipient"
@@ -208,7 +198,7 @@ export function CatalogueMovementDialog({
           ) : null}
 
           {type === "receipt" ? (
-            <FormField label="Supplier" htmlFor="catalogue-supplier" error={fieldError("supplierId")} hint="The lowest price is selected first. You can change it.">
+            <FormField label="Supplier" htmlFor="catalogue-supplier" error={fieldError("supplierId")}>
               <OptionSelect
                 id="catalogue-supplier"
                 label="Supplier"
@@ -311,7 +301,6 @@ export function CatalogueMovementDialog({
               ? ` · At most ${formatQty(maxLocationQuantity)} ${unit.label} here`
               : ""}
           </p>
-          {notice ? <p className="mt-1 text-xs leading-5 text-[#1c3144]">{notice}</p> : null}
         </div>
         {form}
       </div>

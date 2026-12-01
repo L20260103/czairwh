@@ -14,7 +14,6 @@ import { hasMovements } from "@/lib/inventory/inventory";
 import { normalizeSpecs, specEditRows, specsFromEditRows, type SpecEditRow } from "@/lib/inventory/specs";
 import type { Material, MaterialErrors, SupplierOfferDraft } from "@/lib/inventory/types";
 import { isUnitCode, LOCATION_SUGGESTIONS, UNITS, type UnitCode } from "@/lib/inventory/units";
-import { Link } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
 
 /** 新增 / 编辑物料，以及这家物料的供应商报价。 */
@@ -101,11 +100,11 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
       <DialogContent className="sm:max-w-2xl" style={{ maxWidth: "42rem" }}>
         <DialogHeader>
           <DialogTitle>{persistedId ? "Edit material" : "Add material"}</DialogTitle>
-          <DialogDescription>Enter a name. Everyone who opens this site sees the saved material.</DialogDescription>
+          <DialogDescription className="sr-only">{persistedId ? "Edit material" : "Add material"}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
-          <FormField label="SKU" htmlFor="sku" hint="Assigned automatically. This is the barcode.">
-            <Input id="sku" value={material?.sku || "Assigned when you save"} readOnly className="h-11" />
+          <FormField label="SKU" htmlFor="sku">
+            <Input id="sku" value={material?.sku || ""} readOnly className="h-11" />
           </FormField>
           <FormField label="Name" htmlFor="material-name" error={errors.nameEn}>
             <Input id="material-name" value={nameEn} onChange={(event) => setNameEn(event.target.value)} className="h-11" aria-invalid={!!errors.nameEn} required />
@@ -117,11 +116,9 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               setSpecRows(next);
             }}
           />
-          <FormField label="Category" htmlFor="category" error={errors.categoryId} hint="Choose from the category list.">
+          <FormField label="Category" htmlFor="category" error={errors.categoryId}>
             {state.categories.length === 0 ? (
-              <p className="text-sm text-[#8a4b16]">
-                No categories yet. Add one on the <Link href="/categories" className="text-[#1f5f78]">Categories</Link> page.
-              </p>
+              <p className="text-sm text-[#8a4b16]">No categories yet.</p>
             ) : (
               <OptionSelect
                 id="category"
@@ -132,7 +129,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               />
             )}
           </FormField>
-          <FormField label="Unit" htmlFor="unit" error={errors.unit} hint={locked ? "This material has movements, so the unit cannot change." : "Piece-type units are whole numbers. Metres and kilograms can have decimals."}>
+          <FormField label="Unit" htmlFor="unit" error={errors.unit}>
             <OptionSelect
               id="unit"
               label="Unit"
@@ -147,7 +144,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               }))}
             />
           </FormField>
-          <FormField label="Location (optional)" htmlFor="location" error={errors.location} hint="Optional. Up to 40 characters.">
+          <FormField label="Location (optional)" htmlFor="location" error={errors.location}>
             <Input id="location" value={location} onChange={(event) => setLocation(event.target.value)} list="location-options" maxLength={40} className="h-11" aria-invalid={!!errors.location} />
             <datalist id="location-options">
               {LOCATION_SUGGESTIONS.map((option) => (
@@ -155,7 +152,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               ))}
             </datalist>
           </FormField>
-          <FormField label="Minimum" htmlFor="min-stock" error={errors.minStock} hint="0 means do not watch it. This does not change on hand.">
+          <FormField label="Minimum" htmlFor="min-stock" error={errors.minStock}>
             <Input id="min-stock" inputMode="decimal" value={minStock} onChange={(event) => setMinStock(event.target.value)} className="h-11 tabular-nums" aria-invalid={!!errors.minStock} />
           </FormField>
           <FormField label="Notes" htmlFor="material-note" error={errors.note}>
@@ -185,10 +182,10 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               {saving ? "Saving…" : "Save material"}
             </Button>
           </DialogFooter>
-          {locked ? <p className="text-xs text-muted-foreground">This material has movements, so it cannot be deleted. You can mark it inactive. History stays. Remove prices before deleting a material that has them.</p> : null}
+          {locked ? <p className="text-xs text-destructive">Cannot delete. This material has movements.</p> : null}
           {confirmDelete ? (
             <div className="rounded-lg bg-[#fff1ef] p-3 text-sm text-[#8d2f2f]">
-              <p>This removes the product row. It has no movements. Remove supplier prices first if there are any.</p>
+              <p>Delete this product?</p>
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
                   Keep

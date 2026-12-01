@@ -59,9 +59,6 @@ export function SupplierOffersEditor({
     <div className="grid gap-3 rounded-lg border border-[#d5dee6] p-3">
       <div>
         <p className="text-sm font-semibold text-[#1c3144]">Supplier prices</p>
-        <p className="text-xs leading-5 text-muted-foreground">
-          One material can have a different code, name, and ex-GST price at each supplier. A supplier can repeat a code. Prices are in Australian dollars.
-        </p>
       </div>
       {offers.length === 0 ? <p className="text-sm text-muted-foreground">No prices yet.</p> : null}
       <ul className="grid gap-2">
@@ -126,7 +123,7 @@ export function SupplierOffersEditor({
               options={[{ value: "none", label: "Select supplier" }, ...suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
             />
           </FormField>
-          <FormField label="Their code" htmlFor="offer-code" hint="Can be repeated. The same code can mean two different products.">
+          <FormField label="Their code" htmlFor="offer-code">
             <Input
               id="offer-code"
               value={draft.supplierCode}
@@ -135,7 +132,7 @@ export function SupplierOffersEditor({
               className="h-11"
             />
           </FormField>
-          <FormField label="Their product name" htmlFor="offer-name" hint="Use the name in the supplier catalogue. It does not have to match ours.">
+          <FormField label="Their product name" htmlFor="offer-name">
             <Input
               id="offer-name"
               value={draft.supplierProductName}
@@ -172,9 +169,6 @@ export function SupplierOffersEditor({
               </Button>
             ) : null}
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            Offers are saved with the material. The Products page shows this name.
-          </p>
         </div>
       )}
     </div>

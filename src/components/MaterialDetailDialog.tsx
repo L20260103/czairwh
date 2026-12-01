@@ -100,7 +100,6 @@ export function MaterialDetailDialog({
 
         <section>
           <h3 className="text-sm font-semibold text-[#1c3144]">Supplier prices</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Prices exclude GST.</p>
           {offers.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No supplier prices yet.</p>
           ) : (

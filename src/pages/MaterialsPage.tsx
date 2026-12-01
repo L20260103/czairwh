@@ -266,9 +266,7 @@ export function MaterialsPage() {
 
   return (
     <div data-testid="catalogue-page">
-      <PageHeader title="Products">
-        Find materials by category, supplier, stock, and specs, {CATALOGUE_PAGE_SIZE} per page. Open a name for stock, prices, and history. Receipts, issues, and returns use the same ledger. An issue cannot exceed on-hand stock.
-      </PageHeader>
+      <PageHeader title="Products" />
 
       <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:items-start xl:gap-4">
         <aside
@@ -287,7 +285,7 @@ export function MaterialsPage() {
             <SheetContent side="left" className="w-80">
               <SheetHeader>
                 <SheetTitle>Suppliers</SheetTitle>
-                <SheetDescription>Choose a supplier, then a product type. A material sold by several suppliers is listed under each of them.</SheetDescription>
+                <SheetDescription className="sr-only">Suppliers</SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
                 <SupplierTree
@@ -404,16 +402,10 @@ export function MaterialsPage() {
             </Button>
           ) : null}
 
-          {compareOn && !comparing ? (
-            <p className="mb-3 text-sm text-muted-foreground">Select a category in the supplier list to compare prices.</p>
-          ) : null}
-
           {comparison ? (
             <PriceComparison suppliers={comparison.suppliers} rows={comparisonRows} />
           ) : !loading && !error && rows.length === 0 ? (
-            <EmptyState title={filtersActive ? "No materials match" : "The product list is empty"}>
-              {filtersActive ? "Try a different search, or clear the filters." : "Choose Add material for the first one. Add a category first if you do not have any."}
-            </EmptyState>
+            <EmptyState title={filtersActive ? "No materials match" : "The product list is empty"} />
           ) : rows.length === 0 ? null : (
             <>
               <div className={cn("hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block", loading && "opacity-60")}>

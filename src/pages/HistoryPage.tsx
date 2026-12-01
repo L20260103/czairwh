@@ -75,9 +75,7 @@ export function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title="History">
-        Shown in Melbourne time. Before and after quantities are replayed in movement order, so they match on-hand stock. If a receipt has a supplier, it appears in the reference column. Operator, job, recipient, reference, and notes can be edited. Quantity, material, type, and time cannot.
-      </PageHeader>
+      <PageHeader title="History" />
       <StickySearch
         search={
           <ScanSearchField

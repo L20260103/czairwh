@@ -53,13 +53,13 @@ export function SupplierDialog({ supplier, onClose }: { supplier: Supplier | nul
       <DialogContent className="sm:max-w-lg" style={{ maxWidth: "32rem" }}>
         <DialogHeader>
           <DialogTitle>{supplier ? "Edit supplier" : "Add supplier"}</DialogTitle>
-          <DialogDescription>This is the supplier record. Their code, product name, and ex-GST price are stored on the material.</DialogDescription>
+          <DialogDescription className="sr-only">{supplier ? "Edit supplier" : "Add supplier"}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
           <FormField label="Name" htmlFor="supplier-name" error={errors.name}>
             <Input id="supplier-name" value={name} onChange={(event) => setName(event.target.value)} className="h-11" />
           </FormField>
-          <FormField label="Contact" htmlFor="supplier-contact" error={errors.contact} hint="Phone, email, or other contact text. Optional.">
+          <FormField label="Contact" htmlFor="supplier-contact" error={errors.contact}>
             <Input id="supplier-contact" value={contact} onChange={(event) => setContact(event.target.value)} className="h-11" />
           </FormField>
           <FormField label="Notes" htmlFor="supplier-notes" error={errors.notes}>
@@ -81,7 +81,7 @@ export function SupplierDialog({ supplier, onClose }: { supplier: Supplier | nul
           </DialogFooter>
           {confirmDelete ? (
             <div className="rounded-lg bg-[#fff1ef] p-3 text-sm text-[#8d2f2f]">
-              <p>A supplier with prices or receipts cannot be deleted.</p>
+              <p>Delete this supplier?</p>
               <div className="mt-2 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
                   Keep

@@ -162,7 +162,7 @@ function SummaryMovements({
           const unitLabel = material ? getUnit(material.unit).label : "";
           const note = movementNote(row);
           return (
-            <li key={row.id} className="border-b border-[#eef3f7] py-3 last:border-0">
+            <li key={row.id} className="border-b border-[#eef3f7] py-2 last:border-0 max-md:pr-16 md:py-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", typePill(row.type))}>
@@ -177,7 +177,7 @@ function SummaryMovements({
                   <span className="ml-1 text-xs font-normal text-muted-foreground">{unitLabel}</span>
                 </p>
               </div>
-              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs md:mt-2">
                 <div>
                   <dt className="text-muted-foreground">By</dt>
                   <dd>
