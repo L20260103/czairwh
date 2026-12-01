@@ -45,6 +45,7 @@ export function createEmptyState(): InventoryState {
     movements: [],
     employees: [],
     lastOperator: "",
+    commonItems: [],
   };
 }
 

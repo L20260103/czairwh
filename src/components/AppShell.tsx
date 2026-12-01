@@ -8,6 +8,7 @@ import {
   Map,
   Menu,
   ScrollText,
+  Star,
   Store,
   Tags,
   Users,
@@ -34,6 +35,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { href: "/common", label: "Common", icon: Star },
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/inventory", label: "Inventory", icon: Warehouse },
   { href: "/map", label: "Warehouse map", icon: Map },
@@ -46,9 +48,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/employees", label: "Employees", icon: Users },
 ];
 
-/** 手机底部仍是总览、库存、出入库、流水、待补货。仓库地图在侧栏和菜单里。 */
+/** 手机底部：常用、总览、库存、出入库、流水、待补货。其余在侧栏和菜单里。 */
 const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) =>
-  ["/", "/inventory", "/move", "/history", "/reorder"].includes(item.href),
+  ["/common", "/", "/inventory", "/move", "/history", "/reorder"].includes(item.href),
 );
 
 function isActive(pathname: string, href: string): boolean {
@@ -262,7 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d5dee6] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         aria-label="Mobile"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {MOBILE_NAV_ITEMS.map((item) => {
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
@@ -272,7 +274,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-16 flex-col items-center justify-center gap-1 text-[11px]",
+                    "flex h-16 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[10px] leading-tight sm:text-[11px]",
                     active ? "text-[#1f5f78]" : "text-[#5d6e7c]",
                   )}
                 >

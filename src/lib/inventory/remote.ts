@@ -283,10 +283,9 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     settings.error;
   if (firstError) return failure(firstError, "Could not read shared inventory");
   try {
-    const last = (settings.data ?? []).find((row) => {
-      const record = row as { setting_key?: unknown };
-      return record.setting_key === "last_operator";
-    }) as { setting_value?: unknown } | undefined;
+    const settingRows = (settings.data ?? []) as { setting_key?: unknown; setting_value?: unknown }[];
+    const last = settingRows.find((row) => row.setting_key === "last_operator");
+    const common = settingRows.find((row) => row.setting_key === "common_items");
     return {
       ok: true,
       state: {
@@ -297,6 +296,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
         movements: (movements.data ?? []).map(mapMovement),
         employees: (employees.data ?? []).map(mapEmployee),
         lastOperator: typeof last?.setting_value === "string" ? last.setting_value : "",
+        commonItems: parseCommonItems(common?.setting_value),
       },
     };
   } catch (error) {
@@ -451,6 +451,43 @@ export async function rememberOperator(operator: string): Promise<{ ok: true } |
     { onConflict: "setting_key" },
   );
   if (error) return failure(error, "Could not remember the operator");
+  return { ok: true };
+}
+
+/** JSON array of materials.cz_code. Same upsert as last_operator. */
+function parseCommonItems(value: unknown): string[] {
+  if (typeof value !== "string") return [];
+  const text = value.trim();
+  if (!text) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const seen = new Set<string>();
+  const codes: string[] = [];
+  for (const item of parsed) {
+    if (typeof item !== "string") continue;
+    const code = item.trim();
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    codes.push(code);
+  }
+  return codes;
+}
+
+export async function saveCommonItems(codes: readonly string[]): Promise<{ ok: true } | RemoteFailure> {
+  const { error } = await supabase.from("app_settings").upsert(
+    {
+      setting_key: "common_items",
+      setting_value: JSON.stringify(codes),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "setting_key" },
+  );
+  if (error) return failure(error, "Could not update Common");
   return { ok: true };
 }
 

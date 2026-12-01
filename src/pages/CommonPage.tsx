@@ -1,0 +1,176 @@
+import { useMemo, useState } from "react";
+
+import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
+import { CommonStar } from "@/components/CommonStar";
+import { EmptyState, PageHeader } from "@/components/common";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { bilingualLabel, materialName, movementTypeLabel } from "@/lib/format";
+import { categoriesInTreeOrder, categoryPath } from "@/lib/inventory/catalog";
+import { formatQty, onHandCentsByMaterial, fromCents } from "@/lib/inventory/inventory";
+import type { InventoryState, Material, MovementType } from "@/lib/inventory/types";
+import { getUnit } from "@/lib/inventory/units";
+import { cn } from "@/lib/utils";
+import { useInventory } from "@/store/InventoryProvider";
+
+function compareMaterialNames(a: Material, b: Material): number {
+  const byName = materialName(a).localeCompare(materialName(b), "en", { numeric: true, sensitivity: "base" });
+  if (byName !== 0) return byName;
+  return a.czCode.localeCompare(b.czCode, "en");
+}
+
+function commonGroups(state: InventoryState): { id: string; label: string; materials: Material[] }[] {
+  const wanted = new Set(state.commonItems);
+  const byCategory = new Map<string, Material[]>();
+  for (const material of state.materials) {
+    const code = material.czCode.trim();
+    if (!code || !wanted.has(code)) continue;
+    const list = byCategory.get(material.categoryId) ?? [];
+    list.push(material);
+    byCategory.set(material.categoryId, list);
+  }
+
+  const groups: { id: string; label: string; materials: Material[] }[] = [];
+  for (const { category } of categoriesInTreeOrder(state.categories)) {
+    const materials = byCategory.get(category.id);
+    if (!materials) continue;
+    materials.sort(compareMaterialNames);
+    groups.push({
+      id: category.id,
+      label: categoryPath(state.categories, category.id) || bilingualLabel(category.nameZh, category.nameEn) || "Uncategorised",
+      materials,
+    });
+    byCategory.delete(category.id);
+  }
+
+  const leftover = [...byCategory.values()].flat();
+  if (leftover.length > 0) {
+    leftover.sort(compareMaterialNames);
+    groups.push({ id: "uncategorised", label: "Uncategorised", materials: leftover });
+  }
+  return groups;
+}
+
+/** Frequently used items (#/common). Stars are stored in app_settings.common_items. */
+export function CommonPage() {
+  const { state } = useInventory();
+  const groups = useMemo(() => commonGroups(state), [state]);
+  const onHand = useMemo(() => onHandCentsByMaterial(state), [state]);
+  const [acting, setActing] = useState<{ material: Material; type: MovementType } | null>(null);
+  const count = groups.reduce((sum, group) => sum + group.materials.length, 0);
+
+  return (
+    <div data-testid="common-page">
+      <PageHeader title="Common">
+        Frequently used items. Star a row in Inventory or Products to add it here. Receipt, Issue, and Return open the usual stock form.
+      </PageHeader>
+      {count === 0 ? (
+        <EmptyState title="No common items yet">
+          Open Inventory or Products and tap the star on a row. Starred items are listed here, grouped by category, on every device after a reload.
+        </EmptyState>
+      ) : (
+        <div className="grid gap-6">
+          <p className="text-xs text-muted-foreground">
+            {count} {count === 1 ? "item" : "items"}
+          </p>
+          {groups.map((group) => (
+            <section key={group.id} aria-label={group.label}>
+              <h2 className="mb-2 text-sm font-semibold text-[#1c3144]">{group.label}</h2>
+              <div className="hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block">
+                <Table aria-label={group.label}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12">
+                        <span className="sr-only">Common</span>
+                      </TableHead>
+                      <TableHead className="w-[8rem]">CZ code</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead className="w-[7rem]">On hand</TableHead>
+                      <TableHead className="w-[7rem]">Unit</TableHead>
+                      <TableHead className="w-[16rem]">Record</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {group.materials.map((material) => {
+                      const unit = getUnit(material.unit);
+                      return (
+                        <TableRow key={material.id} data-testid="common-row" data-cz-code={material.czCode}>
+                          <TableCell>
+                            <CommonStar czCode={material.czCode} />
+                          </TableCell>
+                          <TableCell className="font-medium tabular-nums">{material.czCode}</TableCell>
+                          <TableCell className="whitespace-normal font-medium">{materialName(material)}</TableCell>
+                          <TableCell className="text-base font-semibold tabular-nums">
+                            {formatQty(fromCents(onHand.get(material.id) ?? 0))}
+                          </TableCell>
+                          <TableCell>{unit.label}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              <RecordButtons onAct={(type) => setActing({ material, type })} />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+              <ul className="grid gap-3 lg:hidden">
+                {group.materials.map((material) => {
+                  const unit = getUnit(material.unit);
+                  return (
+                    <li key={material.id} data-testid="common-row" data-cz-code={material.czCode} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
+                      <div className="flex items-start gap-2">
+                        <CommonStar czCode={material.czCode} />
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground tabular-nums">{material.czCode}</p>
+                          <h3 className="font-semibold text-[#1c3144]">{materialName(material)}</h3>
+                        </div>
+                      </div>
+                      <p className="mt-3 text-3xl font-semibold tabular-nums text-[#1c3144]">
+                        {formatQty(fromCents(onHand.get(material.id) ?? 0))}
+                        <span className="ml-2 text-sm font-normal text-muted-foreground">{unit.label}</span>
+                      </p>
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <RecordButtons block onAct={(type) => setActing({ material, type })} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+      {acting ? (
+        <CatalogueMovementDialog
+          key={`${acting.type}:${acting.material.id}`}
+          material={acting.material}
+          type={acting.type}
+          onClose={() => setActing(null)}
+          onRecorded={() => setActing(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function RecordButtons({ onAct, block }: { onAct: (type: MovementType) => void; block?: boolean }) {
+  return (
+    <>
+      {(["receipt", "issue", "return"] as const).map((type) => (
+        <Button
+          key={type}
+          type="button"
+          variant="outline"
+          size="sm"
+          className={cn("h-9 bg-white", block && "w-full")}
+          data-testid={`common-${type}`}
+          onClick={() => onAct(type)}
+        >
+          {movementTypeLabel(type)}
+        </Button>
+      ))}
+    </>
+  );
+}

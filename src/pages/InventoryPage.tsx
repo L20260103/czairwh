@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { CommonStar } from "@/components/CommonStar";
 import { EmptyState, PageHeader, ShowMore, useVisibleLimit } from "@/components/common";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch } from "@/components/StickyToolbar";
@@ -202,11 +203,14 @@ export function InventoryPage() {
                 {visibleRows.map(({ material, qty }) => (
                   <TableRow key={material.id}>
                     <TableCell>
-                      <div className="font-medium">
-                        {materialName(material)}
+                      <div className="flex items-start gap-1">
+                        <CommonStar czCode={material.czCode} />
+                        <div className="min-w-0">
+                          <div className="font-medium">{materialName(material)}</div>
+                          <SpecSummary specs={material.specs} />
+                          <div className="mt-1 text-xs text-muted-foreground">{material.sku}</div>
+                        </div>
                       </div>
-                      <SpecSummary specs={material.specs} />
-                      <div className="mt-1 text-xs text-muted-foreground">{material.sku}</div>
                     </TableCell>
                     <TableCell>{categoryPath(state.categories, material.categoryId)}</TableCell>
                     <TableCell>{displayStoredText(displayLocation(material.location))}</TableCell>
@@ -230,15 +234,16 @@ export function InventoryPage() {
           <ul className="grid gap-3 lg:hidden">
             {visibleRows.map(({ material, qty }) => (
               <li key={material.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-                <div>
-                  <p className="text-xs text-muted-foreground">{material.sku}</p>
-                  <h2 className="font-semibold">
-                    {materialName(material)}
-                  </h2>
-                  <SpecSummary specs={material.specs} />
-                  <p className="text-xs text-muted-foreground">
-                    {joinMeta([categoryPath(state.categories, material.categoryId), displayStoredText(locationText(material.location))])}
-                  </p>
+                <div className="flex items-start gap-2">
+                  <CommonStar czCode={material.czCode} />
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">{material.sku}</p>
+                    <h2 className="font-semibold">{materialName(material)}</h2>
+                    <SpecSummary specs={material.specs} />
+                    <p className="text-xs text-muted-foreground">
+                      {joinMeta([categoryPath(state.categories, material.categoryId), displayStoredText(locationText(material.location))])}
+                    </p>
+                  </div>
                 </div>
                 <p className="mt-3 text-3xl font-semibold whitespace-nowrap tabular-nums">
                   {formatQty(qty)}
