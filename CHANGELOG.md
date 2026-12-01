@@ -8,6 +8,8 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 - Product rows are a dense list. Item detail covers the list. Actions are tonal pills.
 - Launcher and PWA icons are the Coolzone triangle only, with an adaptive monochrome layer.
 - Android emulator smoke runs on pull requests.
+- The release build uses the optimized ProGuard defaults required by Android Gradle Plugin 9.
+- Emulator builds paint the WebView in software so screencaps are not black, and the smoke waits for the first frame.
 
 ## Merged
 

@@ -14,3 +14,8 @@ const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Missing the page root.");
 
 createRoot(rootElement).render(<App />);
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    console.info("CZ_APP_READY");
+  });
+});

@@ -1,6 +1,8 @@
 package com.czair.warehouse;
 
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import androidx.activity.EdgeToEdge;
@@ -14,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ScannerPlugin.class);
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#F6F6F8"));
         applySystemBars();
     }
 
@@ -26,6 +29,9 @@ public class MainActivity extends BridgeActivity {
             getBridge().getWebView().setFocusableInTouchMode(true);
             getBridge().getWebView().requestFocus();
             getBridge().getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
+            if (isEmulator()) {
+                getBridge().getWebView().setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            }
         }
     }
 
@@ -42,5 +48,18 @@ public class MainActivity extends BridgeActivity {
         if (controller == null) return;
         controller.setAppearanceLightStatusBars(!night);
         controller.setAppearanceLightNavigationBars(!night);
+    }
+
+    /** Hardware WebView layers screenshot as black on the emulator GPU. Real devices stay accelerated. */
+    private boolean isEmulator() {
+        String fingerprint = Build.FINGERPRINT == null ? "" : Build.FINGERPRINT;
+        String model = Build.MODEL == null ? "" : Build.MODEL;
+        String hardware = Build.HARDWARE == null ? "" : Build.HARDWARE;
+        return fingerprint.contains("generic")
+            || fingerprint.contains("emulator")
+            || model.contains("Emulator")
+            || model.contains("Android SDK built for")
+            || hardware.contains("goldfish")
+            || hardware.contains("ranchu");
     }
 }
