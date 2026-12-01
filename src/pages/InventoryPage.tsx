@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { CommonStar } from "@/components/CommonStar";
+import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader, ShowMore, useVisibleLimit } from "@/components/common";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch } from "@/components/StickyToolbar";
@@ -211,6 +212,7 @@ export function InventoryPage() {
                     <TableCell>
                       <div className="flex items-start gap-1">
                         <CommonStar czCode={material.czCode} />
+                        <NeedsRestockMark materialId={material.id} />
                         <div className="min-w-0">
                           <div className="font-medium">{materialName(material)}</div>
                           <SpecSummary specs={material.specs} />
@@ -242,6 +244,7 @@ export function InventoryPage() {
               <li key={material.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                 <div className="flex items-start gap-2">
                   <CommonStar czCode={material.czCode} />
+                        <NeedsRestockMark materialId={material.id} />
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">{material.sku}</p>
                     <h2 className="font-semibold">{materialName(material)}</h2>

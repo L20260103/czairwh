@@ -23,6 +23,7 @@ function material(id: string, categoryId: string, specs: Record<string, unknown>
     note: "",
     specs,
     createdAt: "",
+    needsRestock: false,
   };
 }
 

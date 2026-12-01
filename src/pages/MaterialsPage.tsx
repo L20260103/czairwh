@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
+import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { EmptyState, PageHeader } from "@/components/common";
 import { PriceComparison } from "@/components/PriceComparison";
@@ -421,6 +422,7 @@ export function MaterialsPage() {
                         <TableCell className="whitespace-normal">
                           <div className="flex items-start gap-1">
                             <CommonStar czCode={material.czCode} />
+                            <NeedsRestockMark materialId={material.id} />
                             <div className="min-w-0">
                               <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#1f5f78]" onClick={() => openDetail(material)}>
                                 {materialName(material)}
@@ -472,6 +474,7 @@ export function MaterialsPage() {
                     <li key={material.id} data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
+                            <NeedsRestockMark materialId={material.id} />
                         <button type="button" className="min-w-0 text-left" onClick={() => openDetail(material)}>
                           <p className="text-xs text-muted-foreground">{material.sku}</p>
                           <h2 className="font-semibold text-[#1c3144]">{materialName(material)}</h2>

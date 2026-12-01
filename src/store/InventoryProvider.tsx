@@ -18,6 +18,9 @@ import {
   insertMovement,
   insertSupplier,
   loadRemoteState,
+  clearNeedsRestock,
+  flagNeedsRestock,
+  markRestocked,
   rememberOperator,
   replaceMaterialOffers,
   saveCommonItems,
@@ -86,6 +89,10 @@ export interface InventoryContextValue {
   setEmployeeActive: (id: string, active: boolean) => Promise<{ ok: true; employee: Employee } | { ok: false; error: string }>;
   /** Star or unstar a CZ code in Common. Updates the screen immediately, then upserts app_settings. */
   setCommonItem: (czCode: string, starred: boolean) => void;
+  /** Flag or clear the manual needs-restock mark. Clearing does not write a restocked date. */
+  setNeedsRestock: (materialId: string, flagged: boolean) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Tick the open flag off and keep that cycle in the restock history. */
+  markRestocked: (materialId: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
 const InventoryContext = createContext<InventoryContextValue | null>(null);
@@ -94,7 +101,7 @@ function sameCodes(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((code, index) => code === right[index]);
 }
 
-const REALTIME_TABLES = ["categories", "materials", "suppliers", "supplier_products", "stock_movements", "app_settings"] as const;
+const REALTIME_TABLES = ["categories", "materials", "suppliers", "supplier_products", "stock_movements", "app_settings", "restock_log"] as const;
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -434,6 +441,55 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         );
         commit({ ...stateRef.current, employees });
         return { ok: true, employee: saved.employee };
+      },
+      setNeedsRestock: async (materialId, flagged) => {
+        const existing = stateRef.current.materials.find((item) => item.id === materialId);
+        if (!existing) return { ok: false, error: "That product could not be found." };
+        if (existing.needsRestock === flagged) return { ok: true };
+        if (flagged) {
+          const result = await flagNeedsRestock(materialId);
+          if (!result.ok) {
+            toast.error(result.error);
+            return result;
+          }
+          const current = stateRef.current;
+          const next = {
+            ...current,
+            materials: current.materials.map((item) => (item.id === result.material.id ? result.material : item)),
+            restockLogs: [result.log, ...current.restockLogs.filter((row) => row.id !== result.log.id)],
+          };
+          stateRef.current = next;
+          setState(next);
+          return { ok: true };
+        }
+        const result = await clearNeedsRestock(materialId);
+        if (!result.ok) {
+          toast.error(result.error);
+          return result;
+        }
+        const current = stateRef.current;
+        const next = {
+          ...current,
+          materials: current.materials.map((item) => (item.id === result.material.id ? result.material : item)),
+          restockLogs: current.restockLogs.filter((row) => !(row.materialId === materialId && !row.restockedAt)),
+        };
+        stateRef.current = next;
+        setState(next);
+        return { ok: true };
+      },
+      markRestocked: async (materialId) => {
+        const result = await markRestocked(materialId);
+        if (!result.ok) {
+          toast.error(result.error);
+          return result;
+        }
+        const current = stateRef.current;
+        const materials = current.materials.map((item) => (item.id === result.material.id ? result.material : item));
+        const restockLogs = [result.log, ...current.restockLogs.filter((row) => row.id !== result.log.id)];
+        const next = { ...current, materials, restockLogs };
+        stateRef.current = next;
+        setState(next);
+        return { ok: true };
       },
       setCommonItem: (czCode, starred) => {
         const code = czCode.trim();

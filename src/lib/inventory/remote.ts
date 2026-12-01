@@ -1,5 +1,5 @@
 import { catalogueSearchPlan, CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
-import { MAX_LENGTH } from "@/lib/inventory/inventory";
+import { createId, MAX_LENGTH } from "@/lib/inventory/inventory";
 import type {
   Category,
   Employee,
@@ -8,6 +8,7 @@ import type {
   Movement,
   MovementTextDraft,
   MovementType,
+  RestockLog,
   Supplier,
   SupplierProduct,
 } from "@/lib/inventory/types";
@@ -16,7 +17,10 @@ import { isUnitCode } from "@/lib/inventory/units";
 import { supabase } from "@/lib/supabase/client";
 
 const MATERIAL_COLUMNS =
+  "id, sku, cz_code, name_zh, name_en, category_id, unit, location, min_stock, active, note, created_at, specs, needs_restock";
+const MATERIAL_COLUMNS_LEGACY =
   "id, sku, cz_code, name_zh, name_en, category_id, unit, location, min_stock, active, note, created_at, specs";
+const RESTOCK_LOG_COLUMNS = "id, material_id, flagged_at, restocked_at";
 const MOVEMENT_COLUMNS =
   "id, at, type, material_id, quantity, before_qty, after_qty, operator, job_number, recipient, supplier_id, reference, notes, location_code";
 const CATEGORY_COLUMNS = "id, name_zh, name_en, parent_id, sort_order, created_at";
@@ -66,6 +70,12 @@ function asNumber(value: unknown, label: string): number {
   return number;
 }
 
+function asOptionalTimestamp(value: unknown): string | null {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string") throw new Error("Shared inventory has a time field that could not be read.");
+  return value;
+}
+
 function asBoolean(value: unknown, label: string): boolean {
   if (typeof value !== "boolean") throw new Error(`Shared inventory has an invalid ${label}.`);
   return value;
@@ -113,6 +123,17 @@ function mapMaterial(value: unknown): Material {
     note: asOptionalString(row.note),
     specs: normalizeSpecs(row.specs),
     createdAt: asString(row.created_at, "Material time"),
+    needsRestock: row.needs_restock === true,
+  };
+}
+
+function mapRestockLog(value: unknown): RestockLog {
+  const row = asRecord(value, "Restock log");
+  return {
+    id: asString(row.id, "Restock log"),
+    materialId: asString(row.material_id, "Restock material"),
+    flaggedAt: asString(row.flagged_at, "Flagged time"),
+    restockedAt: asOptionalTimestamp(row.restocked_at),
   };
 }
 
@@ -208,6 +229,12 @@ async function fetchAllRows<T>(loadPage: (from: number, to: number) => PromiseLi
   }
 }
 
+function missingRestockSchema(error: DbError | null): boolean {
+  if (!error) return false;
+  const message = error.message.toLowerCase();
+  return message.includes("needs_restock") || message.includes("restock_log") || message.includes("schema cache");
+}
+
 function pageIdentity(row: unknown): string {
   if (!row || typeof row !== "object") return "";
   const record = row as Record<string, unknown>;
@@ -249,7 +276,7 @@ function failure(error: DbError, fallback: string): RemoteFailure {
 
 export async function loadRemoteState(): Promise<{ ok: true; state: InventoryState } | RemoteFailure> {
   // 七张表同时翻页。每一张表内部按顺序要下一页，直到短页。
-  const [categories, materials, suppliers, offers, movements, employees, settings] = await Promise.all([
+  const [categories, materials, suppliers, offers, movements, employees, settings, restockLogs] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from("categories")
@@ -272,15 +299,26 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     fetchAllRows((from, to) =>
       supabase.from("app_settings").select("setting_key, setting_value").order("setting_key").range(from, to),
     ),
+    fetchAllRows((from, to) =>
+      supabase.from("restock_log").select(RESTOCK_LOG_COLUMNS).order("flagged_at", { ascending: false }).order("id").range(from, to),
+    ),
   ]);
+  const restockSchemaMissing = missingRestockSchema(materials.error) || missingRestockSchema(restockLogs.error);
+  const materialRows: Page<unknown> = restockSchemaMissing
+    ? await fetchAllRows((from, to) =>
+        supabase.from("materials").select(MATERIAL_COLUMNS_LEGACY).order("sku").order("id").range(from, to),
+      )
+    : materials;
+  const logRows: Page<unknown> = restockSchemaMissing ? { data: [], error: null } : restockLogs;
   const firstError =
     categories.error ??
-    materials.error ??
+    materialRows.error ??
     suppliers.error ??
     offers.error ??
     movements.error ??
     employees.error ??
-    settings.error;
+    settings.error ??
+    logRows.error;
   if (firstError) return failure(firstError, "Could not read shared inventory");
   try {
     const settingRows = (settings.data ?? []) as { setting_key?: unknown; setting_value?: unknown }[];
@@ -290,13 +328,14 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
       ok: true,
       state: {
         categories: (categories.data ?? []).map(mapCategory),
-        materials: (materials.data ?? []).map(mapMaterial),
+        materials: (materialRows.data ?? []).map(mapMaterial),
         suppliers: (suppliers.data ?? []).map(mapSupplier),
         supplierProducts: (offers.data ?? []).map(mapOffer),
         movements: (movements.data ?? []).map(mapMovement),
         employees: (employees.data ?? []).map(mapEmployee),
         lastOperator: typeof last?.setting_value === "string" ? last.setting_value : "",
         commonItems: parseCommonItems(common?.setting_value),
+        restockLogs: (logRows.data ?? []).map(mapRestockLog),
       },
     };
   } catch (error) {
@@ -344,6 +383,75 @@ export async function updateMaterial(material: Material): Promise<{ ok: true; ma
     return { ok: true, material: mapMaterial(data) };
   } catch (caught) {
     return { ok: false, error: caught instanceof Error ? caught.message : "The saved material could not be read." };
+  }
+}
+
+async function writeNeedsRestock(id: string, needsRestock: boolean): Promise<{ ok: true; material: Material } | RemoteFailure> {
+  const { data, error } = await supabase
+    .from("materials")
+    .update({ needs_restock: needsRestock })
+    .eq("id", id)
+    .select(MATERIAL_COLUMNS)
+    .single();
+  if (error) return failure(error, "Could not update the restock flag");
+  try {
+    return { ok: true, material: mapMaterial(data) };
+  } catch (caught) {
+    return { ok: false, error: caught instanceof Error ? caught.message : "The updated product could not be read." };
+  }
+}
+
+/** Opens a new restock log row and puts the product on the Low stock list. */
+export async function flagNeedsRestock(materialId: string): Promise<{ ok: true; material: Material; log: RestockLog } | RemoteFailure> {
+  const now = new Date().toISOString();
+  const { data: inserted, error: insertError } = await supabase
+    .from("restock_log")
+    .insert({ id: createId(), material_id: materialId, flagged_at: now, restocked_at: null })
+    .select(RESTOCK_LOG_COLUMNS)
+    .single();
+  if (insertError) return failure(insertError, "Could not flag this product");
+  const saved = await writeNeedsRestock(materialId, true);
+  if (!saved.ok) return saved;
+  try {
+    return { ok: true, material: saved.material, log: mapRestockLog(inserted) };
+  } catch (caught) {
+    return { ok: false, error: caught instanceof Error ? caught.message : "The restock flag could not be read." };
+  }
+}
+
+/** Clears an open flag without writing a restocked date. Completed history stays. */
+export async function clearNeedsRestock(materialId: string): Promise<{ ok: true; material: Material } | RemoteFailure> {
+  const { error } = await supabase.from("restock_log").delete().eq("material_id", materialId).is("restocked_at", null);
+  if (error) return failure(error, "Could not clear the restock flag");
+  return writeNeedsRestock(materialId, false);
+}
+
+/** Closes the open log with today's tick, or writes a new completed row if none is open. */
+export async function markRestocked(materialId: string): Promise<{ ok: true; material: Material; log: RestockLog } | RemoteFailure> {
+  const now = new Date().toISOString();
+  const { data: openRows, error: readError } = await supabase
+    .from("restock_log")
+    .select(RESTOCK_LOG_COLUMNS)
+    .eq("material_id", materialId)
+    .is("restocked_at", null)
+    .order("flagged_at", { ascending: false })
+    .limit(1);
+  if (readError) return failure(readError, "Could not mark this product restocked");
+  const open = openRows?.[0];
+  const written = open
+    ? await supabase.from("restock_log").update({ restocked_at: now }).eq("id", open.id).select(RESTOCK_LOG_COLUMNS).single()
+    : await supabase
+        .from("restock_log")
+        .insert({ id: createId(), material_id: materialId, flagged_at: now, restocked_at: now })
+        .select(RESTOCK_LOG_COLUMNS)
+        .single();
+  if (written.error) return failure(written.error, "Could not mark this product restocked");
+  const saved = await writeNeedsRestock(materialId, false);
+  if (!saved.ok) return saved;
+  try {
+    return { ok: true, material: saved.material, log: mapRestockLog(written.data) };
+  } catch (caught) {
+    return { ok: false, error: caught instanceof Error ? caught.message : "The restock record could not be read." };
   }
 }
 

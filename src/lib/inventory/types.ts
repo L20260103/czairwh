@@ -28,6 +28,16 @@ export interface Material {
   /** 技术参数。空对象表示没有。列是 jsonb，not null，默认 {}。 */
   specs: Record<string, unknown>;
   createdAt: string;
+  /** True while this product is on the Low stock list. */
+  needsRestock: boolean;
+}
+
+/** One flag-and-tick cycle. restockedAt is null until it is marked restocked. */
+export interface RestockLog {
+  id: string;
+  materialId: string;
+  flaggedAt: string;
+  restockedAt: string | null;
 }
 
 export interface Supplier {
@@ -95,6 +105,8 @@ export interface InventoryState {
   lastOperator: string;
   /** CZ codes starred into the Common tab. Stored as app_settings.common_items. */
   commonItems: string[];
+  /** Every restock flag and tick. Completed rows stay after the product is flagged again. */
+  restockLogs: RestockLog[];
 }
 
 /** 记账表单的原始输入（数量是字符串）。 */

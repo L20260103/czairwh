@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
+import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -97,6 +98,7 @@ export function CommonPage() {
                         <TableRow key={material.id} data-testid="common-row" data-cz-code={material.czCode}>
                           <TableCell>
                             <CommonStar czCode={material.czCode} />
+                            <NeedsRestockMark materialId={material.id} />
                           </TableCell>
                           <TableCell className="font-medium tabular-nums">{material.czCode}</TableCell>
                           <TableCell className="whitespace-normal font-medium">{materialName(material)}</TableCell>
@@ -122,6 +124,7 @@ export function CommonPage() {
                     <li key={material.id} data-testid="common-row" data-cz-code={material.czCode} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
+                            <NeedsRestockMark materialId={material.id} />
                         <div className="min-w-0">
                           <p className="text-xs text-muted-foreground tabular-nums">{material.czCode}</p>
                           <h3 className="font-semibold text-[#1c3144]">{materialName(material)}</h3>

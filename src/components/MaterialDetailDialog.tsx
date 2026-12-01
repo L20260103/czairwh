@@ -1,12 +1,13 @@
 import { Fragment } from "react";
 
 import { CommonStar } from "@/components/CommonStar";
+import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { MovementList } from "@/components/MovementList";
 import { Button } from "@/components/ui/button";
 import { queueLabels } from "@/pages/LabelsPage";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LocationChips } from "@/components/LocationChips";
-import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatAud, formatSydneyDate, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getOnHand, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { visibleSpecEntries } from "@/lib/inventory/specs";
@@ -46,6 +47,7 @@ export function MaterialDetailDialog({
         <DialogHeader>
           <div className="flex items-start gap-2">
             <CommonStar czCode={material.czCode} />
+            <NeedsRestockMark materialId={material.id} />
             <div className="min-w-0">
               <DialogTitle>{materialName(material)}</DialogTitle>
               <DialogDescription>
@@ -130,6 +132,24 @@ export function MaterialDetailDialog({
                 </Fragment>
               ))}
             </dl>
+          )}
+        </section>
+
+        <section>
+          <h3 className="text-sm font-semibold text-[#1c3144]">Restock history</h3>
+          {state.restockLogs.filter((row) => row.materialId === material.id).length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">No restock history.</p>
+          ) : (
+            <ul className="mt-2 grid gap-1">
+              {state.restockLogs
+                .filter((row) => row.materialId === material.id)
+                .sort((a, b) => (b.restockedAt ?? b.flaggedAt).localeCompare(a.restockedAt ?? a.flaggedAt))
+                .map((row) => (
+                  <li key={row.id} className="text-sm text-[#2b2b2b]">
+                    {row.restockedAt ? `Restocked ${formatSydneyDate(row.restockedAt)}` : `Flagged ${formatSydneyDate(row.flaggedAt)}`}
+                  </li>
+                ))}
+            </ul>
           )}
         </section>
 

@@ -46,6 +46,7 @@ export function createEmptyState(): InventoryState {
     employees: [],
     lastOperator: "",
     commonItems: [],
+    restockLogs: [],
   };
 }
 
@@ -547,7 +548,7 @@ export function postMovement(
   };
 }
 
-type MaterialFields = Omit<Material, "id" | "createdAt" | "czCode">;
+type MaterialFields = Omit<Material, "id" | "createdAt" | "czCode" | "needsRestock">;
 
 type ValidateMaterialResult = { ok: true; value: MaterialFields } | { ok: false; errors: MaterialErrors };
 
@@ -633,7 +634,7 @@ export function saveMaterial(
   if (!result.ok) return result;
   const material: Material = existing
     ? { ...existing, ...result.value }
-    : { id: meta.id, ...result.value, czCode: "", createdAt: meta.now };
+    : { id: meta.id, ...result.value, czCode: "", createdAt: meta.now, needsRestock: false };
   const materials = existing
     ? state.materials.map((m) => (m.id === material.id ? material : m))
     : [...state.materials, material];

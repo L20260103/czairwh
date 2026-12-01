@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Boxes,
   ClipboardList,
+  PackagePlus,
   ExternalLink,
   LayoutDashboard,
   Map,
@@ -27,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
 import { downloadFile, inventorySnapshotCsv, movementsCsv, reorderCsv } from "@/lib/csv";
-import { countBalanceMismatches, getReorderSuggestions } from "@/lib/inventory/inventory";
+import { countBalanceMismatches } from "@/lib/inventory/inventory";
 import { resolveScan } from "@/lib/inventory/scan";
 import { Link, usePathname } from "@/lib/router";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/move", label: "Stock", icon: ArrowLeftRight },
   { href: "/history", label: "History", icon: ScrollText },
   { href: "/reorder", label: "Reorder", icon: ClipboardList },
+  { href: "/low-stock", label: "Low stock", icon: PackagePlus },
   { href: "/materials", label: "Products", icon: Boxes },
   { href: "/suppliers", label: "Suppliers", icon: Store },
   { href: "/categories", label: "Categories", icon: Tags },
@@ -121,7 +123,7 @@ function SideNav({
             {active ? <span className="absolute top-1/2 left-1.5 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[#2a93d0]" /> : null}
             <Icon className={cn("size-4", active && "ml-1")} strokeWidth={1.75} />
             <span>{item.label}</span>
-            {item.href === "/reorder" && lowCount > 0 ? (
+            {item.href === "/low-stock" && lowCount > 0 ? (
               <span className="ml-auto rounded-full bg-[#d9342b] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
                 {lowCount}
               </span>
@@ -180,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { ready, loadError, state, persistError, reload } = useInventory();
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useElementHeightVar("--app-header-offset");
-  const lowCount = getReorderSuggestions(state).length;
+  const lowCount = state.materials.filter((material) => material.needsRestock).length;
   const mismatchCount = ready ? countBalanceMismatches(state) : 0;
 
   function exportCsv(kind: ExportKind) {
@@ -325,7 +327,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <span className={cn("relative grid size-7 place-items-center rounded-xl", active && "bg-[#e7f4fb]")}>
                     <Icon className="size-4" strokeWidth={1.75} />
-                    {item.href === "/reorder" && lowCount > 0 ? (
+                    {item.href === "/low-stock" && lowCount > 0 ? (
                       <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[#d9342b]" />
                     ) : null}
                   </span>

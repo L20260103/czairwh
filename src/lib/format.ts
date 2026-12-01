@@ -1,6 +1,19 @@
 import { formatQty } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
 
+/** Calendar date in Sydney, for example 2 Dec 2026. */
+export function formatSydneyDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Australia/Sydney",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
 /** 墨尔本时间，例如 2026/11/04 10:20。 */
 export function formatMelbourneTime(iso: string): string {
   const date = new Date(iso);

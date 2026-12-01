@@ -23,6 +23,7 @@ function material(id: string, categoryId: string, minStock: number): Material {
     note: "",
     specs: {},
     createdAt: "",
+    needsRestock: false,
   };
 }
 
