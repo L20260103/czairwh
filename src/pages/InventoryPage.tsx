@@ -6,8 +6,7 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BilingualName } from "@/components/BilingualName";
-import { displayLocation, displayStoredText, joinMeta, locationText } from "@/lib/format";
+import { displayLocation, displayStoredText, joinMeta, locationText, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { specSearchText, specSummary } from "@/lib/inventory/specs";
 import {
@@ -63,7 +62,7 @@ export function InventoryPage() {
         consumable: consumableIds.has(material.categoryId),
         qty: fromCents(onHand.get(material.id) ?? 0),
         haystack:
-          `${material.sku} ${material.nameZh} ${material.nameEn} ${supplierCodes.get(material.id) ?? ""} ${categoryPath(state.categories, material.categoryId)} ${locationText(material.location)} ${material.note} ${specSearchText(material.specs)}`.toLowerCase(),
+          `${material.sku} ${material.nameEn} ${supplierCodes.get(material.id) ?? ""} ${categoryPath(state.categories, material.categoryId)} ${locationText(material.location)} ${material.note} ${specSearchText(material.specs)}`.toLowerCase(),
       })),
     [consumableIds, onHand, state.categories, stockedIds, supplierCodes, universe],
   );
@@ -97,8 +96,8 @@ export function InventoryPage() {
     <div>
       <PageHeader title="Inventory">
         {showAll
-          ? "Showing products that have never been stocked as well. Items with no movements are not short. Quantities come from history and are not edited here. Names use the English product name when it is set."
-          : "Only materials with a movement in this warehouse. A quantity of 0 stays listed. Products that have never been stocked are not here. Quantities come from history and are not edited here. Installation consumables below their minimum are listed first. Names use the English product name when it is set."}
+          ? "Showing products that have never been stocked as well. Items with no movements are not short. Quantities come from history and are not edited here."
+          : "Only materials with a movement in this warehouse. A quantity of 0 stays listed. Products that have never been stocked are not here. Quantities come from history and are not edited here. Installation consumables below their minimum are listed first."}
       </PageHeader>
       <StickySearch
         search={
@@ -199,7 +198,7 @@ export function InventoryPage() {
                   <TableRow key={material.id}>
                     <TableCell>
                       <div className="font-medium">
-                        <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} />
+                        {materialName(material)}
                       </div>
                       <SpecSummary specs={material.specs} />
                       <div className="mt-1 text-xs text-muted-foreground">{material.sku}</div>
@@ -229,7 +228,7 @@ export function InventoryPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">{material.sku}</p>
                   <h2 className="font-semibold">
-                    <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} />
+                    {materialName(material)}
                   </h2>
                   <SpecSummary specs={material.specs} />
                   <p className="text-xs text-muted-foreground">

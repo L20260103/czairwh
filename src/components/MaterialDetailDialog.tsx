@@ -3,9 +3,8 @@ import { Fragment } from "react";
 import { MovementList } from "@/components/MovementList";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BilingualName } from "@/components/BilingualName";
 import { LocationChips } from "@/components/LocationChips";
-import { displayStoredText, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getOnHand, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { visibleSpecEntries } from "@/lib/inventory/specs";
@@ -44,7 +43,7 @@ export function MaterialDetailDialog({
       <DialogContent className="sm:max-w-3xl" style={{ maxWidth: "48rem" }} data-testid="material-detail">
         <DialogHeader>
           <DialogTitle>
-            <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} />
+            {materialName(material)}
           </DialogTitle>
           <DialogDescription>
             {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}

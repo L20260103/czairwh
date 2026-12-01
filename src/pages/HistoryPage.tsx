@@ -5,7 +5,7 @@ import { StickySearch } from "@/components/StickyToolbar";
 import { MovementList } from "@/components/MovementList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { bilingualLabel, locationText } from "@/lib/format";
+import { locationText, materialName } from "@/lib/format";
 import { categoryPath, supplierName } from "@/lib/inventory/catalog";
 import { movementsNewestFirst } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
@@ -49,7 +49,6 @@ export function HistoryPage() {
       const material = materialById.get(row.materialId);
       return [
         material?.sku,
-        material?.nameZh,
         material?.nameEn,
         material ? locationText(material.location) : "",
         material ? categoryPath(state.categories, material.categoryId) : "",
@@ -111,7 +110,7 @@ export function HistoryPage() {
             </div>
             {selectedMaterial ? (
               <p className="text-sm break-words text-muted-foreground">
-                Showing only {bilingualLabel(selectedMaterial.nameZh, selectedMaterial.nameEn)} ({selectedMaterial.sku}).
+                Showing only {materialName(selectedMaterial)} ({selectedMaterial.sku}).
                 <button type="button" className="ml-2 text-[#1f5f78]" onClick={() => setMaterialId("")}>
                   Show all materials
                 </button>

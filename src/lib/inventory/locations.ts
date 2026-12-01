@@ -39,13 +39,13 @@ export interface MaterialPlacement {
 }
 
 export function materialMatchesQuery(
-  material: Pick<Material, "sku" | "nameZh" | "nameEn">,
+  material: Pick<Material, "sku" | "nameEn">,
   query: string,
   supplierCodes = "",
 ): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return false;
-  return [material.sku, material.nameZh, material.nameEn, supplierCodes].some((value) => value.toLowerCase().includes(needle));
+  return [material.sku, material.nameEn, supplierCodes].some((value) => value.toLowerCase().includes(needle));
 }
 
 export function placementsByCode(placements: MaterialPlacement[]): Map<string, MaterialPlacement[]> {

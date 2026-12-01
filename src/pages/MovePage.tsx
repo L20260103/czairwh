@@ -3,7 +3,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/common";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
-import { bilingualLabel } from "@/lib/format";
+import { materialName } from "@/lib/format";
 import { DUPLICATE_WINDOW_MS, movementsNewestFirst } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
 import { Link, useSearchParams } from "@/lib/router";
@@ -50,7 +50,7 @@ function MovePageContent({ initialType, initialMaterialId }: { initialType: Move
       <section className="mt-6 min-w-0 rounded-xl bg-white p-4 ring-1 ring-foreground/10">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="min-w-0 flex-1 break-words font-semibold text-[#1c3144]">
-            {selectedMaterial ? `Recent history for ${bilingualLabel(selectedMaterial.nameZh, selectedMaterial.nameEn)}` : "Recent history"}
+            {selectedMaterial ? `Recent history for ${materialName(selectedMaterial)}` : "Recent history"}
           </h2>
           <Link
             href={selectedMaterial ? `/history?material=${selectedMaterial.id}` : "/history"}

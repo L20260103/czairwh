@@ -3,8 +3,7 @@ import { useState } from "react";
 import { MovementEditDialog } from "@/components/MovementEditDialog";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BilingualName } from "@/components/BilingualName";
-import { displayStoredText, formatMelbourneTime, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatMelbourneTime, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { supplierName } from "@/lib/inventory/catalog";
 import { formatQty } from "@/lib/inventory/inventory";
 import type { DerivedMovement, Material, MovementType, Supplier } from "@/lib/inventory/types";
@@ -91,7 +90,7 @@ export function MovementList({
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">
-                      {material ? <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} /> : "Missing material"}
+                      {material ? materialName(material) : "Missing material"}
                     </div>
                     <div className="text-xs text-muted-foreground">{joinMeta([material?.sku, material ? displayStoredText(locationText(material.location)) : ""])}</div>
                     {row.locationCode ? <div className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</div> : null}
@@ -135,7 +134,7 @@ export function MovementList({
                 <div className="min-w-0">
                   <p className={cn("text-sm font-semibold", typeColor(row.type))}>{movementTypeLabel(row.type)}</p>
                   <p className="mt-0.5 font-medium">
-                    {material ? <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} /> : "Missing material"}
+                    {material ? materialName(material) : "Missing material"}
                   </p>
                   <p className="text-xs text-muted-foreground">{joinMeta([material?.sku, material ? displayStoredText(locationText(material.location)) : ""])}</p>
                   {row.locationCode ? <p className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</p> : null}

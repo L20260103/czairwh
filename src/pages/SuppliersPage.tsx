@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 
 import { EmptyState, PageHeader } from "@/components/common";
-import { BilingualName } from "@/components/BilingualName";
 import { StickySearch, StickyToolbar } from "@/components/StickyToolbar";
 import { OptionSelect } from "@/components/OptionSelect";
 import { SupplierDialog } from "@/components/SupplierDialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { bilingualLabel, formatAud, joinMeta } from "@/lib/format";
+import { formatAud, joinMeta, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { Category, Material, Supplier, SupplierProduct } from "@/lib/inventory/types";
@@ -323,7 +322,7 @@ function ProductName({ row }: { row: ProductRow }) {
   return (
     <div>
       <div className="font-medium">
-        {row.material ? <BilingualName nameZh={row.material.nameZh} nameEn={row.material.nameEn} /> : "Missing material"}
+        {row.material ? materialName(row.material) : "Missing material"}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {joinMeta([row.material?.sku, supplierName && !alreadyShown ? supplierName : ""])}
@@ -369,7 +368,7 @@ function buildProductRows(
   for (const offer of offers) {
     if (offer.supplierId !== supplierId) continue;
     const material = materialsById.get(offer.materialId);
-    const productName = material ? bilingualLabel(material.nameZh, material.nameEn) : "";
+    const productName = material ? materialName(material) : "";
     rows.push({
       offer,
       material,
@@ -379,7 +378,6 @@ function buildProductRows(
         offer.supplierCode,
         offer.supplierProductName,
         material?.sku ?? "",
-        material?.nameZh ?? "",
         material?.nameEn ?? "",
         material ? specSearchText(material.specs) : "",
       ]

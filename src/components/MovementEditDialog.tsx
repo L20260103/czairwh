@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { bilingualLabel, displayStoredText, formatMelbourneTime, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatMelbourneTime, materialName, movementTypeLabel } from "@/lib/format";
 import { formatQty, MAX_LENGTH } from "@/lib/inventory/inventory";
 import type { DerivedMovement, Material, MovementTextErrors } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
@@ -78,7 +78,7 @@ export function MovementEditDialog({
             </div>
             <div className="col-span-2">
               <dt className="text-muted-foreground">Material</dt>
-              <dd>{material ? `${bilingualLabel(material.nameZh, material.nameEn)} · ${material.sku}` : "Missing material"}</dd>
+              <dd>{material ? `${materialName(material)} · ${material.sku}` : "Missing material"}</dd>
               <dd className="text-muted-foreground">
                 {movement.locationCode.trim() ? `Location ${displayStoredText(movement.locationCode)}` : "No location"}
               </dd>

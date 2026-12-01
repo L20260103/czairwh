@@ -1,8 +1,7 @@
 import { PageHeader } from "@/components/common";
 import { MovementList } from "@/components/MovementList";
 import { buttonVariants } from "@/components/ui/button";
-import { BilingualName } from "@/components/BilingualName";
-import { displayStoredText, formatAud, joinMeta, locationText } from "@/lib/format";
+import { displayStoredText, formatAud, joinMeta, locationText, materialName } from "@/lib/format";
 import { cheapestOffers, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getReorderSuggestions, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { getUnit } from "@/lib/inventory/units";
@@ -94,7 +93,7 @@ export function DashboardPage() {
                 <li key={item.material.id} className="border-b border-[#e6eef3] pb-3 last:border-0">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <BilingualName nameZh={item.material.nameZh} nameEn={item.material.nameEn} className="font-medium" />
+                      <span className="font-medium">{materialName(item.material)}</span>
                       <p className="text-xs text-muted-foreground">
                         {joinMeta([item.material.sku, displayStoredText(locationText(item.material.location))])}
                       </p>

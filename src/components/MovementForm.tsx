@@ -7,8 +7,7 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { BilingualName } from "@/components/BilingualName";
-import { displayStoredText, formatAud, joinMeta, locationText, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { defaultOperatorName, defaultRecipientName, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { specSearchText } from "@/lib/inventory/specs";
@@ -90,7 +89,7 @@ export function MovementForm({
       .filter((m) => m.active || m.id === materialId)
       .filter((m) =>
         q
-          ? `${m.sku} ${m.nameZh} ${m.nameEn} ${locationText(m.location)} ${specSearchText(m.specs)} ${supplierCodes.get(m.id) ?? ""}`
+          ? `${m.sku} ${m.nameEn} ${locationText(m.location)} ${specSearchText(m.specs)} ${supplierCodes.get(m.id) ?? ""}`
               .toLowerCase()
               .includes(q)
           : true,
@@ -194,7 +193,7 @@ export function MovementForm({
                       aria-pressed={selected}
                     >
                       <span className="min-w-0">
-                        <BilingualName nameZh={candidate.nameZh} nameEn={candidate.nameEn} className="block text-sm font-medium" />
+                        <span className="block text-sm font-medium">{materialName(candidate)}</span>
                         <span className="block text-xs text-muted-foreground">
                           {joinMeta([candidate.sku, displayStoredText(locationText(candidate.location))])}
                         </span>
@@ -387,7 +386,7 @@ export function MovementForm({
         {material ? (
           <div className="mt-3 space-y-3">
             <div>
-              <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} className="text-base font-semibold" />
+              <span className="text-base font-semibold">{materialName(material)}</span>
               <p className="text-xs text-[#b7c6d4]">
                 {joinMeta([material.sku, displayStoredText(locationText(material.location))])}
               </p>

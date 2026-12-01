@@ -8,8 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { BilingualName } from "@/components/BilingualName";
-import { bilingualLabel, displayStoredText, formatAud, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatAud, materialName, movementTypeLabel } from "@/lib/format";
 import { defaultOperatorName, defaultRecipientName, preferredSupplierId } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, toCents, validateMovement } from "@/lib/inventory/inventory";
 import type { Material, MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
@@ -302,7 +301,7 @@ export function CatalogueMovementDialog({
         data-testid="catalogue-movement-dialog"
         data-movement-type={type}
         data-material-id={material.id}
-        data-material-name={bilingualLabel(material.nameZh, material.nameEn)}
+        data-material-name={materialName(material)}
       >
         <p className="text-sm font-medium text-[#1c3144]">{title}</p>
         <div className="mt-1 mb-3">
@@ -328,12 +327,12 @@ export function CatalogueMovementDialog({
         data-testid="catalogue-movement-dialog"
         data-movement-type={type}
         data-material-id={material.id}
-        data-material-name={bilingualLabel(material.nameZh, material.nameEn)}
+        data-material-name={materialName(material)}
       >
         <DialogHeader>
           <DialogTitle>
             {title}
-            <BilingualName nameZh={material.nameZh} nameEn={material.nameEn} className="mt-1 block font-normal" />
+            <span className="mt-1 block font-normal">{materialName(material)}</span>
           </DialogTitle>
           <DialogDescription>
             {`${material.sku} · On hand ${formatQty(onHand)} ${unit.label}${lockedLocationCode ? ` · Location ${displayStoredText(lockedLocationCode)}` : ""}${

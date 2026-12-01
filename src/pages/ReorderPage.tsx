@@ -4,8 +4,7 @@ import { PageHeader } from "@/components/common";
 import { StickyToolbar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { downloadFile, reorderCsv } from "@/lib/csv";
-import { BilingualName } from "@/components/BilingualName";
-import { displayStoredText, formatAud, joinMeta, locationText } from "@/lib/format";
+import { displayStoredText, formatAud, joinMeta, locationText, materialName } from "@/lib/format";
 import { categoryPath, cheapestOffers, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getReorderSuggestions } from "@/lib/inventory/inventory";
 import { getUnit } from "@/lib/inventory/units";
@@ -62,7 +61,7 @@ export function ReorderPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-semibold">
-                      <BilingualName nameZh={item.material.nameZh} nameEn={item.material.nameEn} />
+                      {materialName(item.material)}
                     </h2>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">

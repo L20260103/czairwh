@@ -23,7 +23,6 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
   const [persistedId, setPersistedId] = useState(material?.id);
   const locked = persistedId ? hasMovements(state, persistedId) : false;
   const [sku, setSku] = useState(material?.sku ?? "");
-  const [nameZh, setNameZh] = useState(material?.nameZh ?? "");
   const [nameEn, setNameEn] = useState(material?.nameEn ?? "");
   const [categoryId, setCategoryId] = useState(material?.categoryId ?? "none");
   const [unit, setUnit] = useState<UnitCode>(material?.unit ?? "piece");
@@ -70,7 +69,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
     setSaving(true);
     try {
       const result = await saveMaterial(
-        { sku, nameZh, nameEn, categoryId, unit, location, minStock, note, active, specs },
+        { sku, nameZh: material?.nameZh ?? "", nameEn, categoryId, unit, location, minStock, note, active, specs },
         checked.value,
         persistedId,
       );
@@ -103,17 +102,14 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
       <DialogContent className="sm:max-w-2xl" style={{ maxWidth: "42rem" }}>
         <DialogHeader>
           <DialogTitle>{persistedId ? "Edit material" : "Add material"}</DialogTitle>
-          <DialogDescription>Enter a Chinese name, an English name, or both. The Products page shows the English name when one is set. Everyone who opens this site sees the saved material.</DialogDescription>
+          <DialogDescription>Enter a name. Everyone who opens this site sees the saved material.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
           <FormField label="SKU" htmlFor="sku" error={errors.sku} hint={locked ? "This material has movements, so the SKU cannot change." : "Letters, numbers, and hyphens."}>
             <Input id="sku" value={sku} onChange={(event) => setSku(event.target.value)} readOnly={locked} className="h-11" aria-invalid={!!errors.sku} />
           </FormField>
-          <FormField label="Chinese name" htmlFor="material-name-zh" error={errors.nameZh} hint="The English name is enough on its own.">
-            <Input id="material-name-zh" value={nameZh} onChange={(event) => setNameZh(event.target.value)} className="h-11" aria-invalid={!!errors.nameZh} />
-          </FormField>
-          <FormField label="English name" htmlFor="material-name-en" error={errors.nameEn}>
-            <Input id="material-name-en" value={nameEn} onChange={(event) => setNameEn(event.target.value)} className="h-11" aria-invalid={!!errors.nameEn} />
+          <FormField label="Name" htmlFor="material-name" error={errors.nameEn}>
+            <Input id="material-name" value={nameEn} onChange={(event) => setNameEn(event.target.value)} className="h-11" aria-invalid={!!errors.nameEn} required />
           </FormField>
           <MaterialSpecs
             rows={specRows}
