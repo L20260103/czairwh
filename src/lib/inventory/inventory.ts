@@ -428,9 +428,7 @@ export function validateMovement(
     }
     if (type === "return" && jobNumber && !errors.jobNumber) {
       const job = getJobBalance(state, material.id, jobNumber);
-      if (toCents(job.issued) === 0) {
-        errors.jobNumber = "This job has no issue for this material, so it cannot be returned.";
-      } else if (toCents(quantity) > toCents(job.returnable)) {
+      if (toCents(job.issued) > 0 && toCents(quantity) > toCents(job.returnable)) {
         const unit = getUnit(material.unit);
         errors.quantity = `Return exceeds what this job took. ${formatQty(job.returnable)} ${unit.label} can still be returned (issued ${formatQty(job.issued)}, returned ${formatQty(job.returned)}).`;
       }
