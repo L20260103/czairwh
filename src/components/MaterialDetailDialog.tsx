@@ -183,9 +183,8 @@ export function MaterialDetailDialog({
             <span className="oui-chip">{displayStoredText(locationText(material.location)) || "No location"}</span>
             {material.active ? null : <span className="oui-chip">Inactive</span>}
           </div>
-          <div className="mt-2 flex">
-            <CommonStar czCode={material.czCode} />
-            <NeedsRestockMark materialId={material.id} />
+          <div className="mt-2">
+            <NeedsRestockMark materialId={material.id} className="size-10" />
           </div>
         </div>
         <div className="sticky top-0 z-10 -mx-4 bg-transparent px-4 py-2" role="tablist" aria-label="Item">

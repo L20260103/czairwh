@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import logoFull from "@/assets/czair-logo.png";
 import logoMark from "@/assets/czair-mark.png";
 import { SCAN_SEARCH_PLACEHOLDER, ScanSearchField } from "@/components/ScanSearchField";
+import { CommonStar } from "@/components/CommonStar";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { ScanCapture } from "@/components/ScanCapture";
 import { useElementHeightVar } from "@/components/StickyToolbar";
@@ -574,6 +575,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {title}
               </h1>
+              {item ? <CommonStar czCode={item.czCode} /> : null}
               {compactTitle && !drilled && LIST_ROUTES.has(pathname) ? (
                 <button
                   type="button"
@@ -638,7 +640,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
+          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(92px+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
             <PullToRefresh
               enabled
               onRefresh={async () => {

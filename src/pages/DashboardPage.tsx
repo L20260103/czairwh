@@ -1,8 +1,7 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Boxes, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
+import { Boxes, ChevronRight, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common";
-import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -106,7 +105,8 @@ export function DashboardPage() {
           {lowStock > 0 ? (
             <Link href="/low-stock" className="oui-attention oui-span">
               <span>{lowStock}</span>
-              <span>Need restock</span>
+              <span className="flex-1">Need restock</span>
+              <ChevronRight className="size-5" />
             </Link>
           ) : null}
           <Link href="/history" className="oui-panel oui-span">
@@ -122,10 +122,16 @@ export function DashboardPage() {
             <ul>
               {preview.map((row) => {
                 const material = state.materials.find((item) => item.id === row.materialId);
+                const Icon = row.type === "receipt" ? PackagePlus : row.type === "return" ? Undo2 : PackageMinus;
                 return (
                   <li key={row.id} className="oui-move">
-                    <span className="oui-move-type">{movementTypeLabel(row.type)}</span>
-                    <span className="min-w-0 flex-1 truncate">{material ? materialName(material) : "Material"}</span>
+                    <span className="oui-move-icon" aria-hidden>
+                      <Icon className="size-4" strokeWidth={1.75} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{material ? materialName(material) : "Material"}</span>
+                      <span className="block text-xs text-[#8e8e93]">{movementTypeLabel(row.type)}</span>
+                    </span>
                     <span className="oui-move-qty">
                       {formatQty(row.quantity)}
                       <span>{material ? getUnit(material.unit).label : ""}</span>
@@ -135,9 +141,19 @@ export function DashboardPage() {
               })}
             </ul>
           </section>
-          <Link href="/common" className="oui-panel oui-span flex items-center justify-between">
+          <Link href="/common" className="oui-panel oui-span">
             <span className="font-semibold text-[#1c1c1e]">Common items</span>
-            <span className="text-sm text-[#12609e]">{state.commonItems.length}</span>
+            <span className="mt-2 flex flex-wrap gap-2">
+              {state.commonItems.length === 0 ? (
+                <span className="text-sm font-normal text-[#8e8e93]">Star an item to keep it here.</span>
+              ) : (
+                state.commonItems.slice(0, 4).map((code) => (
+                  <span key={code} className="oui-chip">
+                    {state.materials.find((material) => material.czCode === code)?.nameEn || code}
+                  </span>
+                ))
+              )}
+            </span>
           </Link>
         </section>
       ) : null}
@@ -202,18 +218,7 @@ export function DashboardPage() {
           </div>
           <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} summary />
         </section>
-      ) : (
-        <div className="mt-3">
-          <MobileDisclosure title="Recent movements">
-            <div className="mb-2 flex justify-end">
-              <Link href="/history" className="text-sm font-medium text-[#12609e]">
-                All history
-              </Link>
-            </div>
-            <MovementList rows={recent} materials={state.materials} suppliers={state.suppliers} summary />
-          </MobileDisclosure>
-        </div>
-      )}
+      ) : null}
 
       {moveType ? (
         <Dialog open onOpenChange={(open) => !open && setMoveType(null)}>

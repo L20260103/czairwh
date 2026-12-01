@@ -471,9 +471,10 @@ html[data-app-paused] * {
   .oui-panel, .oui-attention { background: #fff; border-radius: 28px; padding: 14px 16px; }
   .oui-attention { display: flex; align-items: baseline; gap: 8px; color: #9f221c; font-weight: 650; }
   .oui-attention span:first-child { font-size: 28px; letter-spacing: -0.04em; }
-  .oui-move { display: flex; min-height: 52px; align-items: baseline; gap: 10px; }
+  .oui-move { display: flex; min-height: 56px; align-items: center; gap: 10px; }
   .oui-move + .oui-move { box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06); }
-  .oui-move-type { width: 64px; font-size: 12px; font-weight: 650; color: #12609e; }
+  .oui-move-icon { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 12px; background: #e7f3fb; color: #12609e; }
+  .oui-detail-hero { margin-top: 4px; border-radius: 28px; background: linear-gradient(165deg, #d9eef8 0%, #ffffff 62%); padding: 18px 16px 14px; }
   .oui-move-qty { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 700; }
   .oui-move-qty span { font-size: 12px; font-weight: 500; color: #8e8e93; }
   .oui-line { display: flex; align-items: center; gap: 8px; min-height: 72px; padding: 0 8px 0 16px; background: transparent; }
@@ -552,7 +553,8 @@ html[data-app-paused] * {
   .bg-white, .bg-popover, .oui-hero, .oui-side, .oui-action, .oui-empty, [data-testid="catalogue-row"] { background-color: #1c1d21 !important; }
   .bg-white\/95, .bg-white\/90 { background-color: #111214 !important; }
   .bg-\[\#f3f6f8\], .bg-\[\#f6f6f8\], .bg-\[\#f4f7f9\], .bg-\[\#f7fbfd\], .bg-\[\#f4f8fb\] { background-color: #0b0c0e !important; }
-  .oui-hero { background: linear-gradient(165deg, #1a2836 0%, #1c1d21 62%) !important; }
+  .oui-hero, .oui-detail-hero { background: linear-gradient(165deg, #1a2836 0%, #1c1d21 62%) !important; }
+  .oui-move-icon { background: #1a2836 !important; color: #7ec8ef !important; }
   .oui-swipe, .oui-swipe > div:last-child, .oui-panel, .oui-side, .oui-action { background: #1c1d21 !important; }
   .oui-attention { background: #2a1716 !important; color: #ffb4ab !important; }
   .oui-move + .oui-move { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }

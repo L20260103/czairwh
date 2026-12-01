@@ -1,0 +1,77 @@
+# Changelog
+
+The live site and `apk-latest` update only when a pull request is merged to `main`.
+
+## Unreleased (pull request 64)
+
+- Phone home leads with the stocked count, restock, today, recent movements, and common items.
+- Product rows are a dense list. Item detail covers the list. Actions are tonal pills.
+- Launcher and PWA icons are the Coolzone triangle only, with an adaptive monochrome layer.
+- Android emulator smoke runs on pull requests.
+
+## Merged
+
+1. Restore the app from the original single file and publish GitHub Pages.
+2. Move stock onto a shared Supabase project.
+3. Fix category sort and add the pair unit.
+4. Make material location optional.
+5. Add the length unit.
+6. Page the shared catalogue so it is not stuck at 1,000 rows.
+7. Remove the favicon 404.
+8. Compact supplier cards and page their products.
+9. Remove the assumptions page.
+10. Show material specs in the catalogue, search, and CSV.
+11. Inventory shows materials that have been stocked.
+12. Low stock applies to installation consumables and their children.
+13. Edit the text of a movement after it is posted.
+14. Pick the operator and recipient from the staff list.
+15. Replace the trial banner with the Tradify link.
+16. Page the product catalogue and act on a row.
+17. Keep list filters stuck under the top bar.
+18. Keep long names and dialogs readable on a narrow screen.
+19. Default the operator to Jack Li and leave the recipient blank.
+20. Remove the old restock badge and keep the low-stock calculation.
+21. Add the warehouse map.
+22. Store a quantity in a cell and move stock there.
+23. Let an empty cell hold only a note.
+24. Keep the map and the stock total in step.
+25. Open the pipe area and place materials there.
+26. Show the app in English.
+27. Collapse categories to the top level.
+28. Show materials when a category is expanded.
+29. Show every material in a category branch.
+30. Set the supplier when a map cell records a receipt.
+31. Limit a supplier's categories to the products it sells.
+32. Remove the recent chips from Products.
+33. Taller category rows, and rename Catalogue to Products.
+34. Lock map cell I1-1 as the recycling bin.
+35. Match supplier codes in search.
+36. Use one Name field for materials.
+37. Show full paths in category menus.
+38. Group products by supplier and compare prices.
+39. Add Coolzone barcodes, scanning, and labels.
+40. Use the Coolzone code as the material SKU.
+41. Show the job and who returned the goods on recent history.
+42. Require who returned the goods.
+43. Use one box to scan or search.
+44. Allow a return when the job has no issue.
+45. Remove the shared-figures notice from the dashboard.
+46. Show supplier product lists and opt-in price comparison.
+47. Stop sticky table headers covering the first row.
+48. Add Common for starred items.
+49. Place Common under Dashboard.
+50. Build the Products tree from the category table.
+51. Restyle the light theme in Coolzone colours.
+52. Put low stock in the dashboard figures.
+53. Add a manual Low stock list with restock history.
+54. Enlarge the dashboard quick actions.
+55. Make the phone and the opened fold work like an app.
+56. Hide the dashboard introduction on the phone.
+57. Lock phone scrolling behind an open item and add the Android shell.
+58. Fix the Android APK build.
+59. Find the Android SDK tools on the APK builder.
+60. Point the APK build at the runner SDK.
+61. Remove filler copy.
+62. Keep secondary detail closed on the phone.
+63. Add motion and finish the Android shell.
+64. One UI phone home, floating capsule, Android 17 target, and this document.

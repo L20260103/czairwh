@@ -212,6 +212,19 @@ test.describe("phone layout and functions", () => {
     await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
   });
 
+  test("an open item covers the product list", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("#/materials");
+    await ready(page);
+    await page.locator("[data-testid='catalogue-row']:visible").first().click();
+    await expect(page.getByTestId("material-detail")).toBeVisible();
+    const hit = await page.evaluate(() => {
+      const target = document.elementFromPoint(200, window.innerHeight - 24);
+      return target?.closest("[data-testid='catalogue-row']") ? "row" : "covered";
+    });
+    expect(hit).toBe("covered");
+  });
+
   test("a broadcast-style scan opens the matching item", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 720 });
     await page.goto("#/");

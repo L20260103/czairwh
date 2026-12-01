@@ -1,83 +1,133 @@
-# czairwh — Coolzone 库存试用（coolzone-inventory）
+# Coolzone Warehouse
 
-Coolzone Heating & Cooling 仓库的库存试用：物料目录、类别、供应商报价、入库 / 出库 / 退库、流水、待补货和 CSV 导出。
+Coolzone Heating & Cooling keeps one stock book for the warehouse. Staff look up a material, see what is on hand, and record a receipt, an issue, or a return. The same data is on the website, a phone, an opened Galaxy Fold, and the N60B scanner.
 
-所有设备共用一份数据，存在 Supabase。没有内置示例物料或示例流水。空库就是空的。
+The live site is [https://l20260103.github.io/czairwh/](https://l20260103.github.io/czairwh/).
 
-**目前没有登录。任何打开 https://l20260103.github.io/czairwh/ 的人都能查看和修改库存。** 公开的 publishable key 写在前端里，只能当作公开钥匙，不要把 service role 或 secret key 放进这个仓库。
+The sideload APK is [app-debug.apk](https://github.com/L20260103/czairwh/releases/download/apk-latest/app-debug.apk) on the `apk-latest` release. It is a debug build. Replacing that release happens only after a green emulator smoke and a merge to `main`.
 
-本项目是从原来的单文件成品 `reference/original.html` 还原出来的源码。
+There is no login. Anyone with the address can read and change stock. The publishable Supabase key is in the client on purpose. Do not put a service role or secret key in this repository.
 
-## 技术栈
+## Install on a Samsung phone
 
-React 19 + TypeScript、Vite、Tailwind CSS v4、shadcn/ui（Base UI 版）、lucide-react、sonner、`@supabase/supabase-js`。
+1. Download `app-debug.apk`.
+2. Open Settings, then Security and privacy, then Install unknown apps. Allow the app you use to open the file (Chrome, My Files, or the download manager).
+3. Open the APK and install. The name is Coolzone Warehouse, package `com.czair.warehouse`.
+4. If Android blocks the install, confirm the file finished downloading and that unknown apps are allowed for that source.
 
-## 使用
+## Install on the N60B
+
+The N60B is a Blovedream / LECOM PDA (Android 10 or 13, 720×1440, about 360×720 CSS). Use the same APK.
+
+1. Copy the APK onto the device or download it in the browser.
+2. Allow installs from that source, then open the APK.
+3. In the device Scan Setting app, set output to Broadcast, action `android.intent.ACTION_DECODE_DATA`, and key `barcode_string`. The side keys and the handle trigger then reach every screen while the app is in front.
+4. Open More, then Scanner, and use Test scan. Keyboard output still works if the device is left in keyboard mode.
+
+## Screens
+
+The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Products, More, plus a separate Scan button. An opened Fold (about 768–1023px wide) uses a side rail. Desktop at 1024px and wider uses the sidebar and is otherwise unchanged.
+
+| Screen | What it does |
+| --- | --- |
+| Dashboard | Stocked count, movement count, Receipt / Issue / Return, restock, today's count, three recent movements, and common items. Desktop keeps the original KPI row. |
+| Common | Materials starred from a row or from the item screen. |
+| Stock | Receipt, issue, or return. One search box accepts a scan or typing. |
+| Products | Search, supplier chip, filters chip, and a dense list. Swipe a row for Issue or Receipt. Load more on the phone. |
+| Item | Quantity and unit, minimum and location chips, Overview / History / Suppliers. Receipt, Issue, and Return are tonal pills. The list underneath is covered. |
+| Low stock | Materials flagged Needs restock, with history of the flag. |
+| Reorder | Suggested reorder for consumables that are under the minimum. |
+| Warehouse map | Cells, quantities, and notes. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
+| Inventory | Materials that have had a movement. |
+| History | Movements, with filters. Text fields can be corrected later. The quantity is not rewritten. |
+| Suppliers | Supplier records, their prices, and an optional price comparison. |
+| Categories | The category tree. Expanding a branch shows its materials. |
+| Employees | Add, rename, or deactivate staff. Rows are not deleted. |
+| Labels | Print a Coolzone barcode label. |
+| Scanner | Result action, extra, trigger, and Test scan. |
+
+### Receipt, issue, and return
+
+- A receipt has a supplier when one is chosen. It does not take a job or a recipient.
+- An issue needs a job number and a recipient, and cannot be more than the quantity on hand.
+- A return needs a job number and who returned it. If that job already has issues, the return cannot exceed what is still returnable. A return is still allowed when the job has no issue.
+- The operator defaults to Jack Li and can be changed from the employee list.
+- Posting the same movement twice within a few seconds is rejected.
+
+## Phone and app behaviour
+
+- The large title scrolls away. A compact title pins after a short scroll. The logo lives in More, not in a separate band.
+- The capsule and Scan hide after a downward scroll, and return on an upward scroll, at the top, at the end of the list, when the route changes, or when the keyboard closes. They hide while a form, sheet, or the keyboard is open.
+- Lists clear the capsule: bottom padding is the capsule height plus 16px plus the safe area.
+- Pull down at the top of a list. The list moves as one block. A disc sits under the top bar and spins only while the refresh runs. Inventory and the map reload.
+- Item screens are portaled to the page, opaque, and cover the list. Sheets and dialogs on the phone are full screen.
+- Android 14 and newer get predictive back. At the dashboard the system can leave the app. On an item, the pane follows the finger.
+- Dark mode is near-black (`#0B0C0E`) with filled cards (`#1C1D21`). Light mode is `#F6F6F8` with white cards. There is no idle animation. Motion is transform and opacity, and it stops when the document is hidden or the user prefers reduced motion.
+
+## N60B scanner
+
+The scanner engine is typically a Honeywell N6703 or N6602 (some units use Newland). Two side keys and a pistol-grip trigger are hardware keys.
+
+The Android app listens for broadcast results, including:
+
+- `android.intent.ACTION_DECODE_DATA` / `barcode_string` (Blovedream default)
+- scanner-service, Newland, iData, SEUIC, Zebra, and Honeywell extras
+
+The Scan button starts the engine when a scanner package is present, otherwise the camera, otherwise a typed code. A unique match on a form fills that form. Otherwise the code opens the item. Web builds keep the keyboard wedge: a fast burst of keys and Enter.
+
+## Architecture
+
+React 19, TypeScript, Vite, Tailwind CSS v4, Base UI, and `@supabase/supabase-js`. The Android shell is Capacitor 9. The package id is `com.czair.warehouse`. `minSdk` is 29 (Android 10). `compileSdk` and `targetSdk` are 37 (Android 17). The window is edge to edge.
+
+Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
+
+| Table | Role |
+| --- | --- |
+| `categories` | `id`, `name_zh`, `name_en`, `parent_id`, `sort_order` |
+| `suppliers` | `id`, `name`, `contact`, `notes` |
+| `materials` | `id`, `sku`, `cz_code`, `name_en`, `category_id`, `unit`, `location`, `min_stock`, `active`, `specs`, `needs_restock` |
+| `supplier_products` | supplier code, name, `price_ex_gst`, currency `AUD` |
+| `stock_movements` | type, quantity, before and after, operator, job, recipient, supplier, reference, notes |
+| `restock_log` | when a material was flagged or restocked |
+| `employees` | name, active, sort |
+| `app_settings` | `last_operator`, `common_items` |
+| `storage_locations`, `material_locations` | map cells and what sits in them |
+
+Row level security is on. `anon` and `authenticated` can read and write these tables. That is the current open policy. `supabase/authenticated-only.sql` is the later lock-down and must not be run until login exists.
+
+The SKU and the CZ code are the same value, shaped `CZ` plus digits (`CZ00001`). A new material gets the next code from `materials_cz_code_seq`. Search matches that code and a supplier's own code.
+
+## Develop
 
 ```bash
-npm install      # 安装依赖（需要 Node.js 20+）
-npm run dev      # 本地开发，浏览器打开终端里显示的地址
-npm run build    # 打包，生成 dist/index.html（一个文件）
-npm run preview  # 预览打包结果
+npm install
+npm run dev          # local site
+npm run typecheck
+npm test             # unit tests
+npm run audit:phone  # Playwright, mocked Supabase, port 5175
+npm run build        # GitHub Pages, base /czairwh/
+CAPACITOR=1 npm run build && npx cap sync android
 ```
 
-打包结果仍是单文件，但库存要联网才能读写。GitHub Pages 在推到 `main` 后由 `.github/workflows/deploy.yml` 发布。构建不需要额外的密钥：地址和 publishable key 的默认值在 `src/lib/supabase/client.ts`。也可以用环境变量 `VITE_SUPABASE_URL`、`VITE_SUPABASE_PUBLISHABLE_KEY` 覆盖。
+Node 22. The phone audit must not write to production. `e2e/mock.ts` answers Supabase in memory.
 
-## Supabase 设置
+GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. The APK workflow `.github/workflows/android-apk.yml` also runs on `main` and replaces `apk-latest`. `.github/workflows/android-emulator.yml` boots an API 35 emulator on pull requests, installs the debug APK, and uploads screencaps for a phone, a fold-sized display, and a 720×1440 PDA.
 
-项目：`https://vpsemuqatdafmezsawbe.supabase.co`。
+## Release checklist
 
-1. 打开 Supabase SQL Editor，整份执行 `supabase/migrations/20261118012637_init.sql`。这份文件没有种子行。不要在迁移里插入示例物料。
-2. 执行成功后应有这些表，并且每张表都开了 RLS。`anon` 和 `authenticated` 可以 select / insert / update / delete。
-3. 同一份 SQL 会把这些表加入 `supabase_realtime` 发布。如果报 publication 不存在，到 Database → Publications，给这些表打开 Realtime。
-4. Data API 保持开启。
-5. 建议在 Authentication → Sign In / Providers 里关闭允许公开注册。应用现在没有登录页，关掉注册不影响使用，只是少一个入口。
-6. **现在不用改 Site URL。** 以后接登录时，把 Site URL 和 Redirect URLs 设为 `https://l20260103.github.io/czairwh/`。
-7. 类别由你自己用 SQL 插入。结构支持顶级和 `parent_id` 下级，`name_zh` 与 `name_en` 至少填一个。计划中的两个顶级组是「风管和出风 / Ducting & Air Distribution」和「安装耗材 / Installation Consumables」，以及它们的子类。界面显示为「中文 English」。
+1. Update this file and `CHANGELOG.md`.
+2. `npm test` and `npm run audit:phone` pass.
+3. The emulator workflow is green and its screenshots have been looked at.
+4. Only then merge to `main`. Pages and `apk-latest` follow that merge.
 
-打开页面后，别的电脑应看到同一份目录和流水。知道网址就能改，这是当前刻意的开放策略。
+## Design
 
-以后要改成必须登录：执行 `supabase/authenticated-only.sql`（收紧策略的唯一位置），把 `src/lib/supabase/access.ts` 里的 `AUTH_REQUIRED` 改为 `true`，再用 `src/components/AuthGate.tsx` 包住应用并接上邮箱密码登录。不要做公开注册。
+Phone and app follow One UI: a large title in the viewing area, filled cards at about a 26–28px radius, pill search and chips, and a floating capsule. Material 3 Expressive shows up as a short spring on entrance and a tinted hero, not as looping motion. Desktop is the existing light Coolzone layout.
 
-## 表
+## Troubleshooting
 
-| 表 | 列 |
-| --- | --- |
-| `categories` | `id`，`name_zh`，`name_en`，`parent_id`，`sort_order`，`created_at` |
-| `suppliers` | `id`，`name`，`contact`，`notes`，`updated_at` |
-| `materials` | `id`，`sku`，`name_zh`，`name_en`，`category_id`，`unit`，`location`，`min_stock`，`active`，`note`，`created_at` |
-| `supplier_products` | `id`，`material_id`，`supplier_id`，`supplier_code`，`supplier_product_name`，`price_ex_gst`，`currency`，`notes`，`updated_at` |
-| `stock_movements` | `id`，`at`，`type`，`material_id`，`quantity`，`before_qty`，`after_qty`，`operator`，`job_number`，`recipient`，`supplier_id`，`reference`，`notes` |
-| `app_settings` | `setting_key`，`setting_value`，`updated_at` |
-| `employees` | `id`，`name`（唯一，1–40 字），`active`，`sort_order`，`created_at` |
-
-`supplier_code` 即使在同一供应商下也不唯一。唯一键是 `(supplier_id, supplier_code, supplier_product_name)`。`currency` 固定为 `AUD`。入库的 `supplier_id` 可空；出库和退库必须为空。`app_settings` 目前只有 `last_operator`，没有预插行。
-
-单位不是表，是物料 `unit` 上的 check 约束（`piece`、`set`、`unit`、`roll`、`bottle`、`box`、`pair`、`length`、`metre`、`kg`、`litre`、`sqm`）。`pair` 显示为「对」，`length` 显示为「条」。若已经执行过初版迁移，再执行 `supabase/migrations/20261118014817_add_pair_unit.sql` 才能保存单位为「对」的物料。已经有库的还要再执行 `supabase/migrations/20261118031912_add_length_unit.sql` 才能保存单位为「条」的物料。工单号仍是流水上的手填文本。操作人和领用人从 `employees` 的在职名单里选（按 `sort_order`）；不在名单上的旧值，例如「待补」，会继续显示，直到改选别人。员工页可以添加、改名和停用，不删除行。
-
-`materials.location` 可以不填。列仍然是 `not null`，默认 `''`，空字符串表示没有库位，`materials_location_len` 为 `char_length(location) <= 40`。若库是在这条约束放宽之前建的，再执行 `supabase/migrations/20261118023000_optional_location.sql`。这份迁移也会把库位「待定」改成空字符串。
-
-## 目录结构
-
-```
-index.html                 页面骨架
-vite.config.ts             Vite 配置（单文件打包，base 为 /czairwh/）
-supabase/
-  migrations/20261118012637_init.sql              建表、RLS、Realtime。没有种子数据
-  migrations/20261118014817_add_pair_unit.sql     已有库补上单位「对」
-  migrations/20261118023000_optional_location.sql 已有库把库位改成可空字符串
-  migrations/20261118031912_add_length_unit.sql   已有库补上单位「条」
-  authenticated-only.sql                          以后收紧为仅登录用户。现在不要执行
-src/
-  lib/supabase/            客户端、公开钥匙、登录开关
-  lib/inventory/           校验、计算、Supabase 读写
-  components/AuthGate.tsx  登录门占位，没有挂到 App 上
-  pages/                   总览、库存、出入库、流水、待补货、物料、供应商、类别、员工
-reference/                 原始文件，不参与打包
-```
-
-## 改规则
-
-数量精度、出库 / 退库限制、重复提交窗口等业务规则都在 `src/lib/inventory/inventory.ts`。
-类别、供应商和报价的校验在 `src/lib/inventory/catalog.ts`。
-「假设与范围」页面已删除。地址栏里的旧 `#/guide` 会回到总览。
+- The site is empty or shows a load error: the Supabase project is unreachable, or a required column from `supabase/migrations` has not been applied.
+- A scan does nothing on the N60B: Scan Setting is still in keyboard mode, or the broadcast action and key do not match Scanner settings.
+- The install is blocked: unknown apps are not allowed for the app that opened the APK.
+- An issue is refused: the job is blank, the recipient is blank, or the quantity is above the quantity on hand.
+- Phone screenshots in CI use the in-memory fixture. They are not the live catalogue.
