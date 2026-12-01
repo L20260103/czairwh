@@ -12,6 +12,7 @@ if [ -d "$SDK/platforms/android-37.0" ] && [ ! -e "$SDK/platforms/android-37" ];
   ln -s android-37.0 "$SDK/platforms/android-37"
 fi
 
+npx cap sync android
 cd android
 chmod +x ./gradlew
 ./gradlew assembleDebug --no-daemon
