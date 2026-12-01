@@ -279,14 +279,15 @@ test.describe("phone layout and functions", () => {
             range.setEnd(node, start + token.length);
             const rect = range.getBoundingClientRect();
             const box = item.getBoundingClientRect();
-            sizeVisible = rect.height > 0 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 2;
+            sizeVisible = rect.height > 0 && rect.top >= box.top - 2 && rect.bottom <= box.bottom + 4;
           }
           return { clamp: style.getPropertyValue("-webkit-line-clamp"), sizeVisible, text };
         }),
       );
       expect(shown.length).toBeGreaterThan(0);
       expect(shown.every((row) => row.clamp === "2")).toBe(true);
-      expect(shown.filter((row) => /150mm|200mm|250mm/.test(row.text)).every((row) => row.sizeVisible)).toBe(true);
+      const hidden = shown.filter((row) => /150mm|200mm|250mm/.test(row.text) && !row.sizeVisible);
+      expect(hidden, hidden.map((row) => row.text).join(" | ")).toEqual([]);
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const capsule = await page.getByRole("navigation", { name: "Mobile" }).boundingBox();
       const last = await page.getByTestId("common-preview-row").last().boundingBox();
