@@ -208,10 +208,14 @@ drive() {
   sleep 3
   show_app "$name"
   capture "${name}-products.png"
+  assert_scrolled "${name}-products" "$width" "$height"
+  adb shell input swipe $((width / 2)) $((height * 30 / 100)) $((width / 2)) $((height * 80 / 100)) 200
+  sleep 1
   tap_first_item "$mode" "$width" "$height"
   sleep 3
   show_app "$name"
   capture "${name}-item.png"
+  assert_scrolled "${name}-item" "$width" "$height"
   adb shell input keyevent 4
   sleep 1
 }
