@@ -15,7 +15,16 @@ fi
 npx cap sync android
 cd android
 chmod +x ./gradlew
-./gradlew assembleDebug --no-daemon
+ok=0
+for attempt in 1 2 3 4 5; do
+  if ./gradlew assembleDebug --no-daemon; then
+    ok=1
+    break
+  fi
+  echo "Gradle attempt ${attempt} failed. Waiting before retry."
+  sleep $((attempt * 25))
+done
+test "$ok" = 1
 cd ..
 
 adb wait-for-device
