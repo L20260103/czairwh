@@ -16,5 +16,8 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60_000,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /scroll\.spec\.ts/ },
+    { name: "touch", use: { ...devices["Pixel 5"] }, testMatch: /scroll\.spec\.ts/ },
+  ],
 });

@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- A finger can scroll every screen. Pull to refresh only takes over a deliberate downward pull from the top, so it no longer cancels a normal scroll.
 - Material names wrap to two lines in Common, Recent, Products, Stock, and search results, and to three lines on the item hero, so the size stays visible.
 - The opened Fold rail has no light edge in dark mode, uses a map pin, and scrolls so every section can be reached.
 - An item name stays in the hero until the page scrolls, and common items read as rows with a quantity and a chevron.

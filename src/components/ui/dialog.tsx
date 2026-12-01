@@ -62,7 +62,7 @@ function DialogContent({
       >
         {header}
         <ScrollLock />
-        <div className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain px-4 py-4">
+        <div data-scroll-root className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
           <div className="grid gap-4">{body}</div>
         </div>
         {showCloseButton && (

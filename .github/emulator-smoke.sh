@@ -134,6 +134,61 @@ tap_products() {
   fi
 }
 
+assert_scrolled() {
+  local name="$1" width="$2" height="$3" x="${4:-$((width / 2))}"
+  adb logcat -c || true
+  adb shell input swipe "$x" $((height * 70 / 100)) "$x" $((height * 38 / 100)) 280
+  sleep 1
+  adb shell input touchscreen swipe "$x" $((height * 72 / 100)) "$x" $((height * 36 / 100)) 280
+  sleep 1
+  adb logcat -d | grep -oE 'CZ_SCROLL [0-9]+ [0-9]+' | tee "${name}-scroll.txt" || true
+  python3 - "$name" "${name}-scroll.txt" << 'PY'
+import sys
+name, path = sys.argv[1], sys.argv[2]
+rows = []
+try:
+    text = open(path, encoding="utf-8", errors="replace").read().splitlines()
+except FileNotFoundError:
+    text = []
+for line in text:
+    parts = line.split()
+    if len(parts) >= 3 and parts[0] == "CZ_SCROLL":
+        rows.append((int(parts[1]), int(parts[2])))
+print(name, "scroll samples", rows[-6:])
+if not rows:
+    raise SystemExit(f"{name}: no CZ_SCROLL marker after the swipe")
+top = max(item[0] for item in rows)
+room = max(item[1] for item in rows)
+if room > 48 and top < 16:
+    raise SystemExit(f"{name}: content can scroll {room}px but the swipe left it at {top}")
+print(f"{name}: scrolled to {top} of {room}")
+PY
+}
+
+tap_label() {
+  local label="$1"
+  adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || return 1
+  adb exec-out cat /sdcard/window.xml > ui.xml 2>/dev/null || return 1
+  local point
+  point="$(python3 - "$label" ui.xml << 'PY'
+import re, sys
+label, path = sys.argv[1], sys.argv[2]
+xml = open(path, encoding="utf-8", errors="replace").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if f'text="{label}"' not in node and f'content-desc="{label}"' not in node:
+        continue
+    bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if not bounds:
+        continue
+    x1, y1, x2, y2 = (int(bounds.group(i)) for i in range(1, 5))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+    raise SystemExit(0)
+raise SystemExit(1)
+PY
+)" || return 1
+  adb shell input tap $point
+}
+
 tap_first_item() {
   local mode="$1" width="$2" height="$3"
   if [ "$mode" = "fold" ]; then
@@ -157,6 +212,10 @@ drive() {
   sleep 2
   focus_app "$name"
   capture "${name}-home.png"
+  assert_scrolled "$name" "$width" "$height"
+  # Return to the top before the next gesture.
+  adb shell input swipe $((width / 2)) $((height * 30 / 100)) $((width / 2)) $((height * 80 / 100)) 200
+  sleep 1
   dismiss_anr
   show_app "$name"
   capture "${name}-home.png"
@@ -173,10 +232,20 @@ drive() {
   sleep 3
   show_app "$name"
   capture "${name}-products.png"
+  assert_scrolled "${name}-products" "$width" "$height"
+  adb shell input swipe $((width / 2)) $((height * 30 / 100)) $((width / 2)) $((height * 80 / 100)) 200
+  sleep 1
   tap_first_item "$mode" "$width" "$height"
   sleep 3
   show_app "$name"
   capture "${name}-item.png"
+  tap_label Specs || true
+  sleep 1
+  local item_x=$((width / 2))
+  if [ "$mode" = "fold" ]; then
+    item_x=$((width * 78 / 100))
+  fi
+  assert_scrolled "${name}-item" "$width" "$height" "$item_x"
   adb shell input keyevent 4
   sleep 1
 }

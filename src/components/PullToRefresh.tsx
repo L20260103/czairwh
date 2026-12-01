@@ -49,12 +49,25 @@ export function PullToRefresh({
     if (!content || !disc || !arm || !arrow) return;
 
     let offset = 0;
+    let startX = 0;
     let startY = 0;
     let tracking = false;
+    let decided = false;
     let pulling = false;
     let armed = false;
     let busy = false;
     let frame = 0;
+
+    const scrollTopAt = (target: EventTarget | null) => {
+      let el = target instanceof Element ? target : null;
+      while (el && el !== document.documentElement) {
+        const style = getComputedStyle(el);
+        const scrollable = style.overflowY === "auto" || style.overflowY === "scroll" || style.overflowY === "overlay";
+        if (scrollable && el.scrollHeight > el.clientHeight + 2) return el.scrollTop;
+        el = el.parentElement;
+      }
+      return window.scrollY || document.scrollingElement?.scrollTop || 0;
+    };
 
     const paint = (next: number, spinning: boolean) => {
       offset = next;
@@ -75,22 +88,39 @@ export function PullToRefresh({
     };
 
     const onStart = (event: TouchEvent) => {
-      if (busy || window.scrollY > 0 || window.innerWidth >= 1024) return;
-      startY = event.touches[0]?.clientY ?? 0;
+      if (busy || window.innerWidth >= 1024) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      startX = touch.clientX;
+      startY = touch.clientY;
       tracking = true;
+      decided = false;
       pulling = false;
     };
     const onMove = (event: TouchEvent) => {
       if (!tracking || busy) return;
-      const dy = (event.touches[0]?.clientY ?? 0) - startY;
-      if (window.scrollY > 0 || dy <= 0) {
-        if (pulling) paint(0, false);
-        pulling = false;
-        return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const dy = touch.clientY - startY;
+      const dx = touch.clientX - startX;
+      // A scroll-up gesture on Android often starts with a few downward pixels.
+      // preventDefault on that first move cancels the rest of the gesture, so
+      // the page and every nested scroller stay stuck. Decide only after a
+      // clear pull, and never cancel an upward or sideways move.
+      if (!decided) {
+        if (Math.abs(dy) < 16 && Math.abs(dx) < 16) return;
+        decided = true;
+        const atTop = scrollTopAt(event.target) <= 0;
+        if (!(atTop && dy > 0 && Math.abs(dy) > Math.abs(dx))) {
+          tracking = false;
+          pulling = false;
+          return;
+        }
+        pulling = true;
       }
-      pulling = true;
+      if (!pulling) return;
       if (event.cancelable) event.preventDefault();
-      const next = Math.min(MAX_OFFSET, dy * RESISTANCE);
+      const next = Math.min(MAX_OFFSET, Math.max(0, dy) * RESISTANCE);
       if (!armed && next >= THRESHOLD) {
         armed = true;
         navigator.vibrate?.(12);
