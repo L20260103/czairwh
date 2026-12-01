@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 
 import { EmptyState, PageHeader } from "@/components/common";
+import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch, StickyToolbar } from "@/components/StickyToolbar";
 import { OptionSelect } from "@/components/OptionSelect";
 import { SupplierDialog } from "@/components/SupplierDialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatAud, joinMeta, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
@@ -192,12 +192,18 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
       </div>
       <StickySearch
         search={
-          <Input
+          <ScanSearchField
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search code, name, or SKU"
-            className="h-11 w-full bg-white"
-            aria-label="Search supplier products"
+            onChange={setQuery}
+            materials={state.materials}
+            offers={state.supplierProducts}
+            onScan={(material) => {
+              const offer = state.supplierProducts.find(
+                (item) => item.supplierId === supplierId && item.materialId === material.id,
+              );
+              setQuery(offer?.supplierCode || material.sku);
+            }}
+            ariaLabel="Scan or search supplier products"
           />
         }
         filters={() => (

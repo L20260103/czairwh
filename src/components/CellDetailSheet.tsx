@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
+import { ScanSearchField } from "@/components/ScanSearchField";
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import {
   toCents,
 } from "@/lib/inventory/inventory";
 import { isRecyclingBinCode, materialMatchesQuery, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
+import { specSearchText } from "@/lib/inventory/specs";
 import type { Employee, Material, MovementErrors, Supplier } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
@@ -596,7 +598,11 @@ function MaterialPicker({
   let more = false;
   if (needle) {
     for (const material of state.materials) {
-      if (excludeIds.has(material.id) || !materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? "")) continue;
+      if (
+        excludeIds.has(material.id) ||
+        !materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? "", specSearchText(material.specs))
+      )
+        continue;
       if (matches.length >= 8) {
         more = true;
         break;
@@ -680,13 +686,22 @@ function MaterialPicker({
   return (
     <div className="mt-3 grid gap-2">
       <p className="text-[11px] leading-4 text-muted-foreground">Unlocated stock goes on this cell first. Only the extra quantity is received. Operator Jack Li. Returns from a job use Return.</p>
-      <Input
+      <ScanSearchField
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Name, SKU, or supplier code"
-        aria-label={`Search materials on ${displayStoredText(locationCode)}`}
-        className="h-10 bg-white"
+        onChange={setQuery}
+        materials={state.materials}
+        offers={state.supplierProducts}
         autoFocus
+        clearOnScan
+        onScan={(material) => {
+          if (excludeIds.has(material.id)) {
+            toast.error("That material is already on this cell.");
+            return;
+          }
+          choose(material);
+        }}
+        ariaLabel={`Scan or search materials on ${displayStoredText(locationCode)}`}
+        inputClassName="h-11"
       />
       <Input
         value={note}

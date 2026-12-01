@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/common";
-import { ScanField } from "@/components/ScanField";
+import { ScanSearchField } from "@/components/ScanSearchField";
 import { MovementLocationField } from "@/components/MovementLocationField";
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { OptionSelect } from "@/components/OptionSelect";
@@ -12,7 +12,6 @@ import { displayStoredText, formatAud, joinMeta, locationText, materialName, mov
 import { defaultOperatorName, defaultRecipientName, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { specSearchText } from "@/lib/inventory/specs";
-import { resolveScan, type ScanMatch } from "@/lib/inventory/scan";
 import type { MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
@@ -53,8 +52,6 @@ export function MovementForm({
   const [locationCode, setLocationCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [scanMatches, setScanMatches] = useState<ScanMatch[]>([]);
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   function applyScanned(id: string) {
     if (id === materialId) {
@@ -64,23 +61,6 @@ export function MovementForm({
       selectMaterial(id);
       setQuantity("1");
     }
-    setScanMatches([]);
-    setScanMessage(null);
-  }
-
-  function handleScan(code: string) {
-    const matches = resolveScan(code, state.materials, state.supplierProducts);
-    if (matches.length === 1) {
-      applyScanned(matches[0].material.id);
-      return;
-    }
-    if (matches.length > 1) {
-      setScanMatches(matches);
-      setScanMessage("Several materials use that code. Choose one.");
-      return;
-    }
-    setScanMatches([]);
-    setScanMessage(`No material for ${code}.`);
   }
 
   function selectMaterial(id: string) {
@@ -155,18 +135,69 @@ export function MovementForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
-        <ScanField
+        <ScanSearchField
+          id="material-search"
           autoFocus
-          onScan={handleScan}
-          matches={scanMatches}
-          message={scanMessage}
-          onPick={applyScanned}
-          onDismiss={() => {
-            setScanMatches([]);
-            setScanMessage(null);
-          }}
+          clearOnScan
+          value={materialQuery}
+          onChange={setMaterialQuery}
+          materials={state.materials}
+          offers={state.supplierProducts}
+          onScan={(found) => applyScanned(found.id)}
+          ariaLabel="Scan or search a material"
+          inputClassName="h-14 text-lg"
+          testId="stock-scan-search"
         />
-        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Movement type">
+        {material && !materialQuery.trim() ? (
+          <p className="mt-2 text-sm text-[#1c3144]" data-testid="selected-material">
+            <span className="font-medium">{materialName(material)}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {joinMeta([material.sku, `${formatQty(onHand)} ${getUnit(material.unit).label} on hand`])}
+            </span>
+          </p>
+        ) : null}
+        {materialQuery.trim() ? (
+          <ul
+            className="mt-2 grid max-h-40 gap-1 overflow-auto rounded-lg border border-[#d5dee6] p-1 sm:max-h-56"
+            aria-label="Material matches"
+          >
+            {candidates.length === 0 ? (
+              <li className="px-2 py-3 text-sm text-muted-foreground">No matching materials.</li>
+            ) : (
+              candidates.map((candidate) => {
+                const selected = candidate.id === materialId;
+                return (
+                  <li key={candidate.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectMaterial(candidate.id);
+                        setMaterialQuery("");
+                      }}
+                      className={cn(
+                        "flex w-full items-start justify-between gap-3 rounded-md px-2 py-2 text-left",
+                        selected ? "bg-[#e7f2f6]" : "hover:bg-[#f4f7f9]",
+                      )}
+                      aria-pressed={selected}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium">{materialName(candidate)}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {joinMeta([candidate.sku, displayStoredText(locationText(candidate.location))])}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
+                        {formatQty(getOnHand(state, candidate.id))} {getUnit(candidate.unit).label}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        ) : null}
+        {fieldError("materialId") ? <p className="mt-2 text-xs text-destructive">{fieldError("materialId")}</p> : null}
+        <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Movement type">
           {MOVEMENT_TYPES.map((option) => {
             const checked = type === option.id;
             return (
@@ -198,58 +229,6 @@ export function MovementForm({
         ) : null}
 
         <div className="mt-4 grid gap-4">
-          <FormField
-            label="Material"
-            htmlFor="material-search"
-            error={fieldError("materialId")}
-            hint="Search SKU, name, supplier code, location, or model. Inactive materials stay hidden."
-          >
-            <Input
-              id="material-search"
-              value={materialQuery}
-              onChange={(event) => setMaterialQuery(event.target.value)}
-              placeholder="Search 22mm or CZ-CU"
-              className="h-11"
-              autoComplete="off"
-              aria-invalid={!!fieldError("materialId")}
-            />
-          </FormField>
-          <ul
-            className="grid max-h-40 gap-1 overflow-auto rounded-lg border border-[#d5dee6] p-1 sm:max-h-56"
-            aria-label="Material matches"
-          >
-            {candidates.length === 0 ? (
-              <li className="px-2 py-3 text-sm text-muted-foreground">No matching materials.</li>
-            ) : (
-              candidates.map((candidate) => {
-                const selected = candidate.id === materialId;
-                return (
-                  <li key={candidate.id}>
-                    <button
-                      type="button"
-                      onClick={() => selectMaterial(candidate.id)}
-                      className={cn(
-                        "flex w-full items-start justify-between gap-3 rounded-md px-2 py-2 text-left",
-                        selected ? "bg-[#e7f2f6]" : "hover:bg-[#f4f7f9]",
-                      )}
-                      aria-pressed={selected}
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium">{materialName(candidate)}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {joinMeta([candidate.czCode, candidate.sku, displayStoredText(locationText(candidate.location))])}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
-                        {formatQty(getOnHand(state, candidate.id))} {getUnit(candidate.unit).label}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })
-            )}
-          </ul>
-
           <FormField
             label="Quantity"
             htmlFor="quantity"
