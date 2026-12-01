@@ -167,7 +167,7 @@ export function MaterialDetailDialog({
       ["suppliers", "Suppliers"],
     ] as const;
     return (
-      <div className="flex min-h-0 flex-1 flex-col" data-testid="material-detail">
+      <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="material-detail">
         <div className="flex min-h-0 flex-1 basis-0 flex-col gap-3 overflow-y-auto overscroll-contain pb-4">
         <div className="oui-detail-hero">
           <h2 className="truncate text-[22px] font-bold leading-tight tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
@@ -298,7 +298,7 @@ export function MaterialDetailDialog({
           </section>
         ) : null}
         </div>
-        <div className="oui-detail-actions shrink-0">
+        <div className="oui-detail-actions mt-auto shrink-0">
           {(["receipt", "issue", "return"] as const).map((type) => (
             <button key={type} type="button" className="oui-tonal" onClick={() => onAct(type)}>
               {movementTypeLabel(type)}

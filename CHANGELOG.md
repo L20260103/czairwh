@@ -4,6 +4,11 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- The opened Fold rail has no light edge in dark mode, uses a map pin, and scrolls so every section can be reached.
+- An item name stays in the hero until the page scrolls, and common items read as rows with a quantity and a chevron.
+
+## Pull request 65
+
 - The Android activity uses a NoActionBar edge-to-edge theme, so the native title bar no longer sits above the page.
 - Common items on the phone dashboard are truncated rows, at most four, with a See all link above the capsule.
 - Item detail keeps Min and location as chips, puts the last movement on its own line, and gives Receipt, Issue, and Return a solid bar.
