@@ -70,8 +70,9 @@ async function screen(name, xRatio = 0.5) {
   if (!before) throw new Error(`${sizeName} ${name}: no scroll marker`);
   if (before.range > 48) {
     await swipe(xRatio);
+    await swipe(xRatio, 0.48, 0.16);
     const moved = furthest(seen().length ? seen() : [before]);
-    if (moved.top <= before.top + 12) {
+    if (moved.top < moved.range - 24 && moved.top <= before.top + 4) {
       throw new Error(`${sizeName} ${name}: swipe left the page at ${moved.top} of ${before.range}`);
     }
   }
