@@ -53,43 +53,50 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Coolzone 配色（浅色）。 */
+/* Coolzone brand: sky #2A93D0, navy #12609E, charcoal #2B2B2B, alert red #D9342B. */
 :root {
   /* 顶栏和列表吸顶条的实测高度。JS 在布局前写入，这里只是初值。 */
   --app-header-offset: 0px;
   --sticky-toolbar-height: 0px;
-  --background: oklch(0.945 0.01 230);
-  --foreground: oklch(0.28 0.025 250);
-  --card: oklch(0.995 0.002 230);
-  --card-foreground: oklch(0.28 0.025 250);
-  --popover: oklch(0.995 0.002 230);
-  --popover-foreground: oklch(0.28 0.025 250);
-  --primary: oklch(0.42 0.055 220);
-  --primary-foreground: oklch(0.98 0.005 230);
-  --secondary: oklch(0.93 0.012 230);
-  --secondary-foreground: oklch(0.32 0.03 250);
-  --muted: oklch(0.93 0.01 230);
-  --muted-foreground: oklch(0.5 0.02 250);
-  --accent: oklch(0.95 0.02 75);
-  --accent-foreground: oklch(0.42 0.06 55);
-  --destructive: oklch(0.52 0.14 28);
-  --border: oklch(0.87 0.012 235);
-  --input: oklch(0.84 0.015 235);
-  --ring: oklch(0.55 0.06 220);
+  --app-frame-inset: 12px;
+  --background: #ffffff;
+  --foreground: #2b2b2b;
+  --card: #ffffff;
+  --card-foreground: #2b2b2b;
+  --popover: #ffffff;
+  --popover-foreground: #2b2b2b;
+  --primary: #12609e;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f6f8;
+  --secondary-foreground: #2b2b2b;
+  --muted: #f4f7f9;
+  --muted-foreground: #52616c;
+  --accent: #e7f4fb;
+  --accent-foreground: #12609e;
+  --destructive: #d9342b;
+  --border: #e5eef4;
+  --input: #e1e8ee;
+  --ring: #2a93d0;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #2b2b2b;
+  --sidebar-primary: #12609e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e7f4fb;
+  --sidebar-accent-foreground: #12609e;
+  --sidebar-border: #e6eef4;
+  --sidebar-ring: #2a93d0;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --app-frame-inset: 20px;
+  }
 }
 
 .dark {
@@ -131,7 +138,14 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background-color: #e8f4fb;
+    background-image:
+      linear-gradient(118deg, transparent 0%, transparent 40%, rgba(255, 255, 255, 0.72) 49%, transparent 58%, transparent 100%),
+      radial-gradient(980px 460px at 0% -8%, rgba(42, 147, 208, 0.18), transparent 60%),
+      radial-gradient(720px 380px at 100% 0%, rgba(18, 96, 158, 0.07), transparent 52%),
+      linear-gradient(180deg, #e5f3fb 0%, #f5fafd 42%, #fbfcfd 100%);
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;
@@ -140,5 +154,5 @@
 
 /* 提示贴在顶栏下面，不盖住标题和手机菜单的关闭按钮。 */
 [data-sonner-toaster][data-y-position="top"] {
-  top: calc(var(--app-header-offset, 0px) + 0.5rem) !important;
+  top: calc(var(--app-frame-inset, 0px) + var(--app-header-offset, 0px) + 0.5rem) !important;
 }

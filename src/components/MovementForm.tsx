@@ -212,7 +212,7 @@ export function MovementForm({
                 }}
                 className={cn(
                   "rounded-lg border px-2 py-2 text-left",
-                  checked ? "border-[#1f5f78] bg-[#f3f8fb]" : "border-[#d5dee6] bg-white",
+                  checked ? "border-[#12609e] bg-[#e7f4fb]" : "border-[#e1eaf0] bg-white",
                 )}
               >
                 <span className="block text-sm font-semibold text-[#1c3144]">{option.label}</span>
@@ -401,38 +401,38 @@ export function MovementForm({
         </div>
       </div>
 
-      <aside className="h-fit rounded-xl bg-[#1c3144] p-4 text-[#e7eef5] xl:sticky xl:top-28">
-        <p className="text-xs tracking-wide text-[#b7c6d4]">Preview</p>
+      <aside className="h-fit rounded-2xl bg-[#f4f9fc] p-4 text-[#2b2b2b] ring-1 ring-[#e3eef5] xl:sticky xl:top-28">
+        <p className="text-xs font-medium tracking-wide text-[#5d7384]">Preview</p>
         {material ? (
           <div className="mt-3 space-y-3">
             <div>
               <span className="text-base font-semibold">{materialName(material)}</span>
-              <p className="text-xs text-[#b7c6d4]">
+              <p className="text-xs text-[#5d7384]">
                 {joinMeta([material.sku, displayStoredText(locationText(material.location))])}
               </p>
             </div>
             <div data-testid="stock-preview">
-              <p className="text-xs text-[#b7c6d4]">On hand</p>
-              <p className="text-3xl font-semibold tabular-nums">
+              <p className="text-xs text-[#5d7384]">On hand</p>
+              <p className="text-3xl font-semibold tabular-nums text-[#12609e]">
                 {formatQty(onHand)}
-                <span className="ml-1 text-sm font-normal text-[#b7c6d4]">{getUnit(material.unit).label}</span>
+                <span className="ml-1 text-sm font-normal text-[#5d7384]">{getUnit(material.unit).label}</span>
               </p>
-              <p className="text-xs text-[#b7c6d4]">Min {formatQty(material.minStock)}</p>
+              <p className="text-xs text-[#5d7384]">Min {formatQty(material.minStock)}</p>
             </div>
             {type === "return" && jobBalance ? (
-              <p className="text-xs leading-5 text-[#d7e4ee]">
+              <p className="text-xs leading-5 text-[#3d4d5c]">
                 Issued on this job {formatQty(jobBalance.issued)}, returned {formatQty(jobBalance.returned)}, returnable {formatQty(jobBalance.returnable)}.
               </p>
             ) : null}
             {validation.ok ? (
-              <p className="rounded-lg bg-[#274864] px-3 py-2 text-sm" role="status">
+              <p className="rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-[#d7e6f0]" role="status">
                 {movementTypeLabel(type)} {formatQty(validation.value.quantity)} {getUnit(material.unit).label}
-                <span className="mt-1 block tabular-nums text-[#f4e4d4]">
+                <span className="mt-1 block tabular-nums text-[#12609e]">
                   {formatQty(validation.value.before)} → {formatQty(validation.value.after)}
                 </span>
               </p>
             ) : (
-              <p className="text-xs leading-5 text-[#d7c4a4]">
+              <p className="text-xs leading-5 text-muted-foreground">
                 {errors.quantity ||
                   errors.jobNumber ||
                   errors.materialId ||

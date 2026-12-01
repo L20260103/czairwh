@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   Boxes,
@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Map,
   Menu,
+  ScanLine,
   ScrollText,
   Star,
   Store,
@@ -17,13 +18,18 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import logoFull from "@/assets/czair-logo.png";
+import logoMark from "@/assets/czair-mark.png";
 import { useElementHeightVar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
 import { downloadFile, inventorySnapshotCsv, movementsCsv, reorderCsv } from "@/lib/csv";
+import { displayStoredText } from "@/lib/format";
 import { countBalanceMismatches, getReorderSuggestions } from "@/lib/inventory/inventory";
+import { resolveScan } from "@/lib/inventory/scan";
 import { Link, usePathname } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
@@ -65,7 +71,7 @@ function TradifyLink({ className }: { className?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex items-center gap-1 text-xs font-medium text-[#1f5f78] underline-offset-2 hover:underline",
+        "inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-[#12609e] underline-offset-2 hover:underline",
         className,
       )}
     >
@@ -75,19 +81,16 @@ function TradifyLink({ className }: { className?: string }) {
   );
 }
 
-export function Logo() {
+export function Logo({ compact = false, className }: { compact?: boolean; className?: string }) {
+  if (compact) {
+    return <img src={logoMark} alt="" className={cn("size-9 shrink-0 object-contain", className)} />;
+  }
   return (
-    <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#143044" />
-      <path
-        d="M9 22h9.5a6 6 0 0 0 0-12H9"
-        fill="none"
-        stroke="#d7e6f0"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path d="M9 16.5h8" fill="none" stroke="#d08a45" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
+    <img
+      src={logoFull}
+      alt="Coolzone Heating & Cooling"
+      className={cn("h-11 w-auto max-w-full object-contain object-left", className)}
+    />
   );
 }
 
@@ -101,7 +104,7 @@ function SideNav({
   onNavigate?: () => void;
 }) {
   return (
-    <nav className="grid gap-1" aria-label="Main">
+    <nav className="grid gap-0.5" aria-label="Main">
       {NAV_ITEMS.map((item) => {
         const active = isActive(pathname, item.href);
         const Icon = item.icon;
@@ -112,14 +115,15 @@ function SideNav({
             aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "flex items-center gap-2 rounded-lg px-3 py-2 text-sm",
-              active ? "bg-[#274864] text-white" : "text-[#d5e2ec] hover:bg-[#24384c]",
+              "relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium",
+              active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c] hover:bg-[#f4f8fb]",
             )}
           >
-            <Icon className="size-4" />
+            {active ? <span className="absolute top-1/2 left-1.5 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[#2a93d0]" /> : null}
+            <Icon className={cn("size-4", active && "ml-1")} strokeWidth={1.75} />
             <span>{item.label}</span>
             {item.href === "/reorder" && lowCount > 0 ? (
-              <span className="ml-auto rounded-full bg-[#c4844a] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+              <span className="ml-auto rounded-full bg-[#d9342b] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
                 {lowCount}
               </span>
             ) : null}
@@ -127,6 +131,46 @@ function SideNav({
         );
       })}
     </nav>
+  );
+}
+
+function openInventorySearch(query: string) {
+  const q = query.trim();
+  const next = q ? `#/inventory?q=${encodeURIComponent(q)}` : "#/inventory";
+  if (window.location.hash === next) {
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    return;
+  }
+  window.location.hash = next;
+}
+
+function HeaderSearch() {
+  const { state } = useInventory();
+  const [value, setValue] = useState("");
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const matches = resolveScan(value, state.materials, state.supplierProducts);
+    openInventorySearch(matches.length === 1 ? matches[0].material.sku : value);
+    setValue("");
+  }
+
+  return (
+    <form className="relative min-w-0" role="search" onSubmit={onSubmit}>
+      <ScanLine className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#7b8b98]" aria-hidden />
+      <Input
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        placeholder="Search SKU, name or scan barcode"
+        aria-label="Search SKU, name or scan barcode"
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="search"
+        className="h-10 rounded-full border-transparent bg-[#f2f4f6] pr-3 pl-9 text-sm shadow-none md:text-sm focus-visible:border-[#2a93d0] focus-visible:bg-white"
+      />
+    </form>
   );
 }
 
@@ -139,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const headerRef = useElementHeightVar("--app-header-offset");
   const lowCount = getReorderSuggestions(state).length;
   const mismatchCount = ready ? countBalanceMismatches(state) : 0;
+  const operator = state.lastOperator ? displayStoredText(state.lastOperator) : "";
 
   function exportCsv(kind: ExportKind) {
     const file =
@@ -154,13 +199,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-[#e8eef2] px-6">
+      <div className="grid min-h-dvh place-items-center px-6">
         <div className="max-w-md text-center">
           <div className="mx-auto w-fit">
             <Logo />
           </div>
-          <p className="mt-4 text-sm font-medium text-[#1c3144]">Loading shared stock…</p>
-          <p className="mt-2 text-xs leading-5 text-[#6b4423]">Every device sees the same data</p>
+          <p className="mt-4 text-sm font-medium text-[#2b2b2b]">Loading shared stock…</p>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">Every device sees the same data</p>
         </div>
       </div>
     );
@@ -168,12 +213,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (loadError) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-[#e8eef2] px-6">
+      <div className="grid min-h-dvh place-items-center px-6">
         <div className="max-w-md text-center">
           <div className="mx-auto w-fit">
             <Logo />
           </div>
-          <p className="mt-4 text-sm font-medium text-[#1c3144]" role="alert">
+          <p className="mt-4 text-sm font-medium text-[#2b2b2b]" role="alert">
             {loadError}
           </p>
           <Button className="mt-4" onClick={() => reload()}>
@@ -185,50 +230,59 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh bg-[#e8eef2]">
-      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-dvh flex-col bg-[#1c3144] text-[#e7eef5] lg:flex">
-          <div className="flex items-center gap-3 px-4 py-5">
+    <div className="min-h-dvh p-[var(--app-frame-inset)]">
+      <div className="grid min-h-[calc(100dvh-2*var(--app-frame-inset))] rounded-[24px] bg-white shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)] lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside
+          className="sticky hidden h-[calc(100dvh-2*var(--app-frame-inset))] flex-col rounded-l-[24px] border-r border-[#e8f0f6] bg-white lg:flex"
+          style={{ top: "var(--app-frame-inset)" }}
+        >
+          <div className="px-4 pt-5 pb-4">
             <Logo />
-            <div>
-              <p className="text-sm font-semibold tracking-wide">Coolzone</p>
-              <p className="text-[11px] text-[#b7c6d4]">Heating & Cooling</p>
-            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
             <SideNav pathname={pathname} lowCount={lowCount} />
           </div>
         </aside>
 
-        <div className="min-w-0">
-          <header ref={headerRef} className="sticky top-0 z-30 border-b border-[#d5dee6] bg-[#f7fafc]/95 backdrop-blur">
-            <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 lg:px-8">
+        <div className="min-w-0 rounded-[24px] lg:rounded-r-[24px] lg:rounded-l-none">
+          <header
+            ref={headerRef}
+            className="sticky z-30 rounded-t-[24px] border-b border-[#eef3f7] bg-white/95 backdrop-blur-md lg:rounded-tr-[24px] lg:rounded-tl-none"
+            style={{ top: "var(--app-frame-inset)" }}
+          >
+            <div className="flex flex-wrap items-center gap-2 px-3 py-3 lg:flex-nowrap lg:px-6">
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetTrigger
                   render={
-                    <Button variant="outline" size="icon" className="size-10 bg-white lg:hidden" aria-label="Open menu" />
+                    <Button variant="outline" size="icon" className="size-10 rounded-xl bg-white lg:hidden" aria-label="Open menu" />
                   }
                 >
                   <Menu />
                 </SheetTrigger>
-                <SheetContent side="left" className="w-72 border-[#2d465c] bg-[#1c3144] text-[#e7eef5] sm:max-w-xs">
-                  <SheetHeader>
-                    <SheetTitle className="text-[#e7eef5]">Coolzone</SheetTitle>
-                    <SheetDescription className="text-[#b7c6d4]">Warehouse stock</SheetDescription>
+                <SheetContent side="left" className="w-72 border-[#e7eef3] bg-white text-[#2b2b2b] sm:max-w-xs">
+                  <SheetHeader className="pr-10">
+                    <Logo />
+                    <SheetTitle className="sr-only">Coolzone</SheetTitle>
+                    <SheetDescription className="sr-only">Warehouse stock</SheetDescription>
                   </SheetHeader>
                   <div className="px-3">
                     <SideNav pathname={pathname} lowCount={lowCount} onNavigate={() => setMenuOpen(false)} />
                   </div>
                 </SheetContent>
               </Sheet>
-              <div className="min-w-0 lg:hidden">
-                <p className="truncate text-sm font-semibold text-[#1c3144]">Coolzone stock</p>
+              <Logo compact className="lg:hidden" />
+              <div className="order-last min-w-0 basis-full lg:order-none lg:flex-1 lg:basis-auto">
+                <HeaderSearch />
               </div>
-              <p className="hidden text-sm text-muted-foreground lg:block">Melbourne HVAC warehouse</p>
-              <div className="ml-auto flex items-center gap-3">
+              <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:ml-0">
+                {operator ? (
+                  <p className="hidden max-w-40 truncate text-sm text-[#52616c] md:block" title={operator}>
+                    {operator}
+                  </p>
+                ) : null}
                 <TradifyLink />
                 <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button variant="outline" className="h-10 bg-white px-3" />}>
+                  <DropdownMenuTrigger render={<Button variant="outline" className="h-10 rounded-xl bg-white px-3" />}>
                     Export CSV
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
@@ -242,26 +296,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             {persistError ? (
               <div
                 data-testid="persist-warning"
-                className="bg-[#9a3412] px-3 py-3 text-sm font-medium leading-6 text-white lg:px-8"
+                className="bg-[#d9342b] px-3 py-3 text-sm font-medium leading-6 text-white lg:px-6"
                 role="alert"
               >
                 {persistError}
               </div>
             ) : null}
             {mismatchCount > 0 ? (
-              <div className="bg-[#fff8ee] px-3 py-2 text-xs leading-5 text-[#8a4b16] lg:px-8" role="status">
+              <div className="bg-[#fdecea] px-3 py-2 text-xs leading-5 text-[#9f221c] lg:px-6" role="status">
                 {mismatchCount} movements have before and after quantities that do not match a replay. The screen and CSV use the replayed quantities.
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 px-3 py-5 pb-32 lg:px-8 lg:pb-10">
-            {children}
-          </main>
+          <main className="min-w-0 px-3 py-5 pb-32 lg:px-8 lg:pb-10">{children}</main>
         </div>
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d5dee6] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e6eef3] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgba(18,96,158,0.45)] backdrop-blur lg:hidden"
         aria-label="Mobile"
       >
         <ul className="grid grid-cols-6">
@@ -275,13 +327,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-16 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[10px] leading-tight sm:text-[11px]",
-                    active ? "text-[#1f5f78]" : "text-[#5d6e7c]",
+                    active ? "font-medium text-[#12609e]" : "text-[#5c6d7a]",
                   )}
                 >
-                  <span className="relative">
-                    <Icon className="size-5" />
+                  <span className={cn("relative grid size-7 place-items-center rounded-xl", active && "bg-[#e7f4fb]")}>
+                    <Icon className="size-4" strokeWidth={1.75} />
                     {item.href === "/reorder" && lowCount > 0 ? (
-                      <span className="absolute -top-1 -right-2 size-2 rounded-full bg-[#c4844a]" />
+                      <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[#d9342b]" />
                     ) : null}
                   </span>
                   {item.label}

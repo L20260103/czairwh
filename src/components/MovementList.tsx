@@ -10,14 +10,14 @@ import type { DerivedMovement, Material, MovementType, Supplier } from "@/lib/in
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
 
-function typeColor(type: MovementType): string {
+function typePill(type: MovementType): string {
   switch (type) {
     case "receipt":
-      return "text-[#1f6f86]";
+      return "bg-[#e7f6ee] text-[#1f7a45]";
     case "issue":
-      return "text-[#9a4d16]";
+      return "bg-[#e7f4fb] text-[#12609e]";
     default:
-      return "text-[#315c86]";
+      return "bg-[#fff4e5] text-[#9a5b12]";
   }
 }
 
@@ -136,7 +136,7 @@ export function MovementList({
                     ) : null}
                   </TableCell>
                   <TableCell>
-                    <span className={cn("font-medium", compact && "whitespace-nowrap", typeColor(row.type))}>{movementTypeLabel(row.type)}</span>
+                    <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium", compact && "whitespace-nowrap", typePill(row.type))}>{movementTypeLabel(row.type)}</span>
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">
@@ -146,7 +146,7 @@ export function MovementList({
                     {row.locationCode ? <div className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</div> : null}
                     {compact ? <MovementContext type={row.type} jobNumber={row.jobNumber} recipient={row.recipient} /> : null}
                   </TableCell>
-                  <TableCell className={cn("font-medium whitespace-nowrap tabular-nums", typeColor(row.type))}>
+                  <TableCell className="font-medium whitespace-nowrap tabular-nums text-[#2b2b2b]">
                     {signedQty(row.type, row.quantity)} {unitLabel}
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">
@@ -185,7 +185,7 @@ export function MovementList({
             <li key={row.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className={cn("text-sm font-semibold", typeColor(row.type))}>{movementTypeLabel(row.type)}</p>
+                  <p className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", typePill(row.type))}>{movementTypeLabel(row.type)}</p>
                   <p className="mt-0.5 font-medium">
                     {material ? materialName(material) : "Missing material"}
                   </p>
@@ -193,7 +193,7 @@ export function MovementList({
                   {row.locationCode ? <p className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</p> : null}
                   <MovementContext type={row.type} jobNumber={row.jobNumber} recipient={row.recipient} prominent />
                 </div>
-                <p className={cn("shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums", typeColor(row.type))}>
+                <p className="shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums text-[#2b2b2b]">
                   {signedQty(row.type, row.quantity)}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">{unitLabel}</span>
                 </p>

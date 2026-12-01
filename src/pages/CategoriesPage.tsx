@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CategoryDialog } from "@/components/CategoryDialog";
-import { EmptyState } from "@/components/common";
+import { EmptyState, PageBreadcrumb } from "@/components/common";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { MaterialDialog } from "@/components/MaterialDialog";
 import { Button } from "@/components/ui/button";
@@ -134,10 +134,11 @@ export function CategoriesPage() {
 
   return (
     <div data-testid="categories-page">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold tracking-tight text-[#1c3144]">Categories</h1>
-          <p className="text-xs text-muted-foreground">Top level only. Show materials lists that whole branch.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b]">Categories</h1>
+          <PageBreadcrumb current="Categories" />
+          <p className="mt-2 text-sm text-muted-foreground">Top level only. Show materials lists that whole branch.</p>
         </div>
         <div className="flex shrink-0 gap-2">
           {canExpand ? (
@@ -171,7 +172,7 @@ export function CategoriesPage() {
                 <div
                   className={cn(
                     "flex min-h-11 min-w-0 flex-col gap-1 rounded-lg px-1.5 py-1.5 ring-1 sm:flex-row sm:items-center sm:gap-2 sm:py-0.5 sm:pr-1.5",
-                    topLevel ? "bg-white shadow-sm ring-[#1c3144]/20" : "bg-[#f7fafc] ring-[#d5dee6]",
+                    topLevel ? "bg-white shadow-sm ring-[#d7e5ef]" : "bg-[#f7fbfd] ring-[#e5eef4]",
                   )}
                   style={{ marginLeft: depth * 16 }}
                 >
@@ -190,7 +191,7 @@ export function CategoriesPage() {
                       <span className="size-10 shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className={cn("text-sm leading-5 sm:truncate", topLevel ? "font-semibold text-[#1c3144]" : "font-medium text-[#31485c]")}>
+                      <p className={cn("text-sm leading-5 sm:truncate", topLevel ? "font-semibold text-[#2b2b2b]" : "font-medium text-[#3e5160]")}>
                         <BilingualName nameZh={node.category.nameZh} nameEn={node.category.nameEn} />
                       </p>
                       <p className="text-xs leading-4 text-muted-foreground sm:truncate">

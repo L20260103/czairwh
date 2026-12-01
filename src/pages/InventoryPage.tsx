@@ -28,7 +28,13 @@ import { useInventory } from "@/store/InventoryProvider";
 export function InventoryPage() {
   const params = useSearchParams();
   const { state } = useInventory();
-  const [query, setQuery] = useState(params.get("q") ?? "");
+  const paramQuery = params.get("q") ?? "";
+  const [query, setQuery] = useState(paramQuery);
+  const [queryFromUrl, setQueryFromUrl] = useState(paramQuery);
+  if (queryFromUrl !== paramQuery) {
+    setQueryFromUrl(paramQuery);
+    setQuery(paramQuery);
+  }
   const [category, setCategory] = useState(params.get("category") ?? "all");
   const [location, setLocation] = useState("all");
   const [lowOnly, setLowOnly] = useState(params.get("low") === "1");
