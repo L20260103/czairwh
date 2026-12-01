@@ -91,7 +91,7 @@ public class MainActivity extends BridgeActivity {
         intent.removeExtra("cz_route");
         String quoted = org.json.JSONObject.quote(route);
         getBridge().getWebView().evaluateJavascript(
-            "location.hash=" + quoted + "; setTimeout(function(){ window.__czReportScroll && window.__czReportScroll(); }, 600);",
+            "location.hash=" + quoted + "; setTimeout(function(){ window.scrollTo(0,0); document.querySelectorAll('[data-scroll-root]').forEach(function(node){ node.scrollTop=0; }); window.__czReportScroll && window.__czReportScroll(); }, 700);",
             null
         );
     }
