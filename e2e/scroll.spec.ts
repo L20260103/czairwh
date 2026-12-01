@@ -34,7 +34,7 @@ async function marks(page: Page) {
 }
 
 /** Finger moves up, which scrolls the page down. The first samples jitter downward, as a real touch does. */
-async function touchScrollDown(page: Page) {
+async function touchScrollDown(page: Page, x = 180) {
   await page.evaluate(() => {
     const seen: string[] = [];
     window.addEventListener(
@@ -48,7 +48,6 @@ async function touchScrollDown(page: Page) {
     (window as unknown as { __touchMoves?: string[] }).__touchMoves = seen;
   });
   const session = await page.context().newCDPSession(page);
-  const x = 180;
   const ys = [500, 508, 490, 430, 360, 280, 200];
   const point = (y: number) => [{ x, y, id: 0, radiusX: 5, radiusY: 5, rotationAngle: 0, force: 1 }];
   await session.send("Input.dispatchTouchEvent", { type: "touchStart", modifiers: 0, touchPoints: point(ys[0]!) });
@@ -131,5 +130,66 @@ test.describe("touch scrolling", () => {
     await session.detach();
     await expect(page.locator("[data-ptr-state]")).toHaveAttribute("data-ptr-state", "idle");
     expect((await marks(page)).top).toBeGreaterThan(0);
+  });
+
+  test("spec rows stay clear of the item tabs", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/materials?item=m1");
+    await ready(page);
+    await page.getByRole("button", { name: "Specs" }).click();
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const onScreen = await page.getByText("Scroll marker zeta").evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= window.innerHeight;
+      });
+      if (onScreen) break;
+      await touchScrollDown(page);
+    }
+    const overlap = await page.evaluate(() => {
+      const tabs = document.querySelector("[role='tablist']");
+      const marker = [...document.querySelectorAll("dd")].find((node) => node.textContent?.includes("Scroll marker zeta"));
+      if (!tabs || !marker) return true;
+      const tabBox = tabs.getBoundingClientRect();
+      const row = marker.getBoundingClientRect();
+      return row.top < tabBox.bottom - 1 && row.bottom > tabBox.top + 1;
+    });
+    expect(overlap).toBe(false);
+    await page.screenshot({ path: "test-results/screens/spec-tabs-after.png" });
+  });
+
+  test("opened fold keeps the list, the rail, and the specs readable", async ({ page }) => {
+    await page.setViewportSize({ width: 829, height: 690 });
+    await page.goto("#/materials?item=m1");
+    await ready(page);
+    const pane = await page.locator(".item-pane").boundingBox();
+    const row = await page.locator(".oui-list [data-testid='catalogue-row']").first().boundingBox();
+    expect(pane && row).toBeTruthy();
+    expect(row!.x + row!.width).toBeLessThanOrEqual(pane!.x - 8);
+    const rail = page.locator(".fold-rail");
+    await rail.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const scanner = await rail.getByRole("link", { name: "Scanner" }).boundingBox();
+    const railBox = await rail.boundingBox();
+    expect(scanner && railBox && scanner.y + scanner.height).toBeLessThanOrEqual(railBox.y + railBox.height + 1);
+    await page.screenshot({ path: "test-results/screens/fold-item-after.png" });
+    await page.getByRole("button", { name: "Specs" }).click();
+    const heroBefore = await page.locator(".oui-detail-hero").boundingBox();
+    await touchScrollDown(page, Math.round(pane!.x + pane!.width / 2));
+    await touchScrollDown(page, Math.round(pane!.x + pane!.width / 2));
+    const heroAfter = await page.locator(".oui-detail-hero").boundingBox();
+    expect(heroBefore && heroAfter && heroAfter.y).toBeLessThan(heroBefore.y - 16);
+    const marker = page.getByText("Scroll marker zeta");
+    for (let attempt = 0; attempt < 6 && !(await marker.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight)); attempt += 1) {
+      await touchScrollDown(page, Math.round(pane!.x + pane!.width / 2));
+    }
+    const place = await page.evaluate(() => {
+      const node = [...document.querySelectorAll("dd")].find((item) => item.textContent?.includes("Scroll marker zeta"));
+      const actions = document.querySelector(".oui-detail-actions");
+      if (!node || !actions) return null;
+      return { row: node.getBoundingClientRect().bottom, actions: actions.getBoundingClientRect().top };
+    });
+    expect(place && place.row).toBeLessThanOrEqual((place?.actions ?? 0) + 2);
+    await page.screenshot({ path: "test-results/screens/fold-specs-after.png" });
   });
 });

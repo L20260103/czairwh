@@ -191,7 +191,7 @@ export function MaterialDetailDialog({
               : "No movements yet"}
           </p>
         </div>
-        <div className="sticky top-0 z-10 -mx-4 bg-transparent px-4 py-2" role="tablist" aria-label="Item">
+        <div role="tablist" aria-label="Item">
           <div className="grid grid-cols-3 rounded-xl bg-[#e4ebf0] p-1">
             {tabs.map(([id, label]) => (
               <button

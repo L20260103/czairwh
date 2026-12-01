@@ -128,7 +128,7 @@ tap_products() {
     adb shell input tap 110 800
   elif [ "$width" -le 800 ]; then
     # PDA capsule is narrower, so Products is right of centre.
-    adb shell input tap $((width * 72 / 100)) $((height * 92 / 100))
+    adb shell input tap $((width * 54 / 100)) $((height * 90 / 100))
   else
     adb shell input tap $((width * 58 / 100)) $((height * 92 / 100))
   fi
@@ -250,14 +250,35 @@ drive() {
   sleep 1
 }
 
+sweep() {
+  local name="$1" width="$2" height="$3" density="$4"
+  adb shell wm size "${width}x${height}"
+  adb shell wm density "$density"
+  sleep 2
+  focus_app "$name"
+  node .github/scroll-sweep.mjs "$name" "$width" "$height"
+}
+
 drive phone 1080 2400 420 phone
 drive fold 2176 1812 420 fold
+drive cover 904 2316 320 phone
 drive pda 720 1440 320 phone
+
+sweep phone 1080 2400 420
+sweep fold 2176 1812 420
+sweep cover 904 2316 320
+sweep pda 720 1440 320
 
 adb shell cmd uimode night yes
 sleep 2
 drive dark-phone 1080 2400 420 phone
 drive dark-fold 2176 1812 420 fold
+drive dark-cover 904 2316 320 phone
 drive dark-pda 720 1440 320 phone
+
+sweep dark-phone 1080 2400 420
+sweep dark-fold 2176 1812 420
+sweep dark-cover 904 2316 320
+sweep dark-pda 720 1440 320
 adb shell cmd uimode night no
 echo "emulator smoke finished"

@@ -182,6 +182,28 @@
     touch-action: pan-y;
     padding-bottom: 16px;
   }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  body:has(.item-pane) main {
+    padding-right: calc(min(32rem, 48vw) + 1.25rem);
+  }
+  .item-pane .oui-detail-hero {
+    padding: 12px 14px 10px;
+  }
+  .item-pane .oui-detail-hero .oui-qty {
+    font-size: 36px !important;
+  }
+  .item-pane .oui-detail-actions {
+    background-color: #fff;
+  }
+  .fold-rail {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 1023px) {
   input,
   textarea,
   select {
@@ -517,9 +539,9 @@ html[data-app-paused] * {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin: 0 -16px 0;
-    padding: 16px 16px 4px;
+    padding: 12px 16px 4px;
     background-color: #f6f6f8;
-    background-image: linear-gradient(180deg, rgba(246, 246, 248, 0) 0%, #f6f6f8 18px);
+    background-image: none;
   }
   .fold-rail { background: #fff; }
   .fold-tab { border-radius: 16px; }
@@ -615,9 +637,10 @@ html[data-app-paused] * {
   .oui-qty { color: #f2f2f4 !important; }
   .oui-detail-hero .oui-qty, .oui-hero-num { color: #7ec8ef !important; }
   .oui-tonal { background: #1a2836; color: #7ec8ef; }
-  .oui-detail-actions {
+  .oui-detail-actions,
+  .item-pane .oui-detail-actions {
     background-color: #0b0c0e;
-    background-image: linear-gradient(180deg, rgba(11, 12, 14, 0) 0%, #0b0c0e 18px);
+    background-image: none;
   }
   .oui-common { color: #f2f2f4; }
   .oui-common + .oui-common { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }

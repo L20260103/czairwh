@@ -1,5 +1,6 @@
 package com.czair.warehouse;
 
+import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
@@ -14,6 +15,9 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            android.webkit.WebView.setWebContentsDebuggingEnabled(true);
+        }
         setTheme(R.style.AppTheme_NoActionBar);
         supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
         registerPlugin(ScannerPlugin.class);

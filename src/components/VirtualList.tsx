@@ -26,7 +26,8 @@ export function VirtualList<T>({
   useEffect(() => {
     let frame = 0;
     function measure() {
-      const columns = window.innerWidth >= 768 && window.innerWidth < 1024 ? 2 : 1;
+      const width = host.current?.clientWidth ?? window.innerWidth;
+      const columns = width >= 520 && window.innerWidth < 1024 ? 2 : 1;
       const rect = host.current?.getBoundingClientRect();
       const top = rect ? Math.max(0, -rect.top) : 0;
       const height = window.innerHeight;
