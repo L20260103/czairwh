@@ -508,7 +508,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh bg-[#f3f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
+    <div className="min-h-dvh bg-[#f6f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
       <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
         <nav
@@ -548,12 +548,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className="min-w-0 max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))] lg:rounded-r-[24px] lg:rounded-l-none">
+        <div className={cn("min-w-0 lg:rounded-r-[24px] lg:rounded-l-none", drilled || compactTitle ? "max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))]" : "max-lg:pt-[env(safe-area-inset-top)]")}>
           <header
             ref={headerRef}
-            className="sticky z-30 border-b border-[#eef3f7] bg-white/95 backdrop-blur-md max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
+            className="sticky z-30 border-b border-[#eef3f7] bg-white/95 backdrop-blur-md max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-blur-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
           >
-            <div className="flex h-14 items-center gap-1 px-2 lg:hidden">
+            <div className={cn("flex h-14 items-center gap-1 px-2 lg:hidden", !drilled && !compactTitle && "max-lg:hidden")}>
               {drilled ? (
                 <button
                   type="button"
@@ -564,7 +564,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <ArrowLeft className="size-6" strokeWidth={1.75} />
                 </button>
               ) : (
-                <Logo compact className="ml-1 md:hidden" />
+                <span className="w-3" />
               )}
               <h1
                 className={cn(

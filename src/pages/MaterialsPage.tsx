@@ -17,7 +17,7 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { formatAud, joinMeta, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { branchUsesCategories, buildComparison, buildSupplierTree, findSupplierNode } from "@/lib/inventory/supplierTree";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
@@ -488,37 +488,31 @@ export function MaterialsPage() {
 
               <VirtualList
                 items={rows}
-                estimate={210}
+                estimate={84}
                 getKey={(material) => material.id}
-                className={cn("lg:hidden", loading && "opacity-60")}
+                className={cn("oui-list lg:hidden", loading && "opacity-60")}
                 render={(material) => {
+                  const qty = fromCents(onHand.get(material.id) ?? 0);
                   return (
                     <SwipeRow
+                      className="oui-swipe"
                       actions={[
                         { label: "Issue", onClick: () => openAct(material, "issue") },
                         { label: "Receipt", onClick: () => openAct(material, "receipt"), tone: "neutral" },
                       ]}
                     >
-                    <div data-testid="catalogue-row" data-sku={material.sku} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-                      <div className="flex items-start gap-2">
-                        <CommonStar czCode={material.czCode} />
-                            <NeedsRestockMark materialId={material.id} />
-                        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openDetail(material)}>
-                          <p className="text-xs text-muted-foreground">{material.sku}</p>
-                          <h2 className="font-semibold text-[#1c3144]">{materialName(material)}</h2>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {joinMeta([
-                              categoryPath(state.categories, material.categoryId) || "Uncategorised",
-                              displayStoredText(locationText(material.location)),
-                            ])}
-                          </p>
-                          <p className="oui-qty mt-2 text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]">
-                            {formatQty(fromCents(onHand.get(material.id) ?? 0))}
-                            <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
-                          </p>
-                          {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
-                        </button>
-                      </div>
+                    <div data-testid="catalogue-row" data-sku={material.sku} className="oui-line">
+                      <button type="button" className="min-w-0 flex-1 py-3 text-left" onClick={() => openDetail(material)}>
+                        <h2 className="truncate text-[17px] font-semibold tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
+                        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                          {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
+                        </p>
+                      </button>
+                      <p className="oui-qty">
+                        {formatQty(qty)}
+                        <span>{getUnit(material.unit).label}</span>
+                      </p>
+                      <CommonStar czCode={material.czCode} className="size-10 text-base" />
                     </div>
                     </SwipeRow>
                   );

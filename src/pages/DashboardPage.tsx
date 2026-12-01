@@ -6,8 +6,9 @@ import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { movementTypeLabel } from "@/lib/format";
-import { movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
+import { materialName, movementTypeLabel } from "@/lib/format";
+import { getUnit } from "@/lib/inventory/units";
+import { formatQty, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { Link } from "@/lib/router";
 import { useAppLayout } from "@/lib/layout";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,11 @@ export function DashboardPage() {
   const layout = useAppLayout();
   const [moveType, setMoveType] = useState<MovementType | null>(null);
   const recent = movementsNewestFirst(state).slice(0, 6);
+  const preview = recent.slice(0, 3);
+  const lowStock = state.materials.filter((material) => material.needsRestock).length;
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const todayCount = state.movements.filter((row) => Date.parse(row.at) >= startOfDay.getTime()).length;
   const stockedIds = stockedMaterialIds(state);
   const stockedCount = state.materials.reduce((count, material) => count + (stockedIds.has(material.id) ? 1 : 0), 0);
   const stats: { href: string; label: string; value: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
@@ -97,6 +103,42 @@ export function DashboardPage() {
               );
             })}
           </div>
+          {lowStock > 0 ? (
+            <Link href="/low-stock" className="oui-attention oui-span">
+              <span>{lowStock}</span>
+              <span>Need restock</span>
+            </Link>
+          ) : null}
+          <Link href="/history" className="oui-panel oui-span">
+            <div className="flex items-baseline justify-between">
+              <p className="oui-kicker">Today</p>
+              <p className="text-sm font-semibold text-[#12609e]">All history</p>
+            </div>
+            <p className="oui-side-num">{todayCount}</p>
+            <p className="oui-hero-caption">Movements recorded today</p>
+          </Link>
+          <section className="oui-panel oui-span">
+            <p className="oui-kicker">Recent</p>
+            <ul>
+              {preview.map((row) => {
+                const material = state.materials.find((item) => item.id === row.materialId);
+                return (
+                  <li key={row.id} className="oui-move">
+                    <span className="oui-move-type">{movementTypeLabel(row.type)}</span>
+                    <span className="min-w-0 flex-1 truncate">{material ? materialName(material) : "Material"}</span>
+                    <span className="oui-move-qty">
+                      {formatQty(row.quantity)}
+                      <span>{material ? getUnit(material.unit).label : ""}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <Link href="/common" className="oui-panel oui-span flex items-center justify-between">
+            <span className="font-semibold text-[#1c1c1e]">Common items</span>
+            <span className="text-sm text-[#12609e]">{state.commonItems.length}</span>
+          </Link>
         </section>
       ) : null}
 

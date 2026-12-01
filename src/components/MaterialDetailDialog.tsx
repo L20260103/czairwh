@@ -169,32 +169,26 @@ export function MaterialDetailDialog({
     return (
       <div className="flex min-h-0 flex-1 flex-col" data-testid="material-detail">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pb-3">
-        <div className="flex items-start gap-2">
-          <CommonStar czCode={material.czCode} />
-          <NeedsRestockMark materialId={material.id} />
-          <div className="min-w-0 pt-1">
-            <p className="oui-kicker">{material.sku}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{categoryPath(state.categories, material.categoryId) || "Uncategorised"}</p>
+        <div className="oui-detail-hero">
+          <div className="min-w-0">
+            <p className="text-[13px] text-muted-foreground">{material.sku}</p>
+            <p className="text-[13px] text-muted-foreground">{categoryPath(state.categories, material.categoryId) || "Uncategorised"}</p>
           </div>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">On hand</p>
-          <p className="oui-qty text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]" data-testid="detail-stock">
+          <p className="oui-qty" data-testid="detail-stock">
             {formatQty(onHand)}
-            <span className="ml-1 text-sm font-normal text-muted-foreground">{unit.label}</span>
+            <span>{unit.label}</span>
           </p>
-          <p className="text-xs text-muted-foreground">
-            {stocked ? `Min ${formatQty(material.minStock)}` : "No movements yet"}
-            {material.active ? "" : " · Inactive"}
-          </p>
-        </div>
-        <section>
-          <h3 className="text-sm font-semibold text-[#1c3144]">Location</h3>
-          <div className="mt-2">
-            <LocationChips materialId={material.id} emptyLabel="Not on the warehouse map." />
+          <div className="mt-3 flex flex-wrap gap-2">
+            <span className="oui-chip">{stocked ? `Min ${formatQty(material.minStock)}` : "No movements yet"}</span>
+            <span className="oui-chip">{displayStoredText(locationText(material.location)) || "No location"}</span>
+            {material.active ? null : <span className="oui-chip">Inactive</span>}
           </div>
-        </section>
-        <div className="sticky top-0 z-10 -mx-4 bg-[#f4f7f9]/95 px-4 py-2 backdrop-blur-md" role="tablist" aria-label="Item">
+          <div className="mt-2 flex">
+            <CommonStar czCode={material.czCode} />
+            <NeedsRestockMark materialId={material.id} />
+          </div>
+        </div>
+        <div className="sticky top-0 z-10 -mx-4 bg-transparent px-4 py-2" role="tablist" aria-label="Item">
           <div className="grid grid-cols-3 rounded-xl bg-[#e4ebf0] p-1">
             {tabs.map(([id, label]) => (
               <button
@@ -302,11 +296,11 @@ export function MaterialDetailDialog({
           </section>
         ) : null}
         </div>
-        <div className="-mx-4 grid shrink-0 grid-cols-3 gap-2 border-t border-[#e6eef4] bg-white/95 px-4 py-2 backdrop-blur-md">
+        <div className="oui-detail-actions grid shrink-0 grid-cols-3 gap-2 px-1 pt-2">
           {(["receipt", "issue", "return"] as const).map((type) => (
-            <Button key={type} type="button" className="h-12" onClick={() => onAct(type)}>
+            <button key={type} type="button" className="oui-tonal" onClick={() => onAct(type)}>
               {movementTypeLabel(type)}
-            </Button>
+            </button>
           ))}
         </div>
       </div>
