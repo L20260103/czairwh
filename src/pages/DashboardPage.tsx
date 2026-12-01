@@ -1,10 +1,9 @@
 import { useState, type ComponentType } from "react";
-import { Boxes, ScrollText } from "lucide-react";
+import { Boxes, PackageMinus, PackagePlus, ScrollText, Undo2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common";
 import { MovementForm } from "@/components/MovementForm";
 import { MovementList } from "@/components/MovementList";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { movementTypeLabel } from "@/lib/format";
 import { movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
@@ -16,7 +15,11 @@ import { useInventory } from "@/store/InventoryProvider";
 const panelClass = "min-w-0 rounded-2xl bg-white p-4 ring-1 ring-[#e7eef4] shadow-[0_10px_28px_-22px_rgba(18,96,158,0.7)]";
 const kpiClass = "flex h-full min-w-0 flex-col rounded-2xl bg-white p-4 shadow-[0_10px_28px_-22px_rgba(18,96,158,0.7)] ring-1";
 
-const MOVE_TYPES: MovementType[] = ["receipt", "issue", "return"];
+const QUICK_ACTIONS: { type: MovementType; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+  { type: "receipt", label: "Receipt", icon: PackagePlus },
+  { type: "issue", label: "Issue", icon: PackageMinus },
+  { type: "return", label: "Return", icon: Undo2 },
+];
 
 /** 总览（#/）。 */
 export function DashboardPage() {
@@ -57,20 +60,23 @@ export function DashboardPage() {
           );
         })}
 
-        <section className={cn(kpiClass, "min-h-36 ring-[#e7eef4]")}>
+        <section className={cn(kpiClass, "ring-[#e7eef4]")}>
           <p className="flex min-h-8 items-center text-xs font-medium text-[#5c6d7a]">Quick actions</p>
-          <div className="mt-3 grid grid-cols-3 gap-1.5">
-            {MOVE_TYPES.map((type) => (
-              <Button
-                key={type}
-                type="button"
-                variant="outline"
-                className="h-8 min-w-0 bg-white px-1 text-xs"
-                onClick={() => setMoveType(type)}
-              >
-                {movementTypeLabel(type)}
-              </Button>
-            ))}
+          <div className="mt-3 grid min-h-[4.5rem] flex-1 grid-cols-3 gap-2 sm:min-h-20">
+            {QUICK_ACTIONS.map((action) => {
+              const Icon = action.icon;
+              return (
+                <button
+                  key={action.type}
+                  type="button"
+                  className="flex h-full min-h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#f3f8fc] px-2 text-sm font-semibold text-[#2b2b2b] ring-1 ring-[#d5e6f2] transition hover:bg-[#e7f4fb] hover:ring-[#2a93d0] active:translate-y-px active:bg-[#dcedf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12609e] sm:min-h-20"
+                  onClick={() => setMoveType(action.type)}
+                >
+                  <Icon className="size-5 text-[#12609e]" strokeWidth={1.75} />
+                  {action.label}
+                </button>
+              );
+            })}
           </div>
         </section>
       </div>
