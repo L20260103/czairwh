@@ -77,6 +77,127 @@ function MovementContext({
   return null;
 }
 
+/** Person shown in the dashboard By column: recipient for an issue or return, otherwise the operator. */
+function movementBy(row: DerivedMovement): { primary: string; secondary: string } {
+  const operator = formatPersonText(row.operator);
+  const recipient = formatPersonText(row.recipient);
+  if (row.type === "receipt") return { primary: operator, secondary: "" };
+  const primary = recipient !== "—" ? recipient : operator;
+  const secondary = operator !== "—" && operator !== primary ? operator : "";
+  return { primary, secondary };
+}
+
+function movementNote(row: DerivedMovement): string {
+  return [displayStoredText(row.reference).trim(), displayStoredText(row.notes).trim()].filter(Boolean).join(" · ");
+}
+
+function ByLine({ row }: { row: DerivedMovement }) {
+  const by = movementBy(row);
+  return (
+    <div>
+      <div className="break-words">{by.primary}</div>
+      {by.secondary ? <div className="text-xs text-muted-foreground">{by.secondary}</div> : null}
+    </div>
+  );
+}
+
+/** Dashboard recent movements: one fact per column, and a stacked card on a phone. */
+function SummaryMovements({
+  rows,
+  materials,
+}: {
+  rows: DerivedMovement[];
+  materials: Material[];
+}) {
+  const materialById = new Map(materials.map((material) => [material.id, material]));
+  return (
+    <>
+      <div className="hidden lg:block">
+        <Table aria-label="Recent movements" className="table-fixed">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[14%]">Time</TableHead>
+              <TableHead className="w-[10%]">Type</TableHead>
+              <TableHead className="w-[22%]">Material</TableHead>
+              <TableHead className="w-[10%]">Qty</TableHead>
+              <TableHead className="w-[14%]">By</TableHead>
+              <TableHead className="w-[14%]">Job</TableHead>
+              <TableHead className="w-[16%]">Notes</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => {
+              const material = materialById.get(row.materialId);
+              const unitLabel = material ? getUnit(material.unit).label : "";
+              const note = movementNote(row);
+              return (
+                <TableRow key={row.id}>
+                  <TableCell className="text-muted-foreground">{formatMelbourneTime(row.at)}</TableCell>
+                  <TableCell>
+                    <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", typePill(row.type))}>
+                      {movementTypeLabel(row.type)}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-medium">{material ? materialName(material) : "Missing material"}</div>
+                    <div className="text-xs text-muted-foreground">{material?.sku || "—"}</div>
+                  </TableCell>
+                  <TableCell className="font-medium whitespace-nowrap tabular-nums text-[#2b2b2b]">
+                    {signedQty(row.type, row.quantity)} {unitLabel}
+                  </TableCell>
+                  <TableCell>
+                    <ByLine row={row} />
+                  </TableCell>
+                  <TableCell className="break-words">{formatJobText(row.jobNumber)}</TableCell>
+                  <TableCell className="break-words text-muted-foreground">{note || "—"}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      <ul className="grid lg:hidden">
+        {rows.map((row) => {
+          const material = materialById.get(row.materialId);
+          const unitLabel = material ? getUnit(material.unit).label : "";
+          const note = movementNote(row);
+          return (
+            <li key={row.id} className="border-b border-[#eef3f7] py-3 last:border-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", typePill(row.type))}>
+                    {movementTypeLabel(row.type)}
+                  </span>
+                  <p className="mt-1 font-medium">{material ? materialName(material) : "Missing material"}</p>
+                  <p className="text-xs text-muted-foreground">{material?.sku || "—"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{formatMelbourneTime(row.at)}</p>
+                </div>
+                <p className="shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums text-[#2b2b2b]">
+                  {signedQty(row.type, row.quantity)}
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">{unitLabel}</span>
+                </p>
+              </div>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                <div>
+                  <dt className="text-muted-foreground">By</dt>
+                  <dd>
+                    <ByLine row={row} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Job</dt>
+                  <dd className="break-words">{formatJobText(row.jobNumber)}</dd>
+                </div>
+              </dl>
+              {note ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{note}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 /** 流水列表：大屏用表格，小屏用卡片。compact 用于总览页。 */
 export function MovementList({
   rows,
@@ -84,6 +205,7 @@ export function MovementList({
   suppliers = [],
   compact = false,
   editable = false,
+  summary = false,
 }: {
   rows: DerivedMovement[];
   materials: Material[];
@@ -91,6 +213,8 @@ export function MovementList({
   compact?: boolean;
   /** 流水页可以改操作人、工单、领用、参考和备注。 */
   editable?: boolean;
+  /** Dashboard: split job, person, and notes into their own columns. */
+  summary?: boolean;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const materialById = new Map(materials.map((m) => [m.id, m]));
@@ -99,6 +223,7 @@ export function MovementList({
   if (rows.length === 0) {
     return <p className="px-1 py-6 text-sm text-muted-foreground">No movements match.</p>;
   }
+  if (summary) return <SummaryMovements rows={rows} materials={materials} />;
   return (
     <>
       <div className="hidden lg:block">
