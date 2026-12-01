@@ -70,7 +70,8 @@ export function DashboardPage() {
             <Link
               key={stat.href}
               href={stat.href}
-              className={cn(kpiClass, "min-h-20 ring-[#e7eef4] transition hover:ring-[#b7d7ea] md:min-h-36")}
+              className={cn(kpiClass, "app-card min-h-20 ring-[#e7eef4] transition hover:ring-[#b7d7ea] md:min-h-36")}
+              style={{ animationDelay: `${stats.indexOf(stat) * 24}ms` }}
             >
               <div className="flex min-h-8 items-start justify-between gap-3">
                 <p className="text-xs font-medium text-[#5c6d7a]">{stat.label}</p>

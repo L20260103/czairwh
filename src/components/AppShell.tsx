@@ -221,6 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const { ready, loadError, state, persistError, reload } = useInventory();
+  const [pull, setPull] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
@@ -352,14 +353,52 @@ export function AppShell({ children }: { children: ReactNode }) {
     toast.success(`Downloaded ${file.name}`);
   }
 
+  useEffect(() => {
+    if (window.innerWidth >= 1024) return;
+    let startY = 0;
+    let tracking = false;
+    let distance = 0;
+    const onStart = (event: TouchEvent) => {
+      if (window.scrollY > 2) return;
+      startY = event.touches[0]?.clientY ?? 0;
+      tracking = true;
+      distance = 0;
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!tracking) return;
+      const dy = (event.touches[0]?.clientY ?? 0) - startY;
+      if (dy <= 0 || window.scrollY > 2) {
+        distance = 0;
+        setPull(0);
+        return;
+      }
+      distance = Math.min(72, dy * 0.45);
+      setPull(distance);
+    };
+    const onEnd = () => {
+      if (distance > 56) reload();
+      distance = 0;
+      tracking = false;
+      setPull(0);
+    };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onEnd);
+    return () => {
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onEnd);
+    };
+  }, [reload]);
+
   if (!ready) {
     return (
-      <div className="grid min-h-dvh place-items-center px-6">
-        <div className="max-w-md text-center">
-          <div className="mx-auto w-fit">
+      <div className="grid min-h-dvh place-items-center bg-[#12609e] px-6">
+        <div className="splash-mark text-center">
+          <div className="mx-auto w-fit rounded-3xl bg-white/95 p-4 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.45)]">
             <Logo />
           </div>
-          <p className="mt-4 text-sm font-medium text-[#2b2b2b]">Loading…</p>
+          <div className="skeleton mx-auto mt-6 h-2 w-28 rounded-full" />
         </div>
       </div>
     );
@@ -385,7 +424,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-[#f3f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
-      <div className="grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
+      <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
+      {pull > 0 ? (
+        <div
+          className="pull-indicator pointer-events-none fixed left-1/2 z-40 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#12609e] shadow-sm lg:hidden"
+          style={{ top: `calc(3.5rem + env(safe-area-inset-top) + ${Math.round(pull)}px)` }}
+        >
+          {pull > 56 ? "Release to refresh" : "Pull to refresh"}
+        </div>
+      ) : null}
+      <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
         <nav
           className="sticky top-0 hidden h-dvh flex-col items-stretch gap-1 overflow-y-auto border-r border-[#e8f0f6] bg-white px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-3 md:flex lg:hidden"
           aria-label="Sections"

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 /**
  * Windowed list for the phone and the opened fold.
  * Only the rows near the screen are in the document, so a few thousand items stay smooth.
@@ -49,7 +51,11 @@ export function VirtualList<T>({
           const row = start + offset;
           const slice = items.slice(row * columns, row * columns + columns);
           return (
-            <div key={slice.map(getKey).join("-")} className={columns === 2 ? "grid grid-cols-2 gap-3" : "grid"}>
+            <div
+              key={slice.map(getKey).join("-")}
+              className={cn(columns === 2 ? "grid grid-cols-2 gap-3" : "grid", start === 0 && "app-card")}
+              style={start === 0 ? { animationDelay: `${Math.min(offset, 8) * 24}ms` } : undefined}
+            >
               {slice.map((item) => (
                 <div key={getKey(item)}>{render(item)}</div>
               ))}

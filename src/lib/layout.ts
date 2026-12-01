@@ -12,7 +12,13 @@ function readLayout(): AppLayout {
 
 function subscribe(listener: () => void) {
   window.addEventListener("resize", listener);
-  return () => window.removeEventListener("resize", listener);
+  window.addEventListener("orientationchange", listener);
+  window.visualViewport?.addEventListener("resize", listener);
+  return () => {
+    window.removeEventListener("resize", listener);
+    window.removeEventListener("orientationchange", listener);
+    window.visualViewport?.removeEventListener("resize", listener);
+  };
 }
 
 /** Phone under 768, tablet through 1023 (opened fold), desktop from 1024. */
