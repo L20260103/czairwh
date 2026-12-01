@@ -5,7 +5,7 @@ const yesterday = new Date(Date.now() - 86_400_000).toISOString();
 
 const NAMES = [
   ["m1", "CZ00001", "Test Block", "c1", "piece", 4, 1, "A1-1", false],
-  ["m2", "CZ00002", "Flexible duct 150", "c1", "metre", 24, 10, "A1-2", false],
+  ["m2", "CZ00002", "Firebreak Flex Duct R1.0 6m x 150mm (Pair) H60 Condenser Bracket", "c1", "metre", 24, 10, "A1-2", false],
   ["m3", "CZ00003", "Flexible duct 200", "c1", "metre", 8, 10, "A1-3", true],
   ["m4", "CZ00004", "Rigid duct 150", "c1", "length", 16, 4, "A2-1", false],
   ["m5", "CZ00005", "Elbow 90 150", "c2", "piece", 30, 6, "B1-1", false],

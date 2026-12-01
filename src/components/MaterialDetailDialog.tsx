@@ -168,9 +168,10 @@ export function MaterialDetailDialog({
     ] as const;
     return (
       <div className="flex min-h-0 flex-1 flex-col" data-testid="material-detail">
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pb-3">
+        <div className="flex min-h-0 flex-1 basis-0 flex-col gap-3 overflow-y-auto overscroll-contain pb-4">
         <div className="oui-detail-hero">
-          <div className="min-w-0">
+          <h2 className="truncate text-[22px] font-bold leading-tight tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
+          <div className="mt-1 min-w-0">
             <p className="text-[13px] text-muted-foreground">{material.sku}</p>
             <p className="text-[13px] text-muted-foreground">{categoryPath(state.categories, material.categoryId) || "Uncategorised"}</p>
           </div>
@@ -179,13 +180,15 @@ export function MaterialDetailDialog({
             <span>{unit.label}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="oui-chip">{stocked ? `Min ${formatQty(material.minStock)}` : "No movements yet"}</span>
+            <span className="oui-chip">Min {formatQty(material.minStock)}</span>
             <span className="oui-chip">{displayStoredText(locationText(material.location)) || "No location"}</span>
             {material.active ? null : <span className="oui-chip">Inactive</span>}
           </div>
-          <div className="mt-2">
-            <NeedsRestockMark materialId={material.id} className="size-10" />
-          </div>
+          <p className="oui-last mt-3" data-testid="last-movement">
+            {recent[0]
+              ? `Last movement · ${movementTypeLabel(recent[0].type)} · ${formatQty(recent[0].quantity)} ${unit.label} · ${formatSydneyDate(recent[0].at)}`
+              : "No movements yet"}
+          </p>
         </div>
         <div className="sticky top-0 z-10 -mx-4 bg-transparent px-4 py-2" role="tablist" aria-label="Item">
           <div className="grid grid-cols-3 rounded-xl bg-[#e4ebf0] p-1">
@@ -295,7 +298,7 @@ export function MaterialDetailDialog({
           </section>
         ) : null}
         </div>
-        <div className="oui-detail-actions grid shrink-0 grid-cols-3 gap-2 px-1 pt-2">
+        <div className="oui-detail-actions shrink-0">
           {(["receipt", "issue", "return"] as const).map((type) => (
             <button key={type} type="button" className="oui-tonal" onClick={() => onAct(type)}>
               {movementTypeLabel(type)}

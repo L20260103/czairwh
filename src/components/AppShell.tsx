@@ -568,6 +568,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="w-3" />
               )}
               <h1
+                data-testid={item ? "item-title" : undefined}
                 className={cn(
                   "min-w-0 flex-1 truncate text-lg font-semibold text-[#2b2b2b] transition-opacity duration-150",
                   !drilled && !compactTitle && "opacity-0",
@@ -640,7 +641,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(92px+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
+          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
             <PullToRefresh
               enabled
               onRefresh={async () => {

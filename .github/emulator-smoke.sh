@@ -111,8 +111,11 @@ focus_app() {
 tap_products() {
   local mode="$1" width="$2" height="$3"
   if [ "$mode" = "fold" ]; then
-    # Side rail. Measured on a 2176x1812 capture: the Products icon sits near y=930.
-    adb shell input tap 100 930
+    # Side rail on a 2176x1812 capture. Products sits above Reorder.
+    adb shell input tap 110 800
+  elif [ "$width" -le 800 ]; then
+    # PDA capsule is narrower, so Products is right of centre.
+    adb shell input tap $((width * 72 / 100)) $((height * 92 / 100))
   else
     adb shell input tap $((width * 58 / 100)) $((height * 92 / 100))
   fi
@@ -165,4 +168,11 @@ drive() {
 drive phone 1080 2400 420 phone
 drive fold 2176 1812 420 fold
 drive pda 720 1440 320 phone
+
+adb shell cmd uimode night yes
+sleep 2
+drive dark-phone 1080 2400 420 phone
+drive dark-fold 2176 1812 420 fold
+drive dark-pda 720 1440 320 phone
+adb shell cmd uimode night no
 echo "emulator smoke finished"

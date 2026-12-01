@@ -141,20 +141,25 @@ export function DashboardPage() {
               })}
             </ul>
           </section>
-          <Link href="/common" className="oui-panel oui-span">
-            <span className="font-semibold text-[#1c1c1e]">Common items</span>
-            <span className="mt-2 flex flex-wrap gap-2">
-              {state.commonItems.length === 0 ? (
-                <span className="text-sm font-normal text-[#8e8e93]">Star an item to keep it here.</span>
-              ) : (
-                state.commonItems.slice(0, 4).map((code) => (
-                  <span key={code} className="oui-chip">
-                    {state.materials.find((material) => material.czCode === code)?.nameEn || code}
-                  </span>
-                ))
-              )}
-            </span>
-          </Link>
+          <section className="oui-panel oui-span" data-testid="common-preview">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-[15px] font-semibold text-[#1c1c1e]">Common items</h2>
+              <Link href="/common" className="shrink-0 text-sm font-semibold text-[#12609e]">
+                See all
+              </Link>
+            </div>
+            {state.commonItems.length === 0 ? (
+              <p className="mt-2 text-sm font-normal text-[#8e8e93]">Star an item to keep it here.</p>
+            ) : (
+              <ul className="mt-1">
+                {state.commonItems.slice(0, 4).map((code) => (
+                  <li key={code} className="oui-common" data-testid="common-preview-row">
+                    <span>{state.materials.find((material) => material.czCode === code)?.nameEn || code}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </section>
       ) : null}
 

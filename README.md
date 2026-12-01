@@ -58,7 +58,8 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 
 - The large title scrolls away. A compact title pins after a short scroll. The logo lives in More, not in a separate band.
 - The capsule and Scan hide after a downward scroll, and return on an upward scroll, at the top, at the end of the list, when the route changes, or when the keyboard closes. They hide while a form, sheet, or the keyboard is open.
-- Lists clear the capsule: bottom padding is the capsule height plus 16px plus the safe area.
+- Lists clear the capsule: bottom padding is the capsule height plus 16px plus the safe area. Common items on the dashboard are at most four truncated rows, with See all.
+- The Android window has no native title bar. The status bar is transparent and uses the page background in light and dark. An open item shows its name and a back button.
 - Pull down at the top of a list. The list moves as one block. A disc sits under the top bar and spins only while the refresh runs. Inventory and the map reload.
 - Item screens are portaled to the page, opaque, and cover the list. Sheets and dialogs on the phone are full screen.
 - Android 14 and newer get predictive back. At the dashboard the system can leave the app. On an item, the pane follows the finger.
@@ -111,7 +112,7 @@ CAPACITOR=1 npm run build && npx cap sync android
 
 Node 22. The phone audit must not write to production. `e2e/mock.ts` answers Supabase in memory.
 
-GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. The APK workflow `.github/workflows/android-apk.yml` also runs on `main` and replaces `apk-latest`. `.github/workflows/android-emulator.yml` boots an API 35 emulator on pull requests, installs the debug APK, and uploads screencaps for a phone, a fold-sized display, and a 720×1440 PDA.
+GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. The APK workflow `.github/workflows/android-apk.yml` also runs on `main` and replaces `apk-latest`. `.github/workflows/android-emulator.yml` boots an API 34 emulator on pull requests, installs the debug APK, and uploads light and dark screencaps for a phone, a fold-sized display, and a 720×1440 PDA.
 
 ## Release checklist
 

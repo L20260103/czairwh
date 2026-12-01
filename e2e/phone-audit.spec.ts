@@ -236,6 +236,46 @@ test.describe("phone layout and functions", () => {
     await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
   });
 
+  test("common items are truncated rows that clear the capsule", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto("#/");
+    await ready(page);
+    const rows = page.getByTestId("common-preview-row");
+    await expect(rows).toHaveCount(3);
+    const clipped = await rows.evaluateAll((items) =>
+      items.some((item) => {
+        const label = item.querySelector("span");
+        return label ? label.scrollWidth > label.clientWidth + 1 : false;
+      }),
+    );
+    expect(clipped).toBe(true);
+    await expect(page.getByRole("link", { name: "See all" })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const capsule = await page.getByRole("navigation", { name: "Mobile" }).boundingBox();
+    const last = await rows.last().boundingBox();
+    expect(capsule && last && last.y + last.height).toBeLessThanOrEqual(capsule.y + 1);
+  });
+
+  test("the item page keeps min, location, and a movement line above the action bar", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/materials?item=m1");
+    await ready(page);
+    await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+    await expect(page.getByTestId("item-title")).toHaveText("Test Block");
+    await expect(page.getByTestId("material-detail").getByRole("heading", { name: "Test Block" })).toBeVisible();
+    await expect(page.getByText("Min 1", { exact: true })).toBeVisible();
+    await expect(page.getByText("A1-1", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("last-movement")).toContainText("Last movement");
+    await expect(page.locator(".oui-chip", { hasText: "No movements yet" })).toHaveCount(0);
+    await expect(page.getByTestId("material-detail").getByTestId("needs-restock")).toHaveCount(0);
+    await page.locator("[data-testid='material-detail'] .overflow-y-auto").evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    const edit = await page.getByRole("button", { name: "Edit material" }).boundingBox();
+    const actions = await page.locator(".oui-detail-actions").boundingBox();
+    expect(edit && actions && edit.y + edit.height).toBeLessThanOrEqual((actions?.y ?? 0) + 20);
+  });
+
   test("the idle dashboard is not running a looping animation", async ({ page }) => {
     await page.setViewportSize({ width: 402, height: 874 });
     await page.goto("#/");
