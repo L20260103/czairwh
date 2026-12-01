@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { CommonStar } from "@/components/CommonStar";
+import { ItemPane } from "@/components/ItemPane";
+import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader, ShowMore, useVisibleLimit } from "@/components/common";
 import { ScanSearchField } from "@/components/ScanSearchField";
@@ -21,13 +23,15 @@ import {
 } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
-import { Link, useSearchParams } from "@/lib/router";
+import { useAppLayout } from "@/lib/layout";
+import { Link, pushSearchParams, useSearchParams } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
 /** 库存（#/inventory?q=&category=&low=1）。 */
 export function InventoryPage() {
   const params = useSearchParams();
+  const layout = useAppLayout();
   const { state } = useInventory();
   const paramQuery = params.get("q") ?? "";
   const [query, setQuery] = useState(paramQuery);
@@ -239,30 +243,28 @@ export function InventoryPage() {
               </TableBody>
             </Table>
           </div>
-          <ul className="grid gap-3 lg:hidden">
+          <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
             {visibleRows.map(({ material, qty }) => (
               <li key={material.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                 <div className="flex items-start gap-2">
                   <CommonStar czCode={material.czCode} />
-                        <NeedsRestockMark materialId={material.id} />
-                  <div className="min-w-0">
+                  <NeedsRestockMark materialId={material.id} />
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 text-left"
+                    onClick={() => pushSearchParams((next) => next.set("item", material.id))}
+                  >
                     <p className="text-xs text-muted-foreground">{material.sku}</p>
                     <h2 className="font-semibold">{materialName(material)}</h2>
                     <SpecSummary specs={material.specs} />
                     <p className="text-xs text-muted-foreground">
                       {joinMeta([categoryPath(state.categories, material.categoryId), displayStoredText(locationText(material.location))])}
                     </p>
-                  </div>
-                </div>
-                <p className="mt-3 text-3xl font-semibold whitespace-nowrap tabular-nums">
-                  {formatQty(qty)}
-                  <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">Min {formatQty(material.minStock)}</p>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <MoveLink id={material.id} type="receipt" label="Receipt" block />
-                  <MoveLink id={material.id} type="issue" label="Issue" block />
-                  <MoveLink id={material.id} type="return" label="Return" block />
+                    <p className="mt-3 text-3xl font-semibold whitespace-nowrap tabular-nums">
+                      {formatQty(qty)}
+                      <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
+                    </p>
+                  </button>
                 </div>
               </li>
             ))}
@@ -270,7 +272,31 @@ export function InventoryPage() {
           {rows.length > visibleRows.length ? <ShowMore onClick={showMore} /> : null}
         </>
       )}
+      {layout !== "desktop" && params.get("item") ? (
+        <InventoryItem itemId={params.get("item") ?? ""} />
+      ) : null}
     </div>
+  );
+}
+
+function InventoryItem({ itemId }: { itemId: string }) {
+  const { state } = useInventory();
+  const material = state.materials.find((item) => item.id === itemId);
+  if (!material) return null;
+  return (
+    <ItemPane>
+      <MaterialDetailDialog
+        presentation="screen"
+        material={material}
+        onClose={() => pushSearchParams((next) => next.delete("item"))}
+        onAct={(type) => {
+          window.location.hash = `#/move?type=${type}&material=${encodeURIComponent(material.id)}`;
+        }}
+        onEdit={() => {
+          window.location.hash = `#/materials?item=${encodeURIComponent(material.id)}`;
+        }}
+      />
+    </ItemPane>
   );
 }
 

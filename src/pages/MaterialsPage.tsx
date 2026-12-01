@@ -25,7 +25,9 @@ import { queueLabels } from "@/pages/LabelsPage";
 import { specSummary } from "@/lib/inventory/specs";
 import type { Material, MovementType, Supplier, SupplierProduct } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
-import { replaceSearchParams, useSearchParams } from "@/lib/router";
+import { replaceSearchParams, useSearchParams, pushSearchParams } from "@/lib/router";
+import { useAppLayout } from "@/lib/layout";
+import { ItemPane } from "@/components/ItemPane";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
@@ -34,6 +36,7 @@ const NO_OFFERS: SupplierProduct[] = [];
 /** 物料目录（#/materials）。一页 50 条，筛选放在查询串里。 */
 export function MaterialsPage() {
   const params = useSearchParams();
+  const layout = useAppLayout();
   const { state } = useInventory();
   const queryParam = params.get("q") ?? "";
   const categoryId = params.get("category") ?? "";
@@ -207,6 +210,10 @@ export function MaterialsPage() {
   }
 
   function openDetail(material: Material) {
+    if (layout !== "desktop") {
+      pushSearchParams((next) => next.set("item", material.id));
+      return;
+    }
     setDetailId(material.id);
   }
 
@@ -219,6 +226,10 @@ export function MaterialsPage() {
   }
 
   function openAct(material: Material, type: MovementType) {
+    if (layout !== "desktop") {
+      window.location.hash = `#/move?type=${type}&material=${encodeURIComponent(material.id)}`;
+      return;
+    }
     setActing({ material, type });
   }
 
@@ -227,7 +238,7 @@ export function MaterialsPage() {
     return rows.find((material) => material.id === id) ?? state.materials.find((material) => material.id === id) ?? null;
   }
 
-  const detail = findMaterial(detailId);
+  const detail = findMaterial(layout === "desktop" ? detailId : params.get("item"));
   const selectedCategory = state.categories.find((category) => category.id === categoryId);
   const filtersActive = !!(queryParam || categoryId || branchId || typeParam || supplierId || stockOnly || consumableOnly || compareOn);
   const comparison = useMemo(() => {
@@ -467,7 +478,7 @@ export function MaterialsPage() {
                 </Table>
               </div>
 
-              <ul className={cn("grid gap-3 lg:hidden", loading && "opacity-60")}>
+              <ul className={cn("grid gap-3 md:grid-cols-2 lg:hidden", loading && "opacity-60")}>
                 {rows.map((material) => {
                   const summary = specSummary(material.specs);
                   return (
@@ -475,41 +486,23 @@ export function MaterialsPage() {
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
                             <NeedsRestockMark materialId={material.id} />
-                        <button type="button" className="min-w-0 text-left" onClick={() => openDetail(material)}>
+                        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openDetail(material)}>
                           <p className="text-xs text-muted-foreground">{material.sku}</p>
                           <h2 className="font-semibold text-[#1c3144]">{materialName(material)}</h2>
+                          {summary ? <p className="mt-1 text-sm leading-5 text-[#1f5f78]">{summary}</p> : null}
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {joinMeta([
+                              categoryPath(state.categories, material.categoryId) || "Uncategorised",
+                              displayStoredText(locationText(material.location)),
+                            ])}
+                          </p>
+                          <p className="mt-2 text-3xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]">
+                            {formatQty(fromCents(onHand.get(material.id) ?? 0))}
+                            <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
+                          </p>
+                          {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
                         </button>
                       </div>
-                      {summary ? <p className="mt-1 text-sm leading-5 text-[#1f5f78]">{summary}</p> : null}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {joinMeta([
-                          categoryPath(state.categories, material.categoryId) || "Uncategorised",
-                          displayStoredText(locationText(material.location)),
-                        ])}
-                      </p>
-                      <div className="mt-1">
-                        <LocationChips materialId={material.id} />
-                      </div>
-                      <p className="mt-2 text-2xl font-semibold whitespace-nowrap tabular-nums text-[#1c3144]">
-                        {formatQty(fromCents(onHand.get(material.id) ?? 0))}
-                        <span className="ml-1 text-sm font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
-                      </p>
-                      {stocked.has(material.id) ? null : <p className="text-[11px] text-muted-foreground">Never stocked</p>}
-                      {focusedSupplierId ? (
-                        <p className="mt-1 text-xs" data-testid="their-code">
-                          <span className="text-muted-foreground">Their code: </span>
-                          <TheirCode offers={offersByMaterial.get(material.id) ?? NO_OFFERS} supplierId={focusedSupplierId} />
-                        </p>
-                      ) : null}
-                      <div className="mt-1 text-xs" data-testid="offer-price">
-                        <OfferPrice offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={focusedSupplierId} />
-                      </div>
-                      <div className="mt-3 grid grid-cols-3 gap-2">
-                        <ActButtons block onAct={(type) => openAct(material, type)} />
-                      </div>
-                      <Button type="button" variant="outline" className="mt-2 h-9 w-full bg-white" onClick={() => setEditing(material)}>
-                        Edit
-                      </Button>
                     </li>
                   );
                 })}
@@ -542,7 +535,7 @@ export function MaterialsPage() {
         </div>
       </div>
 
-      {detail ? (
+      {detail && layout === "desktop" ? (
         <MaterialDetailDialog
           key={detail.id}
           material={detail}
@@ -553,6 +546,18 @@ export function MaterialsPage() {
             setDetailId(null);
           }}
         />
+      ) : null}
+      {detail && layout !== "desktop" ? (
+        <ItemPane>
+          <MaterialDetailDialog
+            key={detail.id}
+            presentation="screen"
+            material={detail}
+            onClose={() => pushSearchParams((next) => next.delete("item"))}
+            onAct={(type) => openAct(detail, type)}
+            onEdit={() => setEditing(detail)}
+          />
+        </ItemPane>
       ) : null}
       {acting ? (
         <CatalogueMovementDialog

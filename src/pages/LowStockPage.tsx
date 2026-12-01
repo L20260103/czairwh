@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 
+import { ItemPane } from "@/components/ItemPane";
+import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { EmptyState, PageHeader } from "@/components/common";
 import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { Button } from "@/components/ui/button";
@@ -8,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { formatSydneyDate, materialName } from "@/lib/format";
 import { categoryPath } from "@/lib/inventory/catalog";
 import type { Material, RestockLog } from "@/lib/inventory/types";
+import { useAppLayout } from "@/lib/layout";
+import { pushSearchParams, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
 
 function matches(material: Material, categories: Parameters<typeof categoryPath>[0], needle: string): boolean {
@@ -19,6 +23,8 @@ function matches(material: Material, categories: Parameters<typeof categoryPath>
 /** Manual restock list (#/low-stock). */
 export function LowStockPage() {
   const { state, markRestocked } = useInventory();
+  const layout = useAppLayout();
+  const params = useSearchParams();
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
@@ -60,20 +66,27 @@ export function LowStockPage() {
             {needle ? "Try a different name or code." : "Use Needs restock on a product row or in its detail."}
           </EmptyState>
         ) : (
-          <ul className="grid gap-2">
+          <ul className="grid gap-2 md:grid-cols-2">
             {needs.map((material) => (
               <li key={material.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-3 py-3 ring-1 ring-[#e7eef4]">
                 <NeedsRestockMark materialId={material.id} />
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  className="min-h-11 min-w-0 flex-1 text-left"
+                  onClick={() => {
+                    if (window.innerWidth >= 1024) return;
+                    pushSearchParams((next) => next.set("item", material.id));
+                  }}
+                >
                   <p className="font-medium text-[#2b2b2b]">{materialName(material)}</p>
                   <p className="text-xs text-muted-foreground">
                     {[material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised"].filter(Boolean).join(" · ")}
                   </p>
-                </div>
+                </button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-10 bg-white"
+                  className="h-11 bg-white"
                   disabled={busyId === material.id}
                   onClick={() => void tick(material.id)}
                 >
@@ -98,7 +111,31 @@ export function LowStockPage() {
           </ul>
         )}
       </section>
+      {layout !== "desktop" && params.get("item") ? (
+        <LowStockItem itemId={params.get("item") ?? ""} />
+      ) : null}
     </div>
+  );
+}
+
+function LowStockItem({ itemId }: { itemId: string }) {
+  const { state } = useInventory();
+  const material = state.materials.find((item) => item.id === itemId);
+  if (!material) return null;
+  return (
+    <ItemPane>
+      <MaterialDetailDialog
+        presentation="screen"
+        material={material}
+        onClose={() => pushSearchParams((next) => next.delete("item"))}
+        onAct={(type) => {
+          window.location.hash = `#/move?type=${type}&material=${encodeURIComponent(material.id)}`;
+        }}
+        onEdit={() => {
+          window.location.hash = `#/materials?item=${encodeURIComponent(material.id)}`;
+        }}
+      />
+    </ItemPane>
   );
 }
 

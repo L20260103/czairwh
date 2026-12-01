@@ -302,7 +302,7 @@ export function MovementList({
           </TableBody>
         </Table>
       </div>
-      <ul className="grid gap-3 lg:hidden">
+      <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
         {rows.map((row) => {
           const material = materialById.get(row.materialId);
           const unitLabel = material ? getUnit(material.unit).label : "";
