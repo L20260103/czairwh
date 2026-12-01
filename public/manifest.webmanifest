@@ -4,6 +4,7 @@
   "start_url": "/czairwh/",
   "scope": "/czairwh/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f3f6f8",
   "theme_color": "#12609e",
   "icons": [

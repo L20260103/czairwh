@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Coolzone Warehouse</string>
+    <string name="title_activity_main">Coolzone Warehouse</string>
+    <string name="package_name">com.czair.warehouse</string>
+    <string name="custom_url_scheme">com.czair.warehouse</string>
+</resources>

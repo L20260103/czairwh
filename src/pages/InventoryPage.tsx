@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { CommonStar } from "@/components/CommonStar";
 import { ItemPane } from "@/components/ItemPane";
+import { VirtualList } from "@/components/VirtualList";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader, ShowMore, useVisibleLimit } from "@/components/common";
@@ -243,9 +244,13 @@ export function InventoryPage() {
               </TableBody>
             </Table>
           </div>
-          <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
-            {visibleRows.map(({ material, qty }) => (
-              <li key={material.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
+          <VirtualList
+            items={visibleRows}
+            estimate={168}
+            getKey={({ material }) => material.id}
+            className="lg:hidden"
+            render={({ material, qty }) => (
+              <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                 <div className="flex items-start gap-2">
                   <CommonStar czCode={material.czCode} />
                   <NeedsRestockMark materialId={material.id} />
@@ -266,9 +271,9 @@ export function InventoryPage() {
                     </p>
                   </button>
                 </div>
-              </li>
-            ))}
-          </ul>
+              </div>
+            )}
+          />
           {rows.length > visibleRows.length ? <ShowMore onClick={showMore} /> : null}
         </>
       )}

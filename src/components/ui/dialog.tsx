@@ -3,6 +3,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useLockBodyScroll } from "@/lib/lockBodyScroll";
 import { cn } from "@/lib/utils";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -24,6 +25,11 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
       {...props}
     />
   );
+}
+
+function ScrollLock() {
+  useLockBodyScroll(true);
+  return null;
 }
 
 function isDialogHeader(child: React.ReactNode): child is React.ReactElement {
@@ -52,7 +58,8 @@ function DialogContent({
         {...props}
       >
         {header}
-        <div className="min-h-0 overflow-y-auto px-4 py-4">
+        <ScrollLock />
+        <div className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain px-4 py-4">
           <div className="grid gap-4">{body}</div>
         </div>
         {showCloseButton && (

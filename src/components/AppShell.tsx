@@ -225,6 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [scanValue, setScanValue] = useState("");
+  const [scanFlash, setScanFlash] = useState<"ok" | "bad" | null>(null);
   const headerRef = useElementHeightVar("--app-header-offset");
   const lowCount = state.materials.filter((material) => material.needsRestock).length;
   const mismatchCount = ready ? countBalanceMismatches(state) : 0;
@@ -258,6 +259,72 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.removeEventListener("touchend", onEnd);
     };
   }, [drilled]);
+
+  useEffect(() => {
+    let buffer = "";
+    let last = 0;
+    let rapid = false;
+    function flash(kind: "ok" | "bad") {
+      setScanFlash(kind);
+      window.setTimeout(() => setScanFlash((current) => (current === kind ? null : current)), 220);
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(kind === "ok" ? 40 : [25, 40, 25]);
+      }
+    }
+    function onResult(event: Event) {
+      const kind = (event as CustomEvent<string>).detail === "ok" ? "ok" : "bad";
+      flash(kind);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (window.innerWidth >= 1024) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const field = target?.closest("input, textarea, select, [contenteditable='true']");
+      const scanField = target?.closest("[data-scan-field]");
+      if (field && !scanField) return;
+      if (scanField) return;
+      if (event.key === "Enter") {
+        const code = buffer.trim();
+        buffer = "";
+        const wasRapid = rapid;
+        rapid = false;
+        if (!wasRapid || code.length < 3) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const matches = resolveScan(code, state.materials, state.supplierProducts);
+        if (matches.length === 1) {
+          flash("ok");
+          toast.success(matches[0].material.nameEn.trim() || matches[0].material.sku);
+          window.location.hash = `#/materials?item=${encodeURIComponent(matches[0].material.id)}`;
+          return;
+        }
+        flash("bad");
+        if (matches.length > 1) {
+          setScanValue(code);
+          setScanOpen(true);
+          toast.message("Several materials use that code. Choose one.");
+          return;
+        }
+        toast.error(`No material for ${code}`);
+        return;
+      }
+      if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
+      const now = performance.now();
+      if (now - last > 80) {
+        buffer = "";
+        rapid = false;
+      } else {
+        rapid = buffer.length > 0;
+      }
+      last = now;
+      buffer += event.key;
+    }
+    window.addEventListener("cz-scan-result", onResult);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("cz-scan-result", onResult);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [state.materials, state.supplierProducts]);
 
   function openScanned(materialId: string) {
     setScanOpen(false);
@@ -548,6 +615,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </SheetContent>
       </Sheet>
+
+      {scanFlash ? (
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none fixed inset-0 z-[70] lg:hidden",
+            scanFlash === "ok" ? "bg-[#12609e]/25" : "bg-[#d9342b]/30",
+          )}
+        />
+      ) : null}
 
       <Toaster theme="light" position="top-center" />
     </div>

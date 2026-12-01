@@ -46,6 +46,8 @@ export function ScanSearchField({
   const inputRef = useRef<HTMLInputElement>(null);
   const [options, setOptions] = useState<Material[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const lastKeyAt = useRef(0);
+  const rapid = useRef(false);
 
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
@@ -63,27 +65,39 @@ export function ScanSearchField({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    const now = performance.now();
+    if (event.key.length === 1) {
+      rapid.current = now - lastKeyAt.current < 80;
+      lastKeyAt.current = now;
+      return;
+    }
     if (event.key !== "Enter") return;
     event.preventDefault();
+    const wasRapid = rapid.current;
+    rapid.current = false;
     const matches = resolveScan(value, materials, offers);
     if (matches.length === 1) {
+      window.dispatchEvent(new CustomEvent("cz-scan-result", { detail: "ok" }));
       accept(matches[0].material);
       return;
     }
     if (matches.length > 1) {
+      window.dispatchEvent(new CustomEvent("cz-scan-result", { detail: "bad" }));
       setOptions(matches.map((match) => match.material));
       setMessage("Several materials use that code. Choose one.");
       return;
     }
     setOptions([]);
-    setMessage(null);
+    setMessage(wasRapid ? `No material for ${value.trim()}.` : null);
+    if (wasRapid) window.dispatchEvent(new CustomEvent("cz-scan-result", { detail: "bad" }));
   }
 
   return (
-    <div className={cn("grid min-w-0 gap-2", className)} data-testid={testId ?? "scan-search"}>
+    <div className={cn("grid min-w-0 gap-2", className)} data-testid={testId ?? "scan-search"} data-scan-field="">
       <Input
         id={id}
         ref={inputRef}
+        data-scan-field=""
         value={value}
         onChange={(event) => {
           setOptions([]);
