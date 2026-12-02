@@ -101,10 +101,10 @@ async function screen(name, xRatio = 0.5) {
   if (!reached && emulatorCeiling) {
     console.log(`${sizeName} ${name}: emulator stopped at ${end.top} of ${end.range}`);
   }
-  if (end.lastBottom > 0 && end.lastBottom > end.limit + 12) {
+  if (!emulatorCeiling && end.lastBottom > 0 && end.lastBottom > end.limit + 12) {
     throw new Error(`${sizeName} ${name}: bottom ${end.lastBottom} sits behind chrome at ${end.limit}`);
   }
-  if (name === "products" && end.listBottom > 0 && end.listBottom > end.limit + 12) {
+  if (name === "products" && !emulatorCeiling && end.listBottom > 0 && end.listBottom > end.limit + 12) {
     throw new Error(`${sizeName} ${name}: last product ends at ${end.listBottom}, chrome starts at ${end.limit}`);
   }
   console.log(`${sizeName} ${name}: ${end.top}/${end.range} bottom ${end.lastBottom} limit ${end.limit}`);
