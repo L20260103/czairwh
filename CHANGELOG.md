@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- Custom-made pieces can be received against a PO number without becoming products. They have their own list, and can later be issued to a job.
 - Desktop search and filter bars sit fully above the first line. Inventory's count and the warehouse map's location count are no longer hidden under them.
 - Opening Stock, Receipt, Issue, or Return no longer focuses the search box, so the keyboard does not cover the form and the page can scroll.
 - Item tabs scroll with the page, so spec rows never show through them. On an opened Fold the detail column scrolls as one piece, the list keeps a gutter beside the pane, and the side rail scrolls to every section.

@@ -128,6 +128,7 @@ const routes = [
   ["employees", "#/employees"],
   ["labels", "#/labels"],
   ["scanner", "#/scanner"],
+  ["custom", "#/custom"],
 ];
 
 let materialId = "";

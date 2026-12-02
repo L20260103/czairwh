@@ -251,6 +251,17 @@ drive() {
   sleep 1
 }
 
+capture_custom() {
+  local name="$1" width="$2" height="$3" density="$4"
+  adb shell wm size "${width}x${height}"
+  adb shell wm density "$density"
+  sleep 1
+  adb shell "am start -n com.czair.warehouse/.MainActivity --es cz_route '#/custom'"
+  sleep 2
+  focus_app "$name"
+  capture "${name}-custom.png"
+}
+
 sweep() {
   local name="$1" width="$2" height="$3" density="$4"
   adb shell wm size "${width}x${height}"
@@ -265,6 +276,11 @@ drive fold 2176 1812 420 fold
 drive cover 904 2316 320 phone
 drive pda 720 1440 320 phone
 
+capture_custom phone 1080 2400 420
+capture_custom fold 2176 1812 420
+capture_custom cover 904 2316 320
+capture_custom pda 720 1440 320
+
 sweep phone 1080 2400 420
 sweep fold 2176 1812 420
 sweep cover 904 2316 320
@@ -276,6 +292,9 @@ drive dark-phone 1080 2400 420 phone
 drive dark-fold 2176 1812 420 fold
 drive dark-cover 904 2316 320 phone
 drive dark-pda 720 1440 320 phone
+
+capture_custom dark-phone 1080 2400 420
+capture_custom dark-fold 2176 1812 420
 
 sweep dark-phone 1080 2400 420
 sweep dark-fold 2176 1812 420

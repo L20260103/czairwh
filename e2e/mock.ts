@@ -128,6 +128,24 @@ const tables: Record<string, unknown[]> = {
     return rows;
   }),
   employees: [{ id: "e1", name: "Jack Li", active: true, sort_order: 1, created_at: now }],
+  custom_receipts: [
+    {
+      id: "cr1",
+      po_number: "PO14931",
+      supplier_id: "s1",
+      job_text: "JB13037",
+      description: "Return Air Box 790L x 440W x 300D, 5mm insulation, 1 x D300 pop-fit (custom)",
+      quantity: 1,
+      received_on: "2026-12-02",
+      operator: "Jack Li",
+      note: "",
+      status: "in_warehouse",
+      issued_on: null,
+      issued_job: "",
+      issued_to: "",
+      location: "",
+    },
+  ],
   app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
   restock_log: [],
   storage_locations: [{ code: "A1-1", zone: "A", bay: "A", col: 1, level: 1, sort: 1, notes: "" }],
@@ -163,6 +181,15 @@ export async function mockSupabase(page: Page) {
     }
     writes.push(`${method} ${table}`);
     const body = request.postDataJSON() as Record<string, unknown> | null;
+    if (table === "custom_receipts" && method === "POST" && body) {
+      (tables.custom_receipts as Record<string, unknown>[]).push({ status: "in_warehouse", issued_on: null, issued_job: "", issued_to: "", ...body });
+    }
+    if (table === "custom_receipts" && method === "PATCH" && body) {
+      const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+      const rows = tables.custom_receipts as Record<string, unknown>[];
+      const row = rows.find((item) => item.id === id);
+      if (row) Object.assign(row, body);
+    }
     await route.fulfill({
       status: 201,
       contentType: "application/json",
