@@ -65,14 +65,17 @@ function furthest(rows) {
 }
 
 async function screen(name, xRatio = 0.5) {
-  const mark = samples().length;
-  const seen = () => samples().slice(mark);
-  const before = seen().at(-1) ?? samples().at(-1);
+  adb("logcat", "-c");
+  const before = await latest();
   if (!before) throw new Error(`${sizeName} ${name}: no scroll marker`);
+  const read = () => {
+    const rows = samples();
+    return rows.length ? furthest(rows) : before;
+  };
   if (before.range > 48) {
     await swipe(xRatio);
-    await swipe(xRatio, 0.48, 0.16);
-    const moved = furthest(seen().length ? seen() : [before]);
+    await swipe(xRatio, 0.36, 0.12);
+    const moved = read();
     if (moved.top < moved.range - 24 && moved.top <= before.top + 4) {
       throw new Error(`${sizeName} ${name}: swipe left the page at ${moved.top} of ${before.range}`);
     }
@@ -80,8 +83,7 @@ async function screen(name, xRatio = 0.5) {
   let previous = before.top;
   let stalled = 0;
   for (let attempt = 0; attempt < 40; attempt += 1) {
-    const rows = seen();
-    const now = rows.length ? furthest(rows) : before;
+    const now = read();
     if (now.range <= 48 || now.top >= now.range - 24) break;
     if (now.top <= previous + 8) stalled += 1;
     else stalled = 0;
@@ -89,8 +91,7 @@ async function screen(name, xRatio = 0.5) {
     previous = now.top;
     await swipe(xRatio, attempt % 2 === 0 ? 0.7 : 0.55, 0.2);
   }
-  const endRows = seen();
-  const end = endRows.length ? furthest(endRows) : before;
+  const end = read();
   if (!end) throw new Error(`${sizeName} ${name}: lost the scroll marker`);
   const bottomOnScreen = end.lastBottom > 0 && end.lastBottom <= end.limit + 24;
   const reached = end.top >= end.range - 40 || bottomOnScreen;
