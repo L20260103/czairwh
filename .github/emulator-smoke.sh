@@ -272,7 +272,8 @@ open_route() {
   local name="$1" route="$2" marker="$3" file="$4"
   adb shell am force-stop com.czair.warehouse
   adb logcat -c || true
-  adb shell am start -W -n com.czair.warehouse/.MainActivity --es cz_route "$route"
+  # Quote the hash for the device shell. A bare # is a comment, so --es cz_route loses its value.
+  adb shell "am start -W -n com.czair.warehouse/.MainActivity --es cz_route '$route'"
   wait_page "$marker" "${name}-logcat.txt"
   sleep 1
   capture "$file"
