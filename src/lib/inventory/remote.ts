@@ -8,7 +8,7 @@ import type {
   Movement,
   MovementTextDraft,
   MovementType,
-  CustomReceipt,
+  PoReceipt,
   RestockLog,
   Supplier,
   SupplierProduct,
@@ -29,8 +29,8 @@ const SUPPLIER_COLUMNS = "id, name, contact, notes, updated_at";
 const OFFER_COLUMNS =
   "id, material_id, supplier_id, supplier_code, supplier_product_name, price_ex_gst, currency, notes, updated_at";
 const EMPLOYEE_COLUMNS = "id, name, active, sort_order, created_at";
-const CUSTOM_RECEIPT_COLUMNS =
-  "id, po_number, supplier_id, job_text, description, quantity, received_on, operator, note, status, issued_on, issued_job, issued_to, location";
+const PO_RECEIPT_COLUMNS =
+  "id, po_number, supplier_id, job_number, site_address, received_on, operator, items, slip_note, photo_path, created_at";
 
 type DbError = { message: string; code?: string };
 
@@ -201,70 +201,56 @@ function mapMovement(value: unknown): Movement {
   };
 }
 
-function mapCustomReceipt(value: unknown): CustomReceipt {
-  const row = asRecord(value, "Custom receipt");
-  const status = row.status === "issued" ? "issued" : "in_warehouse";
+function mapPoReceipt(value: unknown): PoReceipt {
+  const row = asRecord(value, "PO receipt");
   return {
-    id: asString(row.id, "Custom receipt"),
+    id: asString(row.id, "PO receipt"),
     poNumber: asString(row.po_number, "PO number"),
-    supplierId: asString(row.supplier_id, "Supplier"),
-    jobText: asOptionalString(row.job_text),
-    description: asString(row.description, "Description"),
-    quantity: asNumber(row.quantity, "Quantity"),
+    supplierId: row.supplier_id == null ? "" : asString(row.supplier_id, "Supplier"),
+    jobNumber: asOptionalString(row.job_number),
+    siteAddress: asOptionalString(row.site_address),
     receivedOn: asString(row.received_on, "Received date").slice(0, 10),
     operator: asString(row.operator, "Operator"),
-    note: asOptionalString(row.note),
-    status,
-    issuedOn: row.issued_on == null ? "" : asString(row.issued_on, "Issued date").slice(0, 10),
-    issuedJob: asOptionalString(row.issued_job),
-    issuedTo: asOptionalString(row.issued_to),
-    location: asOptionalString(row.location),
+    items: asOptionalString(row.items),
+    slipNote: asOptionalString(row.slip_note),
+    photoPath: asOptionalString(row.photo_path),
+    createdAt: asString(row.created_at, "Created"),
   };
 }
 
-function missingCustomSchema(error: DbError | null): boolean {
-  const message = error?.message ?? "";
-  return message.includes("custom_receipts") && (message.includes("schema cache") || message.includes("does not exist") || message.includes("Could not find"));
-}
-
-export async function insertCustomReceipt(
-  receipt: Omit<CustomReceipt, "status" | "issuedOn" | "issuedJob" | "issuedTo"> & { id: string },
+export async function insertPoReceipt(
+  receipt: Omit<PoReceipt, "createdAt">,
 ): Promise<{ ok: true } | RemoteFailure> {
-  const { error } = await supabase.from("custom_receipts").insert({
+  const { error } = await supabase.from("po_receipts").insert({
     id: receipt.id,
     po_number: receipt.poNumber,
-    supplier_id: receipt.supplierId,
-    job_text: receipt.jobText,
-    description: receipt.description,
-    quantity: receipt.quantity,
+    supplier_id: receipt.supplierId || null,
+    job_number: receipt.jobNumber,
+    site_address: receipt.siteAddress,
     received_on: receipt.receivedOn,
     operator: receipt.operator,
-    note: receipt.note,
-    location: receipt.location,
-    status: "in_warehouse",
+    items: receipt.items,
+    slip_note: receipt.slipNote,
+    photo_path: receipt.photoPath,
   });
-  if (error) return failure(error, "Could not save this custom receipt");
+  if (error) return failure(error, "Could not save this receipt");
   return { ok: true };
 }
 
-export async function issueCustomReceipt(
-  id: string,
-  issue: Pick<CustomReceipt, "issuedOn" | "issuedJob" | "issuedTo" | "note">,
-): Promise<{ ok: true } | RemoteFailure> {
-  const { error } = await supabase
-    .from("custom_receipts")
-    .update({
-      status: "issued",
-      issued_on: issue.issuedOn,
-      issued_job: issue.issuedJob,
-      issued_to: issue.issuedTo,
-      note: issue.note,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("status", "in_warehouse");
-  if (error) return failure(error, "Could not issue this custom item");
-  return { ok: true };
+export async function uploadPackingSlip(receiptId: string, file: File): Promise<{ ok: true; path: string } | RemoteFailure> {
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `${receiptId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("packing-slips").upload(path, file, {
+    contentType: file.type || "image/jpeg",
+    upsert: false,
+  });
+  if (error) return { ok: false, error: error.message || "Could not save the packing slip photo." };
+  return { ok: true, path };
+}
+
+export function packingSlipUrl(path: string): string {
+  if (!path) return "";
+  return supabase.storage.from("packing-slips").getPublicUrl(path).data.publicUrl;
 }
 
 export type RemoteFailure = { ok: false; error: string; code?: string };
@@ -322,6 +308,7 @@ function failure(error: DbError, fallback: string): RemoteFailure {
     }
     if (message.includes("categories_")) return { ok: false, error: "A category with the same name already exists at this level.", code: error.code };
     if (message.includes("employees")) return { ok: false, error: "An employee with that name already exists.", code: error.code };
+    if (message.includes("po_receipts_po")) return { ok: false, error: "That PO is already in the log.", code: error.code };
   }
   if (error.code === "23514" && message?.includes("employees")) {
     return { ok: false, error: "An employee name must be 1 to 40 characters.", code: error.code };
@@ -345,7 +332,7 @@ function failure(error: DbError, fallback: string): RemoteFailure {
 
 export async function loadRemoteState(): Promise<{ ok: true; state: InventoryState } | RemoteFailure> {
   // 七张表同时翻页。每一张表内部按顺序要下一页，直到短页。
-  const [categories, materials, suppliers, offers, movements, employees, settings, restockLogs, customReceipts] = await Promise.all([
+  const [categories, materials, suppliers, offers, movements, employees, settings, restockLogs, poReceipts] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from("categories")
@@ -372,7 +359,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
       supabase.from("restock_log").select(RESTOCK_LOG_COLUMNS).order("flagged_at", { ascending: false }).order("id").range(from, to),
     ),
     fetchAllRows((from, to) =>
-      supabase.from("custom_receipts").select(CUSTOM_RECEIPT_COLUMNS).order("received_on", { ascending: false }).order("id").range(from, to),
+      supabase.from("po_receipts").select(PO_RECEIPT_COLUMNS).order("received_on", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to),
     ),
   ]);
   const restockSchemaMissing = missingRestockSchema(materials.error) || missingRestockSchema(restockLogs.error);
@@ -382,7 +369,6 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
       )
     : materials;
   const logRows: Page<unknown> = restockSchemaMissing ? { data: [], error: null } : restockLogs;
-  const customRows: Page<unknown> = missingCustomSchema(customReceipts.error) ? { data: [], error: null } : customReceipts;
   const firstError =
     categories.error ??
     materialRows.error ??
@@ -392,7 +378,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     employees.error ??
     settings.error ??
     logRows.error ??
-    customRows.error;
+    poReceipts.error;
   if (firstError) return failure(firstError, "Could not read shared inventory");
   try {
     const settingRows = (settings.data ?? []) as { setting_key?: unknown; setting_value?: unknown }[];
@@ -410,7 +396,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
         lastOperator: typeof last?.setting_value === "string" ? last.setting_value : "",
         commonItems: parseCommonItems(common?.setting_value),
         restockLogs: (logRows.data ?? []).map(mapRestockLog),
-        customReceipts: (customRows.data ?? []).map(mapCustomReceipt),
+        poReceipts: (poReceipts.data ?? []).map(mapPoReceipt),
       },
     };
   } catch (error) {

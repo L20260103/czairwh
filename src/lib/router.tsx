@@ -28,7 +28,7 @@ function notifyAll() {
 }
 
 /** 侧边栏里的页面。旧的 #/guide 不在其中，会回到总览。 */
-const KNOWN_PAGE_PREFIXES = ["/common", "/inventory", "/map", "/move", "/history", "/reorder", "/low-stock", "/materials", "/labels", "/suppliers", "/categories", "/employees", "/scanner", "/custom"];
+const KNOWN_PAGE_PREFIXES = ["/common", "/inventory", "/map", "/move", "/history", "/reorder", "/low-stock", "/materials", "/labels", "/suppliers", "/categories", "/employees", "/scanner", "/receipts"];
 
 function isKnownPage(pathname: string): boolean {
   if (pathname === "/") return true;

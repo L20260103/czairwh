@@ -179,9 +179,9 @@ test.describe("touch scrolling", () => {
     const rail = page.locator(".fold-rail");
     const fitted = await rail.evaluate((el) => el.scrollHeight - el.clientHeight);
     expect(fitted).toBeLessThanOrEqual(1);
-    const custom = await rail.getByRole("link", { name: "Custom items" }).boundingBox();
+    const receipts = await rail.getByRole("link", { name: "Receipts" }).boundingBox();
     const railBox = await rail.boundingBox();
-    expect(custom && railBox && custom.y >= railBox.y - 1 && custom.y + custom.height <= railBox.y + railBox.height + 1).toBeTruthy();
+    expect(receipts && railBox && receipts.y >= railBox.y - 1 && receipts.y + receipts.height <= railBox.y + railBox.height + 1).toBeTruthy();
     await page.screenshot({ path: "test-results/screens/fold-item-after.png" });
     await page.getByRole("button", { name: "Specs" }).click();
     const heroBefore = await page.locator(".oui-detail-hero").boundingBox();
