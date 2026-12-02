@@ -153,7 +153,6 @@ export function MovementForm({
       <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
         <ScanSearchField
           id="material-search"
-          autoFocus
           clearOnScan
           value={materialQuery}
           onChange={setMaterialQuery}
