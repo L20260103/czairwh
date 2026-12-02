@@ -42,8 +42,9 @@ function reportScroll() {
   }
   const actions = document.querySelector(".oui-detail-actions");
   if (actions instanceof HTMLElement) {
+    const pinned = getComputedStyle(actions).position === "sticky" || getComputedStyle(actions).position === "fixed";
     const box = actions.getBoundingClientRect();
-    if (box.height > 20 && box.top > 80 && box.top < limit) limit = box.top - 4;
+    if (pinned && box.height > 20 && box.top > 80 && box.top < limit) limit = box.top - 4;
   }
   const host = scroller && scroller !== document.scrollingElement && scroller !== document.documentElement ? scroller : document.querySelector("main");
   const last = host?.lastElementChild;
