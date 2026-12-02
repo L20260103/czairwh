@@ -81,3 +81,13 @@ export function columnKeys(cells: StorageLocation[]): Array<number | null> {
 export function cellAt(cells: StorageLocation[], col: number | null, level: number): StorageLocation | undefined {
   return cells.find((cell) => cell.col === col && cell.level === level);
 }
+
+/** Level 2 of bay K is one slot across both columns. The two codes stay in the database. */
+export const K_PIPE_CODES = ["K1-2", "K2-2"] as const;
+export const K_PIPE_LABEL = "K1-2 + K2-2 · 100mm black pipe";
+
+export function kPipeCells(cells: StorageLocation[]): StorageLocation[] | null {
+  const pair = K_PIPE_CODES.map((code) => cells.find((cell) => cell.code === code));
+  if (pair.some((cell) => !cell)) return null;
+  return pair as StorageLocation[];
+}
