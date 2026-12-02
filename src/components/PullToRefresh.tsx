@@ -108,18 +108,19 @@ export function PullToRefresh({
       // the page and every nested scroller stay stuck. Decide only after a
       // clear pull, and never cancel an upward or sideways move.
       if (!decided) {
-        if (Math.abs(dy) < 16 && Math.abs(dx) < 16) return;
+        if (Math.abs(dy) < 28 && Math.abs(dx) < 28) return;
         decided = true;
         const atTop = scrollTopAt(event.target) <= 0;
-        if (!(atTop && dy > 0 && Math.abs(dy) > Math.abs(dx))) {
+        if (!(atTop && dy > 28 && dy > Math.abs(dx) * 1.5)) {
           tracking = false;
           pulling = false;
           return;
         }
         pulling = true;
       }
-      if (!pulling) return;
-      if (event.cancelable) event.preventDefault();
+      if (!pulling || dy <= 0) return;
+      // Never cancel the gesture. preventDefault on touchmove makes Android
+      // WebView drop the rest of the scroll, on every page.
       const next = Math.min(MAX_OFFSET, Math.max(0, dy) * RESISTANCE);
       if (!armed && next >= THRESHOLD) {
         armed = true;
@@ -172,7 +173,7 @@ export function PullToRefresh({
     };
 
     window.addEventListener("touchstart", onStart, { passive: true });
-    window.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("touchmove", onMove, { passive: true });
     window.addEventListener("touchend", onEnd);
     window.addEventListener("touchcancel", onEnd);
     return () => {

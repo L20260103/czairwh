@@ -160,26 +160,28 @@
 @media (max-width: 1023px) {
   html {
     height: auto;
+    min-height: 100%;
     max-width: 100%;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
+    overflow-x: clip;
+    overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
   }
-  body {
+  body,
+  #root {
     height: auto;
     min-height: 100%;
     max-width: 100%;
-    overflow-x: hidden !important;
-    overflow-y: visible !important;
+    overflow-x: clip;
+    overflow-y: visible;
   }
   [data-slot="table-container"] {
     touch-action: pan-x pan-y;
   }
   .item-scroll {
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow-x: clip;
+    overflow-y: visible;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
@@ -347,10 +349,10 @@
 }
 @keyframes pane-in {
   from {
-    transform: translate3d(18%, 0, 0);
+    opacity: 0.72;
   }
   to {
-    transform: none;
+    opacity: 1;
   }
 }
 @keyframes scan-glow {

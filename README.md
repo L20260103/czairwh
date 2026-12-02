@@ -58,7 +58,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 
 - The large title scrolls away. A compact title pins after a short scroll. The logo lives in More, not in a separate band.
 - The capsule and Scan hide after a downward scroll, and return on an upward scroll, at the top, at the end of the list, when the route changes, or when the keyboard closes. They hide while a form, sheet, or the keyboard is open.
-- Every screen scrolls with a finger. Pull to refresh runs only when that screen is already at the top and the finger pulls down. Lists keep padding under the capsule.
+- Every screen scrolls with a finger, including an open item and its Specs. The page is not locked, and Specs grow to show every row. Pull to refresh runs only when that screen is already at the top and the finger pulls down. It does not cancel a scroll. Lists keep padding under the capsule.
 - On an opened Fold, the list stays fully visible beside the item, the item's hero and specs scroll together above the action pills, and the side rail scrolls so every section can be reached. Item tabs are not sticky, so nothing shows through them.
 - On a computer, the search and filter bar sticks under the top bar with a solid background, and the first line of the page starts below it. Wide tables scroll sideways inside the table.
 - Receipts record that a purchase order arrived. A PO number is required. The job, supplier, packing-slip lines, and a photo are optional. Nothing is added to stock.

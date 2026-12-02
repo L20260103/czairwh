@@ -68,7 +68,7 @@ async function touchScrollDown(page: Page, x = 180) {
   await page.waitForTimeout(300);
 }
 
-const ROUTES = ["#/", "#/materials", "#/common", "#/inventory", "#/categories", "#/map", "#/scanner", "#/move?type=issue", "#/history", "#/suppliers", "#/employees", "#/labels", "#/low-stock", "#/reorder"];
+const ROUTES = ["#/", "#/materials", "#/common", "#/inventory", "#/categories", "#/map", "#/scanner", "#/move?type=issue", "#/move?type=return", "#/history", "#/suppliers", "#/employees", "#/labels", "#/low-stock", "#/reorder", "#/receipts"];
 
 test.describe("touch scrolling", () => {
   test.beforeEach(async ({ page }) => {
@@ -92,6 +92,22 @@ test.describe("touch scrolling", () => {
     }
   }
 
+  test("pages are not scroll-locked", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of [...ROUTES, "#/materials?item=m1"]) {
+      await page.goto(route);
+      await ready(page);
+      const lock = await page.evaluate(() => {
+        const html = getComputedStyle(document.documentElement);
+        const body = getComputedStyle(document.body);
+        return { bodyPosition: body.position, htmlOverflowY: html.overflowY, bodyOverflowY: body.overflowY };
+      });
+      expect(lock.bodyPosition, route).not.toBe("fixed");
+      expect(lock.htmlOverflowY, route).not.toBe("hidden");
+      expect(lock.bodyOverflowY, route).not.toBe("hidden");
+    }
+  });
+
   test("product specs scroll until the last row is visible", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 720 });
     await page.goto("#/materials?item=m1");
@@ -99,6 +115,22 @@ test.describe("touch scrolling", () => {
     await page.getByRole("button", { name: "Specs" }).click();
     const list = page.getByTestId("spec-list");
     await expect(list).toBeVisible();
+    const clip = await list.evaluate((el) => {
+      const full = el.scrollHeight;
+      if (el.clientHeight + 1 < full) return "spec list is a short box";
+      let node = el.parentElement;
+      while (node) {
+        const style = getComputedStyle(node);
+        if ((style.overflowY === "hidden" || style.overflowY === "clip") && node.scrollHeight > node.clientHeight + 8) {
+          return node.className || node.tagName;
+        }
+        node = node.parentElement;
+      }
+      const value = el.querySelector("dd");
+      const wrapped = value ? getComputedStyle(value).whiteSpace !== "nowrap" : false;
+      return wrapped ? "" : "spec value does not wrap";
+    });
+    expect(clip).toBe("");
     await page.screenshot({ path: "test-results/screens/spec-before-scroll.png" });
     const marker = page.getByText("Scroll marker zeta");
     const onScreen = async () =>
@@ -166,6 +198,28 @@ test.describe("touch scrolling", () => {
     });
     expect(overlap).toBe(false);
     await page.screenshot({ path: "test-results/screens/spec-tabs-after.png" });
+  });
+
+  test("desktop specs stay in the dialog and scroll into view", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("#/materials");
+    await ready(page);
+    await page.getByRole("button", { name: "Test Block" }).click();
+    await expect(page.getByRole("heading", { name: "Specs" })).toBeVisible();
+    const marker = page.getByText("Scroll marker zeta");
+    await marker.scrollIntoViewIfNeeded();
+    await expect(marker).toBeVisible();
+    const clip = await marker.evaluate((el) => {
+      let node = el.parentElement;
+      while (node) {
+        const style = getComputedStyle(node);
+        if ((style.overflowY === "hidden" || style.overflowY === "clip") && node.scrollHeight > node.clientHeight + 8) return "clipped";
+        node = node.parentElement;
+      }
+      return "";
+    });
+    expect(clip).toBe("");
+    await page.screenshot({ path: "test-results/screens/desktop-specs.png" });
   });
 
   test("opened fold keeps the list, the rail, and the specs readable", async ({ page }) => {

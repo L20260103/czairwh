@@ -17,7 +17,7 @@ createRoot(rootElement).render(<App />);
 
 function reportScroll() {
   const overlay = document.querySelector<HTMLElement>(
-    ".item-pane [data-scroll-root], [data-slot='dialog-content'] [data-scroll-root], [data-slot='sheet-content'][data-scroll-root]",
+    ".item-pane, [data-slot='dialog-content'] [data-scroll-root], [data-slot='sheet-content'][data-scroll-root]",
   );
   const nodes: Element[] = [];
   if (overlay) nodes.push(overlay);

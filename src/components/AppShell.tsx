@@ -321,7 +321,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (scroller) setCompactTitle(scroller.scrollTop > 28);
     };
     const attach = window.setInterval(() => {
-      const next = document.querySelector<HTMLElement>("[data-testid='material-detail'] [data-scroll-root]");
+      const next = document.querySelector<HTMLElement>(".item-pane");
       if (!next || next === scroller) return;
       scroller?.removeEventListener("scroll", onScroll);
       scroller = next;
