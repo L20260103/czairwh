@@ -97,6 +97,7 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | `employees` | name, active, sort |
 | `app_settings` | `last_operator`, `common_items` |
 | `storage_locations`, `material_locations` | map cells and what sits in them |
+| `custom_receipts` | PO number, supplier, job or site, description, quantity, received date, operator, note, location, status (`in_warehouse` or `issued`), and the issued date, job, and taker. These rows are not materials and do not change stock. |
 
 Row level security is on. `anon` and `authenticated` can read and write these tables. That is the current open policy. `supabase/authenticated-only.sql` is the later lock-down and must not be run until login exists.
 

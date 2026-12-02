@@ -535,14 +535,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#f6f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
-      <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
-        <div className="hidden w-[4.75rem] md:block lg:hidden" aria-hidden />
+      <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[5.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
+        <div className="hidden w-[5.75rem] md:block lg:hidden" aria-hidden />
         <nav
           data-scroll-root=""
-          className="fold-rail fixed top-0 left-0 z-30 hidden h-dvh max-h-dvh w-[4.75rem] min-h-0 flex-col items-stretch gap-1 overflow-y-auto overscroll-contain px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[max(7.5rem,env(safe-area-inset-bottom)+6rem)] touch-pan-y md:flex lg:hidden"
+          className="fold-rail fixed top-0 left-0 z-30 hidden h-dvh max-h-dvh w-[5.75rem] min-h-0 flex-col items-stretch gap-0.5 overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] touch-pan-y md:flex lg:hidden"
           aria-label="Sections"
         >
-          <Logo compact className="mx-auto mb-2" />
+          <Logo compact className="mx-auto mt-1 mb-1 size-8 shrink-0" />
           {PHONE_TABS.concat(MORE_ITEMS).map((item) => {
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
@@ -552,12 +552,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "fold-tab flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium leading-tight",
+                  "fold-tab flex h-9 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 font-medium",
                   active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c]",
                 )}
               >
-                <Icon className="size-5 shrink-0" strokeWidth={1.75} />
-                {item.label}
+                <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                <span className="max-w-full whitespace-nowrap text-[10px] leading-none tracking-tight">{item.label}</span>
               </Link>
             );
           })}
@@ -676,7 +676,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
             <div key={pathname} className="app-rise">
               {drilled ? null : (
-                <p aria-hidden className="app-large-title pt-1 pb-3 text-[32px] leading-none font-bold tracking-tight text-[#1c3144] lg:hidden">{title}</p>
+                <p aria-hidden className="app-large-title pt-1 pb-3 text-[32px] leading-none font-bold tracking-tight text-[#1c1c1e] lg:hidden">{title}</p>
               )}
               {children}
             </div>

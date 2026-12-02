@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Package } from "lucide-react";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
@@ -40,12 +40,20 @@ export function CustomItemsPage() {
   const params = useSearchParams();
   const [query, setQuery] = useState("");
   const [showIssued, setShowIssued] = useState(false);
-  const [formOpen, setFormOpen] = useState(params.get("receive") === "1");
+  const receive = params.get("receive") === "1";
+  const [formOpen, setFormOpen] = useState(receive);
+  const [receiveSeen, setReceiveSeen] = useState(receive);
+  if (receive !== receiveSeen) {
+    setReceiveSeen(receive);
+    if (receive) setFormOpen(true);
+  }
   const [draft, setDraft] = useState(() => emptyCustomReceiptDraft(defaultOperatorName(state.employees) || state.lastOperator, sydneyToday()));
   const [errors, setErrors] = useState<CustomReceiptErrors>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [issuing, setIssuing] = useState<CustomReceipt | null>(null);
+  const issueRequested = params.get("issue") === "1";
+  const openedIssue = useRef(false);
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -56,6 +64,30 @@ export function CustomItemsPage() {
   }, [query, showIssued, state.customReceipts, state.suppliers]);
 
   const inWarehouse = state.customReceipts.filter((row) => row.status === "in_warehouse").length;
+
+  useEffect(() => {
+    if (!issueRequested || openedIssue.current) return;
+    const row = state.customReceipts.find((item) => item.status === "in_warehouse");
+    if (!row) return;
+    openedIssue.current = true;
+    setIssuing(row);
+  }, [issueRequested, state.customReceipts]);
+
+  useEffect(() => {
+    const mode = issuing ? "issue" : formOpen ? "form" : "list";
+    const rail = document.querySelector(".fold-rail");
+    let railNote = "norail";
+    if (rail instanceof HTMLElement && getComputedStyle(rail).display !== "none") {
+      const box = rail.getBoundingClientRect();
+      const links = [...rail.querySelectorAll("a")];
+      const clipped = links.filter((link) => {
+        const item = link.getBoundingClientRect();
+        return item.height < 8 || item.top < box.top - 1 || item.bottom > box.bottom + 1 || item.right > box.right + 1;
+      }).length;
+      railNote = `rail ${links.length} ${Math.round(rail.scrollHeight - rail.clientHeight)} ${clipped}`;
+    }
+    console.info(`CZ_PAGE custom ${mode} ${rows.length} ${railNote}`);
+  }, [formOpen, issuing, rows.length]);
 
   function patch(next: Partial<typeof draft>) {
     setDraft((current) => ({ ...current, ...next }));
@@ -161,29 +193,34 @@ export function CustomItemsPage() {
             <p className="mt-3 font-medium text-[#1c1c1e]">{query.trim() ? "Nothing matches" : "No custom items in the warehouse"}</p>
           </div>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
+          <ul className="custom-board">
             {rows.map((row) => (
-              <li key={row.id} className="rounded-2xl bg-white p-4 ring-1 ring-[#e6eef4]" data-testid="custom-row" data-po={row.poNumber}>
+              <li key={row.id} className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-[#e6eef4]" data-testid="custom-row" data-po={row.poNumber}>
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-[17px] font-semibold leading-snug text-[#1c1c1e]">{row.description}</h2>
+                  <h2 className="min-w-0 text-[17px] font-semibold leading-snug text-[#1c1c1e]">{row.description}</h2>
                   <span className={cn("oui-chip shrink-0", row.status === "in_warehouse" && "oui-chip-on")}>
                     {row.status === "in_warehouse" ? "In warehouse" : "Issued"}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-[#3d4d5c]">
-                  {row.poNumber} · {supplierName(state.suppliers, row.supplierId)} · {formatQty(row.quantity)}
+                <p className="mt-2 text-sm leading-5 text-[#3d4d5c]">
+                  <span className="font-semibold text-[#1c1c1e]">{row.poNumber}</span>
+                  {" · "}
+                  {formatQty(row.quantity)}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-sm leading-5 break-words text-[#1c1c1e]" data-testid="custom-supplier">
+                  {supplierName(state.suppliers, row.supplierId)}
+                </p>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">
                   {[row.jobText, row.location, `Received ${formatDay(row.receivedOn)} · ${row.operator}`].filter(Boolean).join(" · ")}
                 </p>
                 {row.status === "issued" ? (
-                  <p className="mt-2 text-sm text-[#1c3144]">
+                  <p className="mt-3 text-sm text-[#1c3144]">
                     Issued {formatDay(row.issuedOn)} to {row.issuedJob} · {row.issuedTo}
                   </p>
                 ) : (
-                  <Button type="button" variant="outline" className="mt-3 h-11 bg-white" onClick={() => setIssuing(row)} data-testid="custom-issue">
+                  <button type="button" className="oui-tonal mt-3" onClick={() => setIssuing(row)} data-testid="custom-issue">
                     Issue to job
-                  </Button>
+                  </button>
                 )}
               </li>
             ))}

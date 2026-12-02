@@ -251,15 +251,70 @@ drive() {
   sleep 1
 }
 
+wait_page() {
+  local marker="$1" file="$2"
+  local i
+  for i in $(seq 1 40); do
+    dismiss_anr
+    adb logcat -d > "$file" || true
+    if grep -q "$marker" "$file"; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Missing marker: $marker"
+  tail -n 80 "$file" || true
+  return 1
+}
+
+# Cold start on a hash. A second start without the extra used to drop the route and leave the dashboard up.
+open_route() {
+  local name="$1" route="$2" marker="$3" file="$4"
+  adb shell am force-stop com.czair.warehouse
+  adb logcat -c || true
+  adb shell am start -W -n com.czair.warehouse/.MainActivity --es cz_route "$route"
+  wait_page "$marker" "${name}-logcat.txt"
+  sleep 1
+  capture "$file"
+}
+
+assert_custom_list() {
+  local name="$1" expect_rail="$2"
+  python3 - "$name" "$expect_rail" "${name}-logcat.txt" << 'PY'
+import re, sys
+name, expect_rail, path = sys.argv[1:]
+text = open(path, encoding="utf-8", errors="replace").read()
+counts = [int(item) for item in re.findall(r"CZ_PAGE custom list (\d+)", text)]
+print(name, "custom list counts", counts[-6:])
+if not counts or max(counts) < 2:
+    raise SystemExit(f"{name}: expected both live custom receipts, saw {counts}")
+rails = re.findall(r"CZ_PAGE custom list \d+ (rail \d+ \d+ \d+|norail)", text)
+print(name, "rail samples", rails[-4:])
+if expect_rail == "rail":
+    if not any(item.startswith("rail 14 0 0") for item in rails):
+        raise SystemExit(f"{name}: fold rail did not fit every destination ({rails[-4:]})")
+else:
+    if not any(item == "norail" for item in rails):
+        raise SystemExit(f"{name}: phone layout should not show the fold rail ({rails[-4:]})")
+print(f"{name}: custom list ok")
+PY
+}
+
 capture_custom() {
-  local name="$1" width="$2" height="$3" density="$4"
+  local name="$1" width="$2" height="$3" density="$4" rail="$5"
   adb shell wm size "${width}x${height}"
   adb shell wm density "$density"
   sleep 1
-  adb shell "am start -n com.czair.warehouse/.MainActivity --es cz_route '#/custom'"
-  sleep 2
-  focus_app "$name"
-  capture "${name}-custom.png"
+  open_route "$name" "#/custom" "CZ_PAGE custom list" "${name}-custom.png"
+  assert_custom_list "$name" "$rail"
+}
+
+capture_custom_extra() {
+  local name="$1" width="$2" height="$3" density="$4" route="$5" marker="$6" file="$7"
+  adb shell wm size "${width}x${height}"
+  adb shell wm density "$density"
+  sleep 1
+  open_route "$name" "$route" "$marker" "$file"
 }
 
 sweep() {
@@ -276,10 +331,14 @@ drive fold 2176 1812 420 fold
 drive cover 904 2316 320 phone
 drive pda 720 1440 320 phone
 
-capture_custom phone 1080 2400 420
-capture_custom fold 2176 1812 420
-capture_custom cover 904 2316 320
-capture_custom pda 720 1440 320
+capture_custom phone 1080 2400 420 phone
+capture_custom fold 2176 1812 420 rail
+capture_custom cover 904 2316 320 phone
+capture_custom pda 720 1440 320 phone
+capture_custom_extra phone-form 1080 2400 420 "#/custom?receive=1" "CZ_PAGE custom form" phone-custom-form.png
+capture_custom_extra phone-issue 1080 2400 420 "#/custom?issue=1" "CZ_PAGE custom issue" phone-custom-issue.png
+capture_custom_extra fold-form 2176 1812 420 "#/custom?receive=1" "CZ_PAGE custom form" fold-custom-form.png
+capture_custom_extra fold-issue 2176 1812 420 "#/custom?issue=1" "CZ_PAGE custom issue" fold-custom-issue.png
 
 sweep phone 1080 2400 420
 sweep fold 2176 1812 420
@@ -293,8 +352,10 @@ drive dark-fold 2176 1812 420 fold
 drive dark-cover 904 2316 320 phone
 drive dark-pda 720 1440 320 phone
 
-capture_custom dark-phone 1080 2400 420
-capture_custom dark-fold 2176 1812 420
+capture_custom dark-phone 1080 2400 420 phone
+capture_custom dark-fold 2176 1812 420 rail
+capture_custom dark-cover 904 2316 320 phone
+capture_custom dark-pda 720 1440 320 phone
 
 sweep dark-phone 1080 2400 420
 sweep dark-fold 2176 1812 420

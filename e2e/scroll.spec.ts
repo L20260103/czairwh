@@ -177,12 +177,11 @@ test.describe("touch scrolling", () => {
     expect(pane && row).toBeTruthy();
     expect(row!.x + row!.width).toBeLessThanOrEqual(pane!.x - 8);
     const rail = page.locator(".fold-rail");
-    await rail.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    const scanner = await rail.getByRole("link", { name: "Scanner" }).boundingBox();
+    const fitted = await rail.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(fitted).toBeLessThanOrEqual(1);
+    const custom = await rail.getByRole("link", { name: "Custom items" }).boundingBox();
     const railBox = await rail.boundingBox();
-    expect(scanner && railBox && scanner.y + scanner.height).toBeLessThanOrEqual(railBox.y + railBox.height + 1);
+    expect(custom && railBox && custom.y >= railBox.y - 1 && custom.y + custom.height <= railBox.y + railBox.height + 1).toBeTruthy();
     await page.screenshot({ path: "test-results/screens/fold-item-after.png" });
     await page.getByRole("button", { name: "Specs" }).click();
     const heroBefore = await page.locator(".oui-detail-hero").boundingBox();
