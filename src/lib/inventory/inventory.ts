@@ -47,6 +47,7 @@ export function createEmptyState(): InventoryState {
     lastOperator: "",
     commonItems: [],
     restockLogs: [],
+    customReceipts: [],
   };
 }
 

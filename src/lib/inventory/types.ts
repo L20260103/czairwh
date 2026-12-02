@@ -86,6 +86,24 @@ export interface DerivedMovement extends Movement {
   derivedAfter: number;
 }
 
+/** A custom-made piece. It is not a material and does not change stock on hand. */
+export interface CustomReceipt {
+  id: string;
+  poNumber: string;
+  supplierId: string;
+  jobText: string;
+  description: string;
+  quantity: number;
+  receivedOn: string;
+  operator: string;
+  note: string;
+  status: "in_warehouse" | "issued";
+  issuedOn: string;
+  issuedJob: string;
+  issuedTo: string;
+  location: string;
+}
+
 /** 公司员工。操作人和领用人从在职名单里选，流水里仍只存姓名。 */
 export interface Employee {
   id: string;
@@ -107,6 +125,8 @@ export interface InventoryState {
   commonItems: string[];
   /** Every restock flag and tick. Completed rows stay after the product is flagged again. */
   restockLogs: RestockLog[];
+  /** Custom-made receipts. Never included in stock on hand. */
+  customReceipts: CustomReceipt[];
 }
 
 /** 记账表单的原始输入（数量是字符串）。 */

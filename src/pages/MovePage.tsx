@@ -8,6 +8,7 @@ import { materialName } from "@/lib/format";
 import { movementsNewestFirst } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
 import { Link, useSearchParams } from "@/lib/router";
+import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
 function parseMovementType(value: string | null): MovementType {
@@ -40,6 +41,13 @@ function MovePageContent({ initialType, initialMaterialId }: { initialType: Move
   return (
     <div>
       <PageHeader title="Stock" />
+      {initialType === "receipt" ? (
+        <p className="mb-3 text-sm">
+          <Link href="/custom?receive=1" className={cn("font-medium text-[#12609e]")} data-testid="custom-receipt-link">
+            Custom-made item, not a catalogue product
+          </Link>
+        </p>
+      ) : null}
       <MovementForm
         initialType={initialType}
         initialMaterialId={initialMaterialId}

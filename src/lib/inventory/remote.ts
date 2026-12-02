@@ -8,6 +8,7 @@ import type {
   Movement,
   MovementTextDraft,
   MovementType,
+  CustomReceipt,
   RestockLog,
   Supplier,
   SupplierProduct,
@@ -28,6 +29,8 @@ const SUPPLIER_COLUMNS = "id, name, contact, notes, updated_at";
 const OFFER_COLUMNS =
   "id, material_id, supplier_id, supplier_code, supplier_product_name, price_ex_gst, currency, notes, updated_at";
 const EMPLOYEE_COLUMNS = "id, name, active, sort_order, created_at";
+const CUSTOM_RECEIPT_COLUMNS =
+  "id, po_number, supplier_id, job_text, description, quantity, received_on, operator, note, status, issued_on, issued_job, issued_to, location";
 
 type DbError = { message: string; code?: string };
 
@@ -198,6 +201,72 @@ function mapMovement(value: unknown): Movement {
   };
 }
 
+function mapCustomReceipt(value: unknown): CustomReceipt {
+  const row = asRecord(value, "Custom receipt");
+  const status = row.status === "issued" ? "issued" : "in_warehouse";
+  return {
+    id: asString(row.id, "Custom receipt"),
+    poNumber: asString(row.po_number, "PO number"),
+    supplierId: asString(row.supplier_id, "Supplier"),
+    jobText: asOptionalString(row.job_text),
+    description: asString(row.description, "Description"),
+    quantity: asNumber(row.quantity, "Quantity"),
+    receivedOn: asString(row.received_on, "Received date").slice(0, 10),
+    operator: asString(row.operator, "Operator"),
+    note: asOptionalString(row.note),
+    status,
+    issuedOn: row.issued_on == null ? "" : asString(row.issued_on, "Issued date").slice(0, 10),
+    issuedJob: asOptionalString(row.issued_job),
+    issuedTo: asOptionalString(row.issued_to),
+    location: asOptionalString(row.location),
+  };
+}
+
+function missingCustomSchema(error: DbError | null): boolean {
+  const message = error?.message ?? "";
+  return message.includes("custom_receipts") && (message.includes("schema cache") || message.includes("does not exist") || message.includes("Could not find"));
+}
+
+export async function insertCustomReceipt(
+  receipt: Omit<CustomReceipt, "status" | "issuedOn" | "issuedJob" | "issuedTo"> & { id: string },
+): Promise<{ ok: true } | RemoteFailure> {
+  const { error } = await supabase.from("custom_receipts").insert({
+    id: receipt.id,
+    po_number: receipt.poNumber,
+    supplier_id: receipt.supplierId,
+    job_text: receipt.jobText,
+    description: receipt.description,
+    quantity: receipt.quantity,
+    received_on: receipt.receivedOn,
+    operator: receipt.operator,
+    note: receipt.note,
+    location: receipt.location,
+    status: "in_warehouse",
+  });
+  if (error) return failure(error, "Could not save this custom receipt");
+  return { ok: true };
+}
+
+export async function issueCustomReceipt(
+  id: string,
+  issue: Pick<CustomReceipt, "issuedOn" | "issuedJob" | "issuedTo" | "note">,
+): Promise<{ ok: true } | RemoteFailure> {
+  const { error } = await supabase
+    .from("custom_receipts")
+    .update({
+      status: "issued",
+      issued_on: issue.issuedOn,
+      issued_job: issue.issuedJob,
+      issued_to: issue.issuedTo,
+      note: issue.note,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("status", "in_warehouse");
+  if (error) return failure(error, "Could not issue this custom item");
+  return { ok: true };
+}
+
 export type RemoteFailure = { ok: false; error: string; code?: string };
 
 /** PostgREST 默认单次最多返回 1000 行。range 两端都包含，所以一页是 from .. from+999。 */
@@ -276,7 +345,7 @@ function failure(error: DbError, fallback: string): RemoteFailure {
 
 export async function loadRemoteState(): Promise<{ ok: true; state: InventoryState } | RemoteFailure> {
   // 七张表同时翻页。每一张表内部按顺序要下一页，直到短页。
-  const [categories, materials, suppliers, offers, movements, employees, settings, restockLogs] = await Promise.all([
+  const [categories, materials, suppliers, offers, movements, employees, settings, restockLogs, customReceipts] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from("categories")
@@ -302,6 +371,9 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     fetchAllRows((from, to) =>
       supabase.from("restock_log").select(RESTOCK_LOG_COLUMNS).order("flagged_at", { ascending: false }).order("id").range(from, to),
     ),
+    fetchAllRows((from, to) =>
+      supabase.from("custom_receipts").select(CUSTOM_RECEIPT_COLUMNS).order("received_on", { ascending: false }).order("id").range(from, to),
+    ),
   ]);
   const restockSchemaMissing = missingRestockSchema(materials.error) || missingRestockSchema(restockLogs.error);
   const materialRows: Page<unknown> = restockSchemaMissing
@@ -310,6 +382,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
       )
     : materials;
   const logRows: Page<unknown> = restockSchemaMissing ? { data: [], error: null } : restockLogs;
+  const customRows: Page<unknown> = missingCustomSchema(customReceipts.error) ? { data: [], error: null } : customReceipts;
   const firstError =
     categories.error ??
     materialRows.error ??
@@ -318,7 +391,8 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     movements.error ??
     employees.error ??
     settings.error ??
-    logRows.error;
+    logRows.error ??
+    customRows.error;
   if (firstError) return failure(firstError, "Could not read shared inventory");
   try {
     const settingRows = (settings.data ?? []) as { setting_key?: unknown; setting_value?: unknown }[];
@@ -336,6 +410,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
         lastOperator: typeof last?.setting_value === "string" ? last.setting_value : "",
         commonItems: parseCommonItems(common?.setting_value),
         restockLogs: (logRows.data ?? []).map(mapRestockLog),
+        customReceipts: (customRows.data ?? []).map(mapCustomReceipt),
       },
     };
   } catch (error) {
