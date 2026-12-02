@@ -4,13 +4,24 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- The opened Fold rail fits every destination, including Custom items, on the short unfolded screen. It still scrolls when the window is shorter than the list.
+- Custom item cards show the full supplier name, on its own line.
+- The warehouse filter, the status, and Issue to job use the same chips and tonal button on desktop as on the phone.
+- A custom item card uses the full row, and two cards sit side by side only when the screen is wide enough.
+- Page content no longer fades in, so the title stays solid.
+
+## Pull request 70
+
 - Custom-made pieces can be received against a PO number without becoming products. They have their own list, and can later be issued to a job.
+
+## Pull request 69
+
 - Desktop search and filter bars sit fully above the first line. Inventory's count and the warehouse map's location count are no longer hidden under them.
 - Opening Stock, Receipt, Issue, or Return no longer focuses the search box, so the keyboard does not cover the form and the page can scroll.
-- Item tabs scroll with the page, so spec rows never show through them. On an opened Fold the detail column scrolls as one piece, the list keeps a gutter beside the pane, and the side rail scrolls to every section.
+- Item tabs scroll with the page, so spec rows never show through them. On an opened Fold the detail column scrolls as one piece, and the list keeps a gutter beside the pane.
 - A finger can scroll every screen. Pull to refresh only takes over a deliberate downward pull from the top, so it no longer cancels a normal scroll.
 - Material names wrap to two lines in Common, Recent, Products, Stock, and search results, and to three lines on the item hero, so the size stays visible.
-- The opened Fold rail has no light edge in dark mode, uses a map pin, and scrolls so every section can be reached.
+- The opened Fold rail has no light edge in dark mode and uses a map pin.
 - An item name stays in the hero until the page scrolls, and common items read as rows with a quantity and a chevron.
 
 ## Pull request 65

@@ -14,6 +14,11 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private final android.os.Handler routeHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private String pendingRoute = "";
+    private int routeAttempt = 0;
+    private boolean routeRetryPosted = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -87,13 +92,39 @@ public class MainActivity extends BridgeActivity {
     private void applyDebugRoute(Intent intent) {
         if (intent == null || (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
         String route = intent.getStringExtra("cz_route");
-        if (route == null || route.isEmpty() || getBridge() == null || getBridge().getWebView() == null) return;
-        intent.removeExtra("cz_route");
+        if (route == null || route.isEmpty()) return;
+        if (!route.equals(pendingRoute)) {
+            pendingRoute = route;
+            routeAttempt = 0;
+        }
+        if (getBridge() == null || getBridge().getWebView() == null) {
+            scheduleDebugRoute(intent);
+            return;
+        }
         String quoted = org.json.JSONObject.quote(route);
         getBridge().getWebView().evaluateJavascript(
-            "location.hash=" + quoted + "; setTimeout(function(){ window.scrollTo(0,0); document.querySelectorAll('[data-scroll-root]').forEach(function(node){ node.scrollTop=0; }); window.__czReportScroll && window.__czReportScroll(); }, 700);",
-            null
+            "(function(){var root=document.getElementById('root');if(!root||!root.firstElementChild)return 'wait';if(location.hash!==" + quoted + "){location.hash=" + quoted + ";}setTimeout(function(){window.scrollTo(0,0);document.querySelectorAll('[data-scroll-root]').forEach(function(node){node.scrollTop=0;});window.__czReportScroll&&window.__czReportScroll();},400);return location.hash;})()",
+            value -> {
+                String raw = value == null ? "" : value.replace("\"", "");
+                if (route.equals(raw)) {
+                    intent.removeExtra("cz_route");
+                    pendingRoute = "";
+                    routeAttempt = 0;
+                    return;
+                }
+                scheduleDebugRoute(intent);
+            }
         );
+    }
+
+    private void scheduleDebugRoute(Intent intent) {
+        if (routeRetryPosted || routeAttempt > 25) return;
+        routeAttempt += 1;
+        routeRetryPosted = true;
+        routeHandler.postDelayed(() -> {
+            routeRetryPosted = false;
+            applyDebugRoute(intent);
+        }, 400);
     }
 
     private boolean isEmulator() {
