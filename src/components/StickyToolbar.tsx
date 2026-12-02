@@ -39,7 +39,8 @@ export function useElementHeightVar(name: `--${string}`) {
  * 列表页的搜索 / 筛选条。position: sticky，贴在应用顶栏下面。
  * 背景用不透明的页面色，避免行滚到条下面时透出来。
  * z-20：高于表格行和表头（z-10），低于顶栏（z-30）以及对话框、下拉（z-50 / z-80）。
- * 祖先不能是 overflow: hidden/auto，否则吸顶会失效。
+ * 祖先不能是 overflow: hidden/auto，否则吸顶参照的是那一层而不是页面，top 会把条往下压到正文上。
+ * main 用 overflow-x: clip，避免变成滚动容器。
  */
 export function StickyToolbar({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useElementHeightVar("--sticky-toolbar-height");
@@ -49,7 +50,10 @@ export function StickyToolbar({ children, className }: { children: ReactNode; cl
       ref={ref}
       data-slot="sticky-toolbar"
       data-testid="sticky-toolbar"
-      className={cn("z-20 min-w-0 border-b border-[#e8f1f6] bg-white pt-2 pb-3 max-lg:relative max-lg:mb-3 lg:sticky", className)}
+      className={cn(
+        "z-20 min-w-0 border-b border-[#e8f1f6] bg-white pt-2 pb-3 max-lg:relative max-lg:mb-3 lg:sticky lg:mb-3",
+        className,
+      )}
       style={{ top: "calc(var(--app-frame-inset, 0px) + var(--app-header-offset, 0px) - 1px)" }}
     >
       {children}

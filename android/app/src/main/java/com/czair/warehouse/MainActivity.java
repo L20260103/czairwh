@@ -1,8 +1,10 @@
 package com.czair.warehouse;
 
+import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -14,6 +16,9 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            android.webkit.WebView.setWebContentsDebuggingEnabled(true);
+        }
         setTheme(R.style.AppTheme_NoActionBar);
         supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
         registerPlugin(ScannerPlugin.class);
@@ -25,8 +30,16 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        applyDebugRoute(intent);
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
+        applyDebugRoute(getIntent());
         applySystemBars();
         paintOpaqueBackground();
         if (getBridge() != null && getBridge().getWebView() != null) {
@@ -71,6 +84,18 @@ public class MainActivity extends BridgeActivity {
     }
 
     /** Hardware WebView layers screenshot as black on the emulator GPU. Real devices stay accelerated. */
+    private void applyDebugRoute(Intent intent) {
+        if (intent == null || (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+        String route = intent.getStringExtra("cz_route");
+        if (route == null || route.isEmpty() || getBridge() == null || getBridge().getWebView() == null) return;
+        intent.removeExtra("cz_route");
+        String quoted = org.json.JSONObject.quote(route);
+        getBridge().getWebView().evaluateJavascript(
+            "location.hash=" + quoted + "; setTimeout(function(){ window.scrollTo(0,0); document.querySelectorAll('[data-scroll-root]').forEach(function(node){ node.scrollTop=0; }); window.__czReportScroll && window.__czReportScroll(); }, 700);",
+            null
+        );
+    }
+
     private boolean isEmulator() {
         String fingerprint = Build.FINGERPRINT == null ? "" : Build.FINGERPRINT;
         String model = Build.MODEL == null ? "" : Build.MODEL;

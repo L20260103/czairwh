@@ -318,7 +318,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (scroller) setCompactTitle(scroller.scrollTop > 28);
     };
     const attach = window.setInterval(() => {
-      const next = document.querySelector<HTMLElement>("[data-testid='material-detail'] .overflow-y-auto");
+      const next = document.querySelector<HTMLElement>("[data-testid='material-detail'] [data-scroll-root]");
       if (!next || next === scroller) return;
       scroller?.removeEventListener("scroll", onScroll);
       scroller = next;
@@ -533,8 +533,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-[#f6f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
       <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[4.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
+        <div className="hidden w-[4.75rem] md:block lg:hidden" aria-hidden />
         <nav
-          className="fold-rail sticky top-0 hidden h-dvh max-h-dvh min-h-0 flex-col items-stretch gap-1 self-start overflow-y-auto overscroll-contain px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[max(5.5rem,env(safe-area-inset-bottom)+4.5rem)] md:flex lg:hidden"
+          data-scroll-root=""
+          className="fold-rail fixed top-0 left-0 z-30 hidden h-dvh max-h-dvh w-[4.75rem] min-h-0 flex-col items-stretch gap-1 overflow-y-auto overscroll-contain px-2 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[max(7.5rem,env(safe-area-inset-bottom)+6rem)] touch-pan-y md:flex lg:hidden"
           aria-label="Sections"
         >
           <Logo compact className="mx-auto mb-2" />
@@ -662,7 +664,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 overflow-x-hidden px-4 py-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-8 lg:px-8 lg:py-5 lg:pb-10">
+          <main className="min-w-0 overflow-x-clip px-4 py-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-20 lg:px-8 lg:py-5 lg:pb-10">
             <PullToRefresh
               enabled
               onRefresh={async () => {

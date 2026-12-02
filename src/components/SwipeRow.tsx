@@ -76,7 +76,7 @@ export function SwipeRow({ actions, children, className }: { actions: SwipeActio
   }, [actions.length, width]);
 
   return (
-    <div className={cn("relative overflow-hidden rounded-xl", className)}>
+    <div className={cn("relative touch-pan-y overflow-hidden rounded-xl", className)}>
       <div className="absolute inset-y-0 right-0 flex">
         {actions.map((action) => (
           <button
