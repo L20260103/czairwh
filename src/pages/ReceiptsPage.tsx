@@ -6,6 +6,7 @@ import { FormField, PageHeader } from "@/components/common";
 import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { supplierName, defaultOperatorName } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
@@ -25,15 +26,35 @@ function sydneyToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
 }
 
-function formatDay(value: string): string {
-  if (!value) return "";
+function isoToAu(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
   const [year, month, day] = value.split("-");
-  if (!year || !month || !day) return value;
-  return `${Number(day)} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(month) - 1] ?? month} ${year}`;
+  return `${day}/${month}/${year}`;
 }
 
-function placeLine(row: PoReceipt): string {
-  return [row.jobNumber, row.siteAddress].filter(Boolean).join(" · ");
+function auToIso(value: string): string {
+  const match = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return "";
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+  const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const check = new Date(`${iso}T00:00:00Z`);
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() + 1 !== month || check.getUTCDate() !== day) return "";
+  return iso;
+}
+
+function useWideScreen(): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const apply = () => setWide(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+  return wide;
 }
 
 export function ReceiptsPage() {
@@ -41,7 +62,9 @@ export function ReceiptsPage() {
   const params = useSearchParams();
   const [query, setQuery] = useState("");
   const [supplierId, setSupplierId] = useState("");
-  const [receivedOn, setReceivedOn] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const wide = useWideScreen();
   const [formOpen, setFormOpen] = useState(params.get("receive") === "1");
   const [receiveSeen, setReceiveSeen] = useState(params.get("receive") === "1");
   const receive = params.get("receive") === "1";
@@ -60,10 +83,11 @@ export function ReceiptsPage() {
     const needle = query.trim().toLowerCase();
     return state.poReceipts
       .filter((row) => !supplierId || row.supplierId === supplierId)
-      .filter((row) => !receivedOn || row.receivedOn === receivedOn)
+      .filter((row) => !fromDate || row.receivedOn >= fromDate)
+      .filter((row) => !toDate || row.receivedOn <= toDate)
       .filter((row) => !needle || poReceiptHaystack(row, supplierName(state.suppliers, row.supplierId)).includes(needle))
       .sort((a, b) => b.receivedOn.localeCompare(a.receivedOn) || b.createdAt.localeCompare(a.createdAt) || a.poNumber.localeCompare(b.poNumber));
-  }, [query, receivedOn, supplierId, state.poReceipts, state.suppliers]);
+  }, [fromDate, query, supplierId, toDate, state.poReceipts, state.suppliers]);
 
   const selectedId = params.get("id");
   const selectedPo = params.get("po");
@@ -84,6 +108,12 @@ export function ReceiptsPage() {
     }
     console.info(`CZ_PAGE receipts ${mode} ${detail ? 1 : rows.length} ${railNote}`);
   }, [detail, formOpen, rows.length]);
+
+  useEffect(() => {
+    if (!formOpen) return;
+    const timer = window.setTimeout(() => document.getElementById("receipt-po")?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [formOpen]);
 
   function patch(next: Partial<typeof draft>) {
     setDraft((current) => ({ ...current, ...next }));
@@ -149,87 +179,91 @@ export function ReceiptsPage() {
           aria-label="Search receipts"
           data-testid="receipt-search"
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <OptionSelect
-            label="Supplier"
-            value={supplierId}
-            onChange={setSupplierId}
-            options={[{ value: "", label: "All suppliers" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
-          />
-          <Input
-            type="date"
-            value={receivedOn}
-            onChange={(event) => setReceivedOn(event.target.value)}
-            aria-label="Received on"
-            className="h-11 w-auto bg-white"
-            data-testid="receipt-date"
-          />
-          <Button type="button" className="ml-auto h-11" onClick={() => setFormOpen((open) => !open)} data-testid="receipt-record">
-            {formOpen ? "Close" : "Record PO received"}
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-40 flex-1">
+            <OptionSelect
+              label="Supplier"
+              value={supplierId}
+              onChange={setSupplierId}
+              options={[{ value: "", label: "All suppliers" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
+            />
+          </div>
+          <AuDateField label="From" value={fromDate} onChange={setFromDate} testId="receipt-from" />
+          <AuDateField label="To" value={toDate} onChange={setToDate} testId="receipt-to" />
+          <Button type="button" className="ml-auto h-11" onClick={() => setFormOpen(true)} data-testid="receipt-record">
+            Record PO received
           </Button>
         </div>
-        {formOpen ? (
-          <form
-            className="grid gap-3 rounded-2xl bg-white p-4 ring-1 ring-[#e6eef4]"
-            data-testid="receipt-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void saveReceipt();
-            }}
+        <Sheet open={formOpen} onOpenChange={setFormOpen}>
+          <SheetContent
+            side={wide ? "right" : "bottom"}
+            className={wide ? "w-[min(32rem,100%)] max-w-none sm:max-w-none" : "rounded-t-3xl"}
           >
-            <h2 className="text-base font-semibold text-[#1c1c1e]">Record PO received</h2>
-            <FormField label="PO number" htmlFor="receipt-po" error={errors.poNumber}>
-              <Input id="receipt-po" value={draft.poNumber} onChange={(event) => patch({ poNumber: event.target.value })} data-testid="receipt-po" />
-            </FormField>
-            <FormField label="Supplier (optional)">
-              <OptionSelect
-                label="Supplier"
-                value={draft.supplierId}
-                onChange={(next) => patch({ supplierId: next })}
-                options={[{ value: "", label: "No supplier" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
-              />
-            </FormField>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <SheetHeader>
+              <SheetTitle>Record PO received</SheetTitle>
+              <SheetDescription>Nothing is added to stock.</SheetDescription>
+            </SheetHeader>
+            <form
+              className="receipt-form grid gap-3 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+              data-testid="receipt-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveReceipt();
+              }}
+            >
+              <FormField label="PO number *" htmlFor="receipt-po" error={errors.poNumber}>
+                <Input id="receipt-po" value={draft.poNumber} onChange={(event) => patch({ poNumber: event.target.value })} placeholder="e.g. PO12345" aria-required autoFocus data-testid="receipt-po" />
+              </FormField>
+              <FormField label="Supplier (optional)">
+                <OptionSelect
+                  label="Supplier"
+                  value={draft.supplierId}
+                  onChange={(next) => patch({ supplierId: next })}
+                  options={[{ value: "", label: "No supplier" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
+                />
+              </FormField>
               <FormField label="Job number (optional)" htmlFor="receipt-job" error={errors.jobNumber}>
-                <Input id="receipt-job" value={draft.jobNumber} onChange={(event) => patch({ jobNumber: event.target.value })} placeholder="JB13037" data-testid="receipt-job" />
+                <Input id="receipt-job" value={draft.jobNumber} onChange={(event) => patch({ jobNumber: event.target.value })} placeholder="e.g. JB12345" data-testid="receipt-job" />
               </FormField>
               <FormField label="Site address (optional)" htmlFor="receipt-site" error={errors.siteAddress}>
-                <Input id="receipt-site" value={draft.siteAddress} onChange={(event) => patch({ siteAddress: event.target.value })} data-testid="receipt-site" />
+                <Input id="receipt-site" value={draft.siteAddress} onChange={(event) => patch({ siteAddress: event.target.value })} placeholder="e.g. 33 King St" data-testid="receipt-site" />
               </FormField>
-            </div>
-            <FormField label="Items (optional)" htmlFor="receipt-items" error={errors.items}>
-              <Textarea id="receipt-items" value={draft.items} onChange={(event) => patch({ items: event.target.value })} className="min-h-24" placeholder="Packing slip lines" data-testid="receipt-items" />
-            </FormField>
-            <FormField label="Packing slip or invoice (optional)" htmlFor="receipt-slip" error={errors.slipNote}>
-              <Textarea id="receipt-slip" value={draft.slipNote} onChange={(event) => patch({ slipNote: event.target.value })} placeholder="Doc or invoice number" />
-            </FormField>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Received" htmlFor="receipt-date-field" error={errors.receivedOn}>
-                <Input id="receipt-date-field" type="date" value={draft.receivedOn} onChange={(event) => patch({ receivedOn: event.target.value })} />
+              <FormField label="Items (optional)" htmlFor="receipt-items" error={errors.items}>
+                <Textarea id="receipt-items" value={draft.items} onChange={(event) => patch({ items: event.target.value })} className="min-h-24" placeholder="Packing slip lines" data-testid="receipt-items" />
               </FormField>
+              <FormField label="Packing slip or invoice (optional)" htmlFor="receipt-slip" error={errors.slipNote}>
+                <Textarea id="receipt-slip" value={draft.slipNote} onChange={(event) => patch({ slipNote: event.target.value })} placeholder="e.g. Doc 10985" />
+              </FormField>
+              <AuDateField label="Received" value={draft.receivedOn} onChange={(receivedOn) => patch({ receivedOn })} testId="receipt-received" error={errors.receivedOn} />
               <FormField label="Received by" error={errors.operator}>
                 <EmployeeNameSelect id="receipt-operator" label="Received by" value={draft.operator} onChange={(operator) => patch({ operator })} employees={state.employees} />
               </FormField>
-            </div>
-            <FormField label="Packing slip photo (optional)" error={errors.photo}>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-                data-testid="receipt-photo"
-                onChange={(event) => choosePhoto(event.target.files?.[0] ?? null)}
-              />
-              {photoPreview ? <img src={photoPreview} alt="Packing slip preview" className="mt-2 max-h-40 rounded-xl object-contain" /> : null}
-            </FormField>
-            {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
-            <Button type="submit" className="h-12" disabled={saving} data-testid="receipt-save">
-              {saving ? "Saving…" : "Save receipt"}
-            </Button>
-          </form>
-        ) : null}
+              <FormField label="Packing slip photo (optional)" error={errors.photo}>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                  data-testid="receipt-photo"
+                  className="text-sm"
+                  onChange={(event) => choosePhoto(event.target.files?.[0] ?? null)}
+                />
+                {photoPreview ? <img src={photoPreview} alt="Packing slip preview" className="mt-2 max-h-40 rounded-2xl object-contain" /> : null}
+              </FormField>
+              {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+              <div className="mt-2 flex gap-2">
+                <Button type="button" variant="outline" className="h-12 flex-1 bg-white" onClick={() => setFormOpen(false)} data-testid="receipt-cancel">
+                  Cancel
+                </Button>
+                <Button type="submit" className="h-12 flex-1" disabled={saving} data-testid="receipt-save">
+                  {saving ? "Saving…" : "Save receipt"}
+                </Button>
+              </div>
+            </form>
+          </SheetContent>
+        </Sheet>
         {rows.length === 0 ? (
-          <div className="rounded-2xl bg-white px-4 py-10 text-center ring-1 ring-[#e6eef4]">
+          <div className="receipt-card bg-white px-4 py-10 text-center ring-1 ring-[#e6eef4]">
             <Receipt className="mx-auto size-8 text-[#8aa0b0]" />
-            <p className="mt-3 font-medium text-[#1c1c1e]">{query.trim() || supplierId || receivedOn ? "Nothing matches" : "No purchase orders received yet"}</p>
+            <p className="mt-3 font-medium text-[#1c1c1e]">{query.trim() || supplierId || fromDate || toDate ? "Nothing matches" : "No purchase orders received yet"}</p>
           </div>
         ) : (
           <ul className="log-board">
@@ -237,7 +271,7 @@ export function ReceiptsPage() {
               <li key={row.id}>
                 <button
                   type="button"
-                  className="flex w-full items-start gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-[#e6eef4]"
+                  className="receipt-card flex w-full items-start gap-3 bg-white p-4 text-left ring-1 ring-[#e6eef4]"
                   data-testid="receipt-row"
                   data-po={row.poNumber}
                   onClick={() => {
@@ -245,14 +279,15 @@ export function ReceiptsPage() {
                   }}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-semibold leading-snug text-[#1c1c1e]">{row.poNumber}</span>
+                    <span className="block text-[20px] font-bold tracking-tight text-[#1c1c1e]">{row.poNumber}</span>
                     <span className="mt-1 block text-sm leading-5 break-words text-[#1c1c1e]" data-testid="receipt-supplier">
                       {row.supplierId ? supplierName(state.suppliers, row.supplierId) : "No supplier"}
                     </span>
-                    {placeLine(row) ? <span className="mt-1 block text-sm leading-5 text-[#3d4d5c]">{placeLine(row)}</span> : null}
+                    {row.jobNumber ? <span className="mt-1 block text-[15px] font-semibold text-[#12609e]">Job {row.jobNumber}</span> : null}
+                    {row.siteAddress ? <span className="mt-1 block text-[15px] font-semibold text-[#1c3144]">Site {row.siteAddress}</span> : null}
                     {row.items ? <span className="mt-1 block text-sm leading-5 whitespace-pre-line text-[#3d4d5c]">{row.items}</span> : null}
                     {row.slipNote ? <span className="mt-1 block text-sm leading-5 text-[#3d4d5c]">{row.slipNote}</span> : null}
-                    <span className="mt-1 block text-sm text-muted-foreground">Received {formatDay(row.receivedOn)} · {row.operator}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">Received {isoToAu(row.receivedOn)} · {row.operator}</span>
                   </span>
                   <ChevronRight className="mt-1 size-5 shrink-0 text-[#8aa0b0]" aria-hidden />
                 </button>
@@ -265,6 +300,49 @@ export function ReceiptsPage() {
   );
 }
 
+function AuDateField({
+  label,
+  value,
+  onChange,
+  testId,
+  error,
+}: {
+  label: string;
+  value: string;
+  onChange: (iso: string) => void;
+  testId: string;
+  error?: string;
+}) {
+  const [text, setText] = useState(isoToAu(value));
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    setText(isoToAu(value));
+  }
+  return (
+    <FormField label={label} htmlFor={testId} error={error}>
+      <Input
+        id={testId}
+        value={text}
+        inputMode="numeric"
+        placeholder="dd/mm/yyyy"
+        aria-label={label}
+        data-testid={testId}
+        className="receipt-field"
+        onChange={(event) => {
+          const next = event.target.value;
+          setText(next);
+          if (next.trim() === "") onChange("");
+          else {
+            const iso = auToIso(next);
+            if (iso) onChange(iso);
+          }
+        }}
+      />
+    </FormField>
+  );
+}
+
 function ReceiptDetail({ receipt, supplier, onBack }: { receipt: PoReceipt; supplier: string; onBack: () => void }) {
   const photo = packingSlipUrl(receipt.photoPath);
   return (
@@ -272,11 +350,12 @@ function ReceiptDetail({ receipt, supplier, onBack }: { receipt: PoReceipt; supp
       <button type="button" className="w-fit text-sm font-medium text-[#12609e]" onClick={onBack}>
         All receipts
       </button>
-      <article className="rounded-2xl bg-white p-4 ring-1 ring-[#e6eef4]">
+      <article className="receipt-card bg-white p-4 ring-1 ring-[#e6eef4]">
         <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{receipt.poNumber}</h1>
         <p className="mt-3 text-sm leading-5 text-[#1c1c1e]">{receipt.supplierId ? supplier : "No supplier"}</p>
-        {placeLine(receipt) ? <p className="mt-1 text-sm leading-5 text-[#3d4d5c]">{placeLine(receipt)}</p> : null}
-        <p className="mt-1 text-sm text-muted-foreground">Received {formatDay(receipt.receivedOn)} · {receipt.operator}</p>
+        {receipt.jobNumber ? <p className="mt-1 text-[15px] font-semibold text-[#12609e]">Job {receipt.jobNumber}</p> : null}
+        {receipt.siteAddress ? <p className="mt-1 text-[15px] font-semibold text-[#1c3144]">Site {receipt.siteAddress}</p> : null}
+        <p className="mt-1 text-sm text-muted-foreground">Received {isoToAu(receipt.receivedOn)} · {receipt.operator}</p>
         {receipt.items ? (
           <section className="mt-4">
             <h2 className="text-xs font-semibold tracking-wide text-[#8e8e93] uppercase">Items</h2>

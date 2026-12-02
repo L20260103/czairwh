@@ -28,7 +28,7 @@ const NAMES = [
   ["m22", "CZ00022", "Spin-in collar", "c2", "piece", 6, 2, "B4-1", false],
 ] as const;
 
-const tables: Record<string, unknown[]> = {
+const seedTables: Record<string, unknown[]> = {
   categories: [
     { id: "c1", name_zh: "", name_en: "Ducting", parent_id: null, sort_order: 1, created_at: now },
     { id: "c2", name_zh: "", name_en: "Fittings", parent_id: null, sort_order: 2, created_at: now },
@@ -183,6 +183,7 @@ function tableFrom(url: URL): string {
 /** Answers Supabase from memory. Nothing is sent to the live project. */
 export async function mockSupabase(page: Page) {
   const writes: string[] = [];
+  const tables = structuredClone(seedTables);
   await page.route("**://*.supabase.co/**", async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());

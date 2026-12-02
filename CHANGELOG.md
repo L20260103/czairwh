@@ -8,6 +8,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 - Receipts lists the newest delivery first and can be searched by PO, job, supplier, or address.
 - The three existing custom deliveries are the first rows: PO14931 for JB13037, PO14859 for 33 King St, Camberwell, and PO14864 with packing slip Doc 10985.
 - Custom items is removed from the navigation and from the database.
+- Receipt cards use the same corner radius as other cards. Dates are entered and shown as day/month/year. Record PO received opens as a sheet, with filled fields and Save and Cancel at the bottom.
 
 ## Pull request 72
 
