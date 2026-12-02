@@ -178,7 +178,7 @@ const seedTables: Record<string, unknown[]> = {
       tool_name: "Scissor lift",
       employee_id: "e2",
       checked_out_at: "2026-12-02T05:19:00.000Z",
-      job: "",
+      job: "JB16868",
       returned_at: null,
       note: "",
       operator: "Jack Li",

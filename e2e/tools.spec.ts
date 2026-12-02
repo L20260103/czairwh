@@ -27,6 +27,7 @@ test.describe("tool checkouts", () => {
     await expect(page.getByTestId("tool-row")).toContainText("Scissor lift");
     await expect(page.getByTestId("tool-row")).toContainText("Sam Sun");
     await expect(page.getByTestId("tool-row")).toContainText("02/12/2026 16:19");
+    await expect(page.getByTestId("tool-row")).toContainText("Job JB16868");
     await page.getByRole("button", { name: "Returned", exact: true }).click();
     await expect(page.getByText("Nothing has been returned")).toBeVisible();
     await page.goto("#/materials");

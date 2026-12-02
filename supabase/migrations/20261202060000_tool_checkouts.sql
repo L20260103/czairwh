@@ -58,7 +58,7 @@ select
   'Scissor lift',
   employees.id,
   timestamptz '2026-12-02 16:19:00 Australia/Sydney',
-  '',
+  'JB16868',
   null,
   '',
   'Jack Li'
@@ -71,3 +71,9 @@ where employees.name = 'Sam Sun'
       and existing.tool_name = 'Scissor lift'
       and existing.checked_out_at = timestamptz '2026-12-02 16:19:00 Australia/Sydney'
   );
+
+update public.tool_checkouts
+set job = 'JB16868'
+where tool_name = 'Scissor lift'
+  and checked_out_at = timestamptz '2026-12-02 16:19:00 Australia/Sydney'
+  and job = '';
