@@ -127,7 +127,10 @@ const seedTables: Record<string, unknown[]> = {
     }
     return rows;
   }),
-  employees: [{ id: "e1", name: "Jack Li", active: true, sort_order: 1, created_at: now }],
+  employees: [
+    { id: "e1", name: "Jack Li", active: true, sort_order: 1, created_at: now },
+    { id: "e2", name: "Sam Sun", active: true, sort_order: 2, created_at: now },
+  ],
   po_receipts: [
     {
       id: "pr1",
@@ -169,6 +172,19 @@ const seedTables: Record<string, unknown[]> = {
       created_at: "2026-12-02T04:55:31.955Z",
     },
   ],
+  tool_checkouts: [
+    {
+      id: "tc1",
+      tool_name: "Scissor lift",
+      employee_id: "e2",
+      checked_out_at: "2026-12-02T05:19:00.000Z",
+      job: "JB16868",
+      returned_at: null,
+      note: "",
+      operator: "Jack Li",
+      created_at: "2026-12-02T05:19:00.000Z",
+    },
+  ],
   app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
   restock_log: [],
   storage_locations: [{ code: "A1-1", zone: "A", bay: "A", col: 1, level: 1, sort: 1, notes: "" }],
@@ -207,6 +223,14 @@ export async function mockSupabase(page: Page) {
     const body = request.postDataJSON() as Record<string, unknown> | null;
     if (table === "po_receipts" && method === "POST" && body) {
       (tables.po_receipts as Record<string, unknown>[]).push({ photo_path: "", slip_note: "", items: "", job_number: "", site_address: "", created_at: new Date().toISOString(), ...body });
+    }
+    if (table === "tool_checkouts" && method === "POST" && body) {
+      (tables.tool_checkouts as Record<string, unknown>[]).push({ returned_at: null, job: "", note: "", created_at: new Date().toISOString(), ...body });
+    }
+    if (table === "tool_checkouts" && method === "PATCH" && body) {
+      const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+      const row = (tables.tool_checkouts as Record<string, unknown>[]).find((item) => item.id === id);
+      if (row) Object.assign(row, body);
     }
     await route.fulfill({
       status: 201,

@@ -48,6 +48,7 @@ export function createEmptyState(): InventoryState {
     commonItems: [],
     restockLogs: [],
     poReceipts: [],
+    toolCheckouts: [],
   };
 }
 

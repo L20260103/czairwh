@@ -1,0 +1,94 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { mockSupabase } from "./mock";
+
+async function railProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const rail = document.querySelector(".fold-rail");
+    if (!(rail instanceof HTMLElement) || getComputedStyle(rail).display === "none") return ["rail hidden"];
+    const box = rail.getBoundingClientRect();
+    const problems: string[] = [];
+    if (rail.scrollHeight - rail.clientHeight > 1) problems.push(`overflow ${rail.scrollHeight - rail.clientHeight}`);
+    for (const link of rail.querySelectorAll("a")) {
+      const item = link.getBoundingClientRect();
+      const name = (link.textContent || "").trim();
+      if (item.top < box.top - 1 || item.bottom > box.bottom + 1 || item.right > box.right + 1) problems.push(`${name} clipped`);
+    }
+    return problems;
+  });
+}
+
+test.describe("tool checkouts", () => {
+  test("shows the scissor lift as out, with Sydney time", async ({ page }) => {
+    await mockSupabase(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("#/tools");
+    await expect(page.getByTestId("tool-row")).toHaveCount(1);
+    await expect(page.getByTestId("tool-row")).toContainText("Scissor lift");
+    await expect(page.getByTestId("tool-row")).toContainText("Sam Sun");
+    await expect(page.getByTestId("tool-row")).toContainText("02/12/2026 16:19");
+    await expect(page.getByTestId("tool-row")).toContainText("Job JB16868");
+    await page.getByRole("button", { name: "Returned", exact: true }).click();
+    await expect(page.getByText("Nothing has been returned")).toBeVisible();
+    await page.goto("#/materials");
+    await expect(page.getByText("Scissor lift")).toHaveCount(0);
+  });
+
+  test("requires a tool name and can mark the lift returned", async ({ page }) => {
+    const mock = await mockSupabase(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("#/tools?new=1");
+    await expect(page.getByTestId("tool-form")).toBeVisible();
+    await page.getByTestId("tool-save").click();
+    await expect(page.getByText("Enter the tool.")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByTestId("tool-return").click();
+    await page.getByTestId("return-date").fill("02/12/2026");
+    await page.getByTestId("return-time").fill("18:00");
+    await page.getByTestId("return-save").click();
+    await expect.poll(() => mock.writes().some((line) => line.startsWith("PATCH tool_checkouts"))).toBe(true);
+  });
+
+  test("the fold rail still shows every destination including Tools", async ({ page }) => {
+    await mockSupabase(page);
+    await page.setViewportSize({ width: 829, height: 690 });
+    await page.goto("#/tools");
+    await expect(page.getByTestId("tool-row")).toBeVisible();
+    expect(await railProblems(page)).toEqual([]);
+    await expect(page.locator(".fold-rail").getByRole("link", { name: "Tools" })).toBeVisible();
+    await expect(page.locator(".fold-rail").getByRole("link", { name: "Receipts" })).toBeVisible();
+  });
+
+  test("screenshots", async ({ page }) => {
+    await mockSupabase(page);
+    const shots: [string, number, number, "light" | "dark"][] = [
+      ["phone", 390, 844, "light"],
+      ["phone", 390, 844, "dark"],
+      ["fold", 829, 690, "light"],
+      ["fold", 829, 690, "dark"],
+      ["desktop", 1440, 900, "light"],
+      ["pda", 360, 720, "light"],
+    ];
+    for (const [name, width, height, scheme] of shots) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height });
+      await page.goto("#/tools");
+      await expect(page.getByText("Scissor lift")).toBeVisible();
+      await page.screenshot({ path: `test-results/screens/tools-${name}-${scheme}.png`, animations: "disabled" });
+    }
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    for (const [name, width, height] of [
+      ["phone", 390, 844],
+      ["fold", 829, 690],
+      ["desktop", 1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("#/tools?new=1");
+      const form = page.getByTestId("tool-form");
+      await expect(form).toBeVisible();
+      const fill = await form.getByRole("button", { name: "Who has it" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(fill).toBe("rgb(243, 246, 248)");
+      await page.screenshot({ path: `test-results/screens/tools-form-${name}-light.png`, animations: "disabled" });
+    }
+  });
+});

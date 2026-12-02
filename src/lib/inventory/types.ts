@@ -86,7 +86,6 @@ export interface DerivedMovement extends Movement {
   derivedAfter: number;
 }
 
-/** A custom-made piece. It is not a material and does not change stock on hand. */
 /** A purchase order that arrived. It is not stock. */
 export interface PoReceipt {
   id: string;
@@ -95,10 +94,25 @@ export interface PoReceipt {
   jobNumber: string;
   siteAddress: string;
   receivedOn: string;
+  /** Who placed the order. Empty when the row was recorded before this field existed. */
+  orderedBy: string;
   operator: string;
   items: string;
   slipNote: string;
   photoPath: string;
+  createdAt: string;
+}
+
+/** A tool signed out to a person. It is not stock. */
+export interface ToolCheckout {
+  id: string;
+  toolName: string;
+  employeeId: string;
+  checkedOutAt: string;
+  job: string;
+  returnedAt: string;
+  note: string;
+  operator: string;
   createdAt: string;
 }
 
@@ -125,6 +139,8 @@ export interface InventoryState {
   restockLogs: RestockLog[];
   /** Purchase orders that arrived. Never included in stock on hand. */
   poReceipts: PoReceipt[];
+  /** Tools signed out. Never included in stock on hand. */
+  toolCheckouts: ToolCheckout[];
 }
 
 /** 记账表单的原始输入（数量是字符串）。 */

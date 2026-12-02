@@ -287,17 +287,39 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 }
 
-.receipt-card {
+.receipt-card,
+.tool-card {
   border-radius: 22px !important;
+}
+
+.oui-common {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 0;
+  background: transparent;
+  color: #1c1c1e;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.oui-common + .oui-common {
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 .receipt-field,
 .receipt-form [data-slot="input"],
 .receipt-form textarea,
-.receipt-form [data-slot="select-trigger"] {
+.receipt-form [data-slot="select-trigger"],
+.receipt-form [data-testid^="employee-select"] > button {
+  border: 0 !important;
   border-radius: 16px !important;
   background: #f3f6f8 !important;
   color: #1c1c1e;
+  box-shadow: none !important;
 }
 
 .receipt-field::placeholder,
@@ -544,17 +566,22 @@ html[data-app-paused] * {
     border-radius: 999px !important;
   }
   button.receipt-card,
-  .receipt-card {
+  .receipt-card,
+  button.tool-card,
+  .tool-card {
     border-radius: 22px !important;
   }
   .receipt-form [data-slot="input"],
   .receipt-form textarea,
   .receipt-form [data-slot="select-trigger"],
   .receipt-form button.bg-white,
+  .receipt-form [data-testid^="employee-select"] > button,
   .receipt-field {
+    border: 0 !important;
     border-radius: 16px !important;
     background: #f3f6f8 !important;
     color: #1c1c1e !important;
+    box-shadow: none !important;
   }
   .receipt-field::placeholder,
   .receipt-form [data-slot="input"]::placeholder,
@@ -746,14 +773,16 @@ html[data-app-paused] * {
     border-color: transparent !important;
   }
   [data-slot="input"], textarea, button.bg-white, .oui-icon, .oui-chip { background: #2a2b31 !important; color: #f2f2f4 !important; }
-  .receipt-card { background: #1c1d21 !important; }
+  .receipt-card, .tool-card { background: #1c1d21 !important; }
   .receipt-form [data-slot="input"],
   .receipt-form textarea,
   .receipt-form [data-slot="select-trigger"],
   .receipt-form button.bg-white,
+  .receipt-form [data-testid^="employee-select"] > button,
   .receipt-field {
     background: #2a2b31 !important;
     color: #f2f2f4 !important;
+    border-color: transparent !important;
   }
   .oui-qty span { color: #8e8e93 !important; }
   .oui-chip-on { background: #243044 !important; color: #7ec8ef !important; }

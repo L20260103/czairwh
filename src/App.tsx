@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/AppShell";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { ReceiptsPage } from "@/pages/ReceiptsPage";
+import { ToolsPage } from "@/pages/ToolsPage";
 import { CommonPage } from "@/pages/CommonPage";
 import { EmployeesPage } from "@/pages/EmployeesPage";
 import { DashboardPage } from "@/pages/DashboardPage";
@@ -35,6 +36,7 @@ function CurrentPage() {
   if (pathname.startsWith("/employees")) return <EmployeesPage />;
   if (pathname.startsWith("/scanner")) return <ScannerPage />;
   if (pathname.startsWith("/receipts")) return <ReceiptsPage />;
+  if (pathname.startsWith("/tools")) return <ToolsPage />;
   return <DashboardPage />;
 }
 

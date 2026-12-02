@@ -5,6 +5,11 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 ## Unreleased
 
 - Every page scrolls with a finger again. An open item is one scrolling sheet, Specs show every row at full height, and a pull down no longer cancels the scroll.
+- Receipts and tool checkouts use the same rows as Common.
+- A receipt needs the PO number, the job, and who ordered it. The supplier, note, and photo stay optional, and nothing is added to stock.
+- A return needs who brought it back and the job. The PO number is optional, the supplier stays empty, and the quantity goes back into stock.
+- Tools can be signed out to a person and marked returned later. A checkout is not a stock movement.
+- The packing slip photo control is a tonal button with a preview, and every field in the receipt and tool forms uses the same filled style.
 - A delivery is recorded as a purchase order receipt. It does not enter stock, and it is not issued to a job.
 - Receipts lists the newest delivery first and can be searched by PO, job, supplier, or address.
 - The three existing custom deliveries are the first rows: PO14931 for JB13037, PO14859 for 33 King St, Camberwell, and PO14864 with packing slip Doc 10985.
