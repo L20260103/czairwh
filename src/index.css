@@ -183,7 +183,7 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
-    padding-bottom: 16px;
+    padding-bottom: 48px;
   }
 }
 
