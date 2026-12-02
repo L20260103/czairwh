@@ -31,7 +31,7 @@ const OFFER_COLUMNS =
   "id, material_id, supplier_id, supplier_code, supplier_product_name, price_ex_gst, currency, notes, updated_at";
 const EMPLOYEE_COLUMNS = "id, name, active, sort_order, created_at";
 const PO_RECEIPT_COLUMNS =
-  "id, po_number, supplier_id, job_number, site_address, received_on, operator, items, slip_note, photo_path, created_at";
+  "id, po_number, supplier_id, job_number, ordered_by, site_address, received_on, operator, items, slip_note, photo_path, created_at";
 const TOOL_CHECKOUT_COLUMNS =
   "id, tool_name, employee_id, checked_out_at, job, returned_at, note, operator, created_at";
 

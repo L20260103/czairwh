@@ -28,6 +28,10 @@ function useIsDesktop() {
   return desktop;
 }
 
+function locationCount(count: number): string {
+  return `${count} ${count === 1 ? "location" : "locations"}`;
+}
+
 /** 仓库地图（#/map）。搜索串 q 标出物料，loc 打开对应货架。 */
 export function WarehouseMapPage() {
   const params = useSearchParams();
@@ -138,7 +142,7 @@ export function WarehouseMapPage() {
         />
         {queryParam.trim() ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            {highlighted && highlighted.size > 0 ? `${highlighted.size} locations on the plan` : "No location holds this item"}
+            {highlighted && highlighted.size > 0 ? `${locationCount(highlighted.size)} on the plan` : "No location holds this item"}
           </p>
         ) : null}
       </StickyToolbar>
@@ -155,7 +159,7 @@ export function WarehouseMapPage() {
       {ready && locations.length > 0 ? (
         <>
           <p className="mb-2 text-sm text-[#1c3144]" data-testid="warehouse-location-count">
-            {locations.length} locations
+            {locationCount(locations.length)}
           </p>
           <WarehouseFloorPlan
             locations={locations}

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { formatShortSydneyDate } from "@/lib/format";
 import { defaultOperatorName } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
 import {
@@ -125,22 +126,26 @@ export function ToolsPage() {
         <div>
           {rows.map((row) => {
             const person = state.employees.find((employee) => employee.id === row.employeeId)?.name ?? "Missing person";
-            const meta = [person, row.job ? `Job ${row.job}` : "", formatSydney(row.checkedOutAt)].filter(Boolean).join(" · ");
+            const meta = [person, row.job ? `Job ${row.job}` : ""].filter(Boolean).join(" · ");
+            const when = formatShortSydneyDate(row.checkedOutAt, true);
             return (
-              <div key={row.id} className="oui-common" data-testid="tool-row" data-tool={row.toolName}>
+              <div key={row.id} className="oui-common flex-wrap" data-testid="tool-row" data-tool={row.toolName}>
                 <span className="oui-move-icon" aria-hidden>
                   <Wrench className="size-4" strokeWidth={1.75} />
                 </span>
                 <span className="oui-common-name min-w-0">
                   <span className="oui-name-2">{row.toolName}</span>
-                  <span className="oui-last block truncate">{meta}</span>
                 </span>
-                <span className="oui-last shrink-0">{row.returnedAt ? "Returned" : "Out"}</span>
+                <span className="oui-last shrink-0 whitespace-nowrap" data-testid="tool-when" title={formatSydney(row.checkedOutAt)}>
+                  {when}
+                </span>
+                <span className="oui-last shrink-0 whitespace-nowrap">{row.returnedAt ? "Returned" : "Out"}</span>
                 {row.returnedAt ? null : (
-                  <button type="button" className="shrink-0 text-sm font-semibold text-[#12609e]" onClick={() => setReturning(row)} data-testid="tool-return">
+                  <button type="button" className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#12609e]" onClick={() => setReturning(row)} data-testid="tool-return">
                     Mark returned
                   </button>
                 )}
+                <span className="oui-last box-border w-full pl-9 whitespace-normal" data-testid="tool-meta">{meta}</span>
               </div>
             );
           })}

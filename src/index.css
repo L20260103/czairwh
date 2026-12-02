@@ -295,6 +295,8 @@
 .oui-common {
   display: flex;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 52px;
   align-items: center;
   gap: 8px;
@@ -666,6 +668,8 @@ html[data-app-paused] * {
   .fold-tab { border-radius: 16px; }
   .oui-common {
     display: flex;
+    min-width: 0;
+    max-width: 100%;
     min-height: 52px;
     align-items: center;
     gap: 8px;

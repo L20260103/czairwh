@@ -165,8 +165,8 @@ export function DashboardPage() {
                         <span className="oui-move-icon" aria-hidden>
                           <Star className="size-4" strokeWidth={1.75} />
                         </span>
-                        <span className="oui-common-name oui-name-2">{material ? materialName(material) : code}</span>
-                        <span className="oui-move-qty">
+                        <span className="oui-common-name oui-name-2 min-w-0">{material ? materialName(material) : code}</span>
+                        <span className="oui-move-qty shrink-0 whitespace-nowrap">
                           {material ? formatQty(getOnHand(state, material.id)) : ""}
                           <span>{unit}</span>
                         </span>

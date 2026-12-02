@@ -1,6 +1,20 @@
 import { formatQty } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
 
+/** Day and month in Sydney, for example 2 Dec. Date-only values keep that calendar day. */
+export function formatShortSydneyDate(iso: string | null | undefined, withTime = false): string {
+  if (!iso) return "";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const formatted = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Australia/Sydney",
+    day: "numeric",
+    month: "short",
+    ...(withTime ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" as const } : {}),
+  }).format(date);
+  return formatted.replace(",", "");
+}
+
 /** Calendar date in Sydney, for example 2 Dec 2026. */
 export function formatSydneyDate(iso: string | null | undefined): string {
   if (!iso) return "";
