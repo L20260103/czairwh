@@ -21,6 +21,7 @@ function sleep(ms) {
 }
 
 function samples() {
+  // -t keeps the dump small. A full logcat overflows the pipe on a long fling.
   const log = adb("logcat", "-d", "-t", "400");
   const rows = [];
   for (const match of log.matchAll(/CZ_SCROLL (\d+) (\d+) (-?\d+) (-?\d+) (-?\d+) (page|item|sheet|dialog)/g)) {
