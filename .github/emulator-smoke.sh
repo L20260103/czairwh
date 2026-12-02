@@ -292,7 +292,7 @@ if not counts or max(counts) < 3:
 rails = re.findall(r"CZ_PAGE receipts list \d+ (rail \d+ \d+ \d+|norail)", text)
 print(name, "rail samples", rails[-4:])
 if expect_rail == "rail":
-    if not any(item.startswith("rail 14 0 0") for item in rails):
+    if not any(item.startswith("rail 15 0 0") for item in rails):
         raise SystemExit(f"{name}: fold rail did not fit every destination ({rails[-4:]})")
 else:
     if not any(item == "norail" for item in rails):
@@ -341,6 +341,31 @@ capture_receipt_extra phone-detail 1080 2400 420 "#/receipts?po=PO14931" "CZ_PAG
 capture_receipt_extra fold-form 2176 1812 420 "#/receipts?receive=1" "CZ_PAGE receipts form" fold-receipt-form.png
 capture_receipt_extra fold-detail 2176 1812 420 "#/receipts?po=PO14864" "CZ_PAGE receipts detail" fold-receipt-detail.png
 
+capture_tools() {
+  local name="$1" width="$2" height="$3" density="$4"
+  adb shell wm size "${width}x${height}"
+  adb shell wm density "$density"
+  sleep 1
+  open_route "$name-tools" "#/tools" "CZ_PAGE tools list" "${name}-tools.png"
+  python3 - "$name" "${name}-tools-logcat.txt" << 'PY'
+import re, sys
+name, path = sys.argv[1:]
+text = open(path, encoding="utf-8", errors="replace").read()
+counts = [int(item) for item in re.findall(r"CZ_PAGE tools list (\d+)", text)]
+print(name, "tool list counts", counts[-4:])
+if not counts or max(counts) < 1:
+    raise SystemExit(f"{name}: expected the scissor lift checkout, saw {counts}")
+print(f"{name}: tool list ok")
+PY
+}
+
+capture_tools phone 1080 2400 420
+capture_tools fold 2176 1812 420
+capture_tools cover 904 2316 320
+capture_tools pda 720 1440 320
+capture_receipt_extra phone-tool-form 1080 2400 420 "#/tools?new=1" "CZ_PAGE tools form" phone-tool-form.png
+capture_receipt_extra fold-tool-form 2176 1812 420 "#/tools?new=1" "CZ_PAGE tools form" fold-tool-form.png
+
 sweep phone 1080 2400 420
 sweep fold 2176 1812 420
 sweep cover 904 2316 320
@@ -357,6 +382,10 @@ capture_receipts dark-phone 1080 2400 420 phone
 capture_receipts dark-fold 2176 1812 420 rail
 capture_receipts dark-cover 904 2316 320 phone
 capture_receipts dark-pda 720 1440 320 phone
+capture_tools dark-phone 1080 2400 420
+capture_tools dark-fold 2176 1812 420
+capture_tools dark-cover 904 2316 320
+capture_tools dark-pda 720 1440 320
 
 sweep dark-phone 1080 2400 420
 sweep dark-fold 2176 1812 420

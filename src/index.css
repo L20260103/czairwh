@@ -287,7 +287,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 }
 
-.receipt-card {
+.receipt-card,
+.tool-card {
   border-radius: 22px !important;
 }
 
@@ -544,7 +545,9 @@ html[data-app-paused] * {
     border-radius: 999px !important;
   }
   button.receipt-card,
-  .receipt-card {
+  .receipt-card,
+  button.tool-card,
+  .tool-card {
     border-radius: 22px !important;
   }
   .receipt-form [data-slot="input"],
@@ -746,7 +749,7 @@ html[data-app-paused] * {
     border-color: transparent !important;
   }
   [data-slot="input"], textarea, button.bg-white, .oui-icon, .oui-chip { background: #2a2b31 !important; color: #f2f2f4 !important; }
-  .receipt-card { background: #1c1d21 !important; }
+  .receipt-card, .tool-card { background: #1c1d21 !important; }
   .receipt-form [data-slot="input"],
   .receipt-form textarea,
   .receipt-form [data-slot="select-trigger"],

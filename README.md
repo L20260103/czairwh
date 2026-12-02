@@ -62,6 +62,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 - On an opened Fold, the list stays fully visible beside the item, the item's hero and specs scroll together above the action pills, and the side rail scrolls so every section can be reached. Item tabs are not sticky, so nothing shows through them.
 - On a computer, the search and filter bar sticks under the top bar with a solid background, and the first line of the page starts below it. Wide tables scroll sideways inside the table.
 - Receipts record that a purchase order arrived. A PO number is required. The job, supplier, packing-slip lines, and a photo are optional. Nothing is added to stock.
+- Tools records equipment signed out to a person, such as a scissor lift. It is not stock, and marking it returned does not post a movement.
 - Lists clear the capsule: bottom padding is the capsule height plus 16px plus the safe area. Common items on the dashboard are at most four rows, with See all. Material names wrap to two lines in lists and three lines on an item, so the size is not cut off.
 - The Android window has no native title bar. The status bar is transparent and uses the page background in light and dark. An open item shows its name in the hero, and again in the top bar only after you scroll. The opened Fold rail scrolls, and in dark mode it is a tonal step from the page with no light edge.
 - Pull down at the top of a list. The list moves as one block. A disc sits under the top bar and spins only while the refresh runs. Inventory and the map reload.
@@ -98,6 +99,7 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | `app_settings` | `last_operator`, `common_items` |
 | `storage_locations`, `material_locations` | map cells and what sits in them |
 | `po_receipts` | PO number (unique), supplier, job number, site address, received date, operator, packing-slip items, slip or invoice note, and an optional packing-slip photo in the `packing-slips` bucket. These rows are not materials and do not change stock. |
+| `tool_checkouts` | tool name, employee, checked out at, optional job, returned at, note, operator. These rows are not materials and do not change stock. |
 
 Row level security is on. `anon` and `authenticated` can read and write these tables. That is the current open policy. `supabase/authenticated-only.sql` is the later lock-down and must not be run until login exists.
 

@@ -102,6 +102,19 @@ export interface PoReceipt {
   createdAt: string;
 }
 
+/** A tool signed out to a person. It is not stock. */
+export interface ToolCheckout {
+  id: string;
+  toolName: string;
+  employeeId: string;
+  checkedOutAt: string;
+  job: string;
+  returnedAt: string;
+  note: string;
+  operator: string;
+  createdAt: string;
+}
+
 /** 公司员工。操作人和领用人从在职名单里选，流水里仍只存姓名。 */
 export interface Employee {
   id: string;
@@ -125,6 +138,8 @@ export interface InventoryState {
   restockLogs: RestockLog[];
   /** Purchase orders that arrived. Never included in stock on hand. */
   poReceipts: PoReceipt[];
+  /** Tools signed out. Never included in stock on hand. */
+  toolCheckouts: ToolCheckout[];
 }
 
 /** 记账表单的原始输入（数量是字符串）。 */

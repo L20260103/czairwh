@@ -9,6 +9,7 @@ import type {
   MovementTextDraft,
   MovementType,
   PoReceipt,
+  ToolCheckout,
   RestockLog,
   Supplier,
   SupplierProduct,
@@ -31,6 +32,8 @@ const OFFER_COLUMNS =
 const EMPLOYEE_COLUMNS = "id, name, active, sort_order, created_at";
 const PO_RECEIPT_COLUMNS =
   "id, po_number, supplier_id, job_number, site_address, received_on, operator, items, slip_note, photo_path, created_at";
+const TOOL_CHECKOUT_COLUMNS =
+  "id, tool_name, employee_id, checked_out_at, job, returned_at, note, operator, created_at";
 
 type DbError = { message: string; code?: string };
 
@@ -248,6 +251,43 @@ export async function uploadPackingSlip(receiptId: string, file: File): Promise<
   return { ok: true, path };
 }
 
+function mapToolCheckout(value: unknown): ToolCheckout {
+  const row = asRecord(value, "Tool checkout");
+  return {
+    id: asString(row.id, "Tool checkout"),
+    toolName: asString(row.tool_name, "Tool"),
+    employeeId: asString(row.employee_id, "Employee"),
+    checkedOutAt: asString(row.checked_out_at, "Checked out"),
+    job: asOptionalString(row.job),
+    returnedAt: row.returned_at == null ? "" : asString(row.returned_at, "Returned"),
+    note: asOptionalString(row.note),
+    operator: asString(row.operator, "Operator"),
+    createdAt: asString(row.created_at, "Created"),
+  };
+}
+
+export async function insertToolCheckout(
+  checkout: Omit<ToolCheckout, "returnedAt" | "createdAt">,
+): Promise<{ ok: true } | RemoteFailure> {
+  const { error } = await supabase.from("tool_checkouts").insert({
+    id: checkout.id,
+    tool_name: checkout.toolName,
+    employee_id: checkout.employeeId,
+    checked_out_at: checkout.checkedOutAt,
+    job: checkout.job,
+    note: checkout.note,
+    operator: checkout.operator,
+  });
+  if (error) return failure(error, "Could not save this checkout");
+  return { ok: true };
+}
+
+export async function returnToolCheckout(id: string, returnedAt: string): Promise<{ ok: true } | RemoteFailure> {
+  const { error } = await supabase.from("tool_checkouts").update({ returned_at: returnedAt }).eq("id", id).is("returned_at", null);
+  if (error) return failure(error, "Could not mark this tool returned");
+  return { ok: true };
+}
+
 export function packingSlipUrl(path: string): string {
   if (!path) return "";
   return supabase.storage.from("packing-slips").getPublicUrl(path).data.publicUrl;
@@ -332,7 +372,7 @@ function failure(error: DbError, fallback: string): RemoteFailure {
 
 export async function loadRemoteState(): Promise<{ ok: true; state: InventoryState } | RemoteFailure> {
   // 七张表同时翻页。每一张表内部按顺序要下一页，直到短页。
-  const [categories, materials, suppliers, offers, movements, employees, settings, restockLogs, poReceipts] = await Promise.all([
+  const [categories, materials, suppliers, offers, movements, employees, settings, restockLogs, poReceipts, toolCheckouts] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from("categories")
@@ -361,6 +401,9 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     fetchAllRows((from, to) =>
       supabase.from("po_receipts").select(PO_RECEIPT_COLUMNS).order("received_on", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to),
     ),
+    fetchAllRows((from, to) =>
+      supabase.from("tool_checkouts").select(TOOL_CHECKOUT_COLUMNS).order("checked_out_at", { ascending: false }).order("id").range(from, to),
+    ),
   ]);
   const restockSchemaMissing = missingRestockSchema(materials.error) || missingRestockSchema(restockLogs.error);
   const materialRows: Page<unknown> = restockSchemaMissing
@@ -378,7 +421,8 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     employees.error ??
     settings.error ??
     logRows.error ??
-    poReceipts.error;
+    poReceipts.error ??
+    toolCheckouts.error;
   if (firstError) return failure(firstError, "Could not read shared inventory");
   try {
     const settingRows = (settings.data ?? []) as { setting_key?: unknown; setting_value?: unknown }[];
@@ -397,6 +441,7 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
         commonItems: parseCommonItems(common?.setting_value),
         restockLogs: (logRows.data ?? []).map(mapRestockLog),
         poReceipts: (poReceipts.data ?? []).map(mapPoReceipt),
+        toolCheckouts: (toolCheckouts.data ?? []).map(mapToolCheckout),
       },
     };
   } catch (error) {

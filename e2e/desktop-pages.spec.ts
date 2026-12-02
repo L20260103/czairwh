@@ -25,6 +25,7 @@ const ROUTES = [
   "#/labels",
   "#/scanner",
   "#/receipts",
+  "#/tools",
 ];
 
 async function ready(page: import("@playwright/test").Page) {

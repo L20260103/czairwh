@@ -8,6 +8,7 @@ import {
   Search,
   ClipboardList,
   Receipt,
+  Wrench,
   PackagePlus,
   ExternalLink,
   LayoutDashboard,
@@ -68,6 +69,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/employees", label: "Employees", icon: Users },
   { href: "/scanner", label: "Scanner", icon: ScanLine },
   { href: "/receipts", label: "Receipts", icon: Receipt },
+  { href: "/tools", label: "Tools", icon: Wrench },
 ];
 
 /** Phone tabs. Everything else is behind More. */
@@ -96,6 +98,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/employees": "Employees",
   "/scanner": "Scanner",
   "/receipts": "Receipts",
+  "/tools": "Tools",
 };
 
 function pageTitle(pathname: string, type: string | null): string {
@@ -118,7 +121,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/receipts"]);
+const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/receipts", "/tools"]);
 
 function focusPageSearch() {
   const field = document.querySelector(
