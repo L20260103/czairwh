@@ -9,7 +9,7 @@ if (!sizeName || !width || !height) {
 }
 
 function adb(...args) {
-  return execFileSync("adb", args, { encoding: "utf8" });
+  return execFileSync("adb", args, { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
 }
 
 function shell(command) {
@@ -21,7 +21,7 @@ function sleep(ms) {
 }
 
 function samples() {
-  const log = adb("logcat", "-d");
+  const log = adb("logcat", "-d", "-t", "400");
   const rows = [];
   for (const match of log.matchAll(/CZ_SCROLL (\d+) (\d+) (-?\d+) (-?\d+) (-?\d+) (page|item|sheet|dialog)/g)) {
     rows.push({
@@ -130,7 +130,7 @@ const routes = [
 
 let materialId = "";
 function rememberMaterial() {
-  const log = adb("logcat", "-d");
+  const log = adb("logcat", "-d", "-t", "400");
   const match = [...log.matchAll(/CZ_ITEM (\S+)/g)].at(-1);
   if (match) materialId = match[1];
 }
