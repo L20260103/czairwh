@@ -65,9 +65,9 @@ function furthest(rows) {
 }
 
 async function screen(name, xRatio = 0.5) {
-  adb("logcat", "-c");
-  const before = await latest();
+  const before = samples().at(-1);
   if (!before) throw new Error(`${sizeName} ${name}: no scroll marker`);
+  adb("logcat", "-c");
   const read = () => {
     const rows = samples();
     return rows.length ? furthest(rows) : before;

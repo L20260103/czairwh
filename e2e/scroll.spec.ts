@@ -132,6 +132,17 @@ test.describe("touch scrolling", () => {
     expect((await marks(page)).top).toBeGreaterThan(0);
   });
 
+  test("stock form scrolls with a finger", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto("#/move");
+    await ready(page);
+    const before = await marks(page);
+    await touchScrollDown(page, 180);
+    const after = await marks(page);
+    console.log("stock", before, after);
+    if (before.range > 48) expect(after.top).toBeGreaterThan(before.top + 12);
+  });
+
   test("spec rows stay clear of the item tabs", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 720 });
     await page.goto("#/materials?item=m1");
