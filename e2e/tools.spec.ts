@@ -77,9 +77,18 @@ test.describe("tool checkouts", () => {
       await page.screenshot({ path: `test-results/screens/tools-${name}-${scheme}.png`, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("#/tools?new=1");
-    await expect(page.getByTestId("tool-form")).toBeVisible();
-    await page.screenshot({ path: "test-results/screens/tools-form-light.png", animations: "disabled" });
+    for (const [name, width, height] of [
+      ["phone", 390, 844],
+      ["fold", 829, 690],
+      ["desktop", 1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("#/tools?new=1");
+      const form = page.getByTestId("tool-form");
+      await expect(form).toBeVisible();
+      const fill = await form.getByRole("button", { name: "Who has it" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(fill).toBe("rgb(243, 246, 248)");
+      await page.screenshot({ path: `test-results/screens/tools-form-${name}-light.png`, animations: "disabled" });
+    }
   });
 });

@@ -56,6 +56,26 @@ test.describe("PO receipts", () => {
     await expect(page.getByText("Enter the PO number.")).toBeVisible();
   });
 
+  test("the receipt form uses a photo button and filled fields", async ({ page }) => {
+    await mockSupabase(page);
+    for (const [width, height] of [
+      [390, 844],
+      [829, 690],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("#/receipts?receive=1");
+      const form = page.getByTestId("receipt-form");
+      await expect(form).toBeVisible();
+      await expect(form.getByText("Choose photo")).toBeVisible();
+      await expect(form.getByTestId("receipt-photo")).toHaveClass(/sr-only/);
+      const fill = await form.getByRole("button", { name: "Received by" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(fill).toBe("rgb(243, 246, 248)");
+      const supplier = await form.getByRole("combobox", { name: "Supplier" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(supplier).toBe(fill);
+    }
+  });
+
   test("stock receipt links to the PO log", async ({ page }) => {
     await mockSupabase(page);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -110,10 +130,32 @@ test.describe("PO receipts", () => {
       await page.screenshot({ path: `test-results/screens/receipts-${name}-${scheme}.png`, animations: "disabled" });
     }
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [name, width, height] of [
+      ["phone", 390, 844],
+      ["fold", 829, 690],
+      ["desktop", 1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("#/receipts?receive=1");
+      const form = page.getByTestId("receipt-form");
+      await expect(form).toBeVisible();
+      await form.getByText("Choose photo").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `test-results/screens/receipts-form-${name}-light.png`, animations: "disabled" });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("#/receipts?receive=1");
-    await expect(page.getByTestId("receipt-form")).toBeVisible();
-    await page.screenshot({ path: "test-results/screens/receipts-form-light.png", animations: "disabled" });
+    const preview = page.getByTestId("receipt-form");
+    await preview.getByTestId("receipt-photo").setInputFiles({
+      name: "slip.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC",
+        "base64",
+      ),
+    });
+    await expect(preview.getByText("Change photo")).toBeVisible();
+    await expect(preview.getByAltText("Packing slip preview")).toBeVisible();
+    await page.screenshot({ path: "test-results/screens/receipts-form-photo-light.png", animations: "disabled" });
     await page.goto("#/receipts?po=PO14864");
     await expect(page.getByTestId("receipt-detail")).toBeVisible();
     await page.screenshot({ path: "test-results/screens/receipts-detail-light.png", animations: "disabled" });

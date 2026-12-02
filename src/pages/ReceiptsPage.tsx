@@ -239,14 +239,20 @@ export function ReceiptsPage() {
                 <EmployeeNameSelect id="receipt-operator" label="Received by" value={draft.operator} onChange={(operator) => patch({ operator })} employees={state.employees} />
               </FormField>
               <FormField label="Packing slip photo (optional)" error={errors.photo}>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-                  data-testid="receipt-photo"
-                  className="text-sm"
-                  onChange={(event) => choosePhoto(event.target.files?.[0] ?? null)}
-                />
-                {photoPreview ? <img src={photoPreview} alt="Packing slip preview" className="mt-2 max-h-40 rounded-2xl object-contain" /> : null}
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="oui-tonal cursor-pointer">
+                    {photo ? "Change photo" : "Choose photo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                      data-testid="receipt-photo"
+                      className="sr-only"
+                      onChange={(event) => choosePhoto(event.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                  <span className="text-sm text-[#8e8e93]">{photo ? photo.name : "No photo"}</span>
+                </div>
+                {photoPreview ? <img src={photoPreview} alt="Packing slip preview" className="mt-3 max-h-40 rounded-2xl bg-[#f3f6f8] object-contain" /> : null}
               </FormField>
               {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
               <div className="mt-2 flex gap-2">
