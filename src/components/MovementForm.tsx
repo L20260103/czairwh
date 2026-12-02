@@ -149,7 +149,7 @@ export function MovementForm({
   const submitLabel = type === "receipt" ? "Save receipt" : type === "issue" ? "Save issue" : "Save return";
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-5 max-md:pb-28 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <form onSubmit={handleSubmit} noValidate className="grid touch-pan-y gap-5 max-md:pb-28 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
         <ScanSearchField
           id="material-search"
