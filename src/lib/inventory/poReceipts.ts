@@ -6,6 +6,7 @@ export interface PoReceiptDraft {
   jobNumber: string;
   siteAddress: string;
   receivedOn: string;
+  orderedBy: string;
   operator: string;
   items: string;
   slipNote: string;
@@ -20,6 +21,7 @@ export function emptyPoReceiptDraft(operator = "", receivedOn = ""): PoReceiptDr
     jobNumber: "",
     siteAddress: "",
     receivedOn,
+    orderedBy: "",
     operator,
     items: "",
     slipNote: "",
@@ -40,13 +42,17 @@ export function validatePoReceipt(
   const errors: PoReceiptErrors = {};
   const poNumber = clean(draft.poNumber);
   const operator = clean(draft.operator);
+  const orderedBy = clean(draft.orderedBy);
   const jobNumber = clean(draft.jobNumber);
   const siteAddress = clean(draft.siteAddress);
   const items = keepLines(draft.items);
   const slipNote = keepLines(draft.slipNote);
   if (!poNumber) errors.poNumber = "Enter the PO number.";
   else if (poNumber.length > 40) errors.poNumber = "PO number must be 40 characters or fewer.";
-  if (jobNumber.length > 80) errors.jobNumber = "Job number must be 80 characters or fewer.";
+  if (!jobNumber) errors.jobNumber = "Enter the job.";
+  else if (jobNumber.length > 80) errors.jobNumber = "Job number must be 80 characters or fewer.";
+  if (!orderedBy) errors.orderedBy = "Choose who ordered it.";
+  else if (orderedBy.length > 40) errors.orderedBy = "Name must be 40 characters or fewer.";
   if (siteAddress.length > 160) errors.siteAddress = "Site address must be 160 characters or fewer.";
   if (items.length > 2000) errors.items = "Items must be 2,000 characters or fewer.";
   if (slipNote.length > 500) errors.slipNote = "The packing slip note must be 500 characters or fewer.";
@@ -62,6 +68,7 @@ export function validatePoReceipt(
       jobNumber,
       siteAddress,
       receivedOn: draft.receivedOn,
+      orderedBy,
       operator,
       items,
       slipNote,
@@ -70,7 +77,7 @@ export function validatePoReceipt(
 }
 
 export function poReceiptHaystack(receipt: PoReceipt, supplierName: string): string {
-  return [receipt.poNumber, receipt.jobNumber, receipt.siteAddress, receipt.items, receipt.slipNote, receipt.operator, supplierName]
+  return [receipt.poNumber, receipt.jobNumber, receipt.siteAddress, receipt.items, receipt.slipNote, receipt.orderedBy, receipt.operator, supplierName]
     .join(" ")
     .toLowerCase();
 }

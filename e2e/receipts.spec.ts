@@ -26,7 +26,7 @@ test.describe("PO receipts", () => {
     await expect(page.getByTestId("receipt-row")).toHaveCount(3);
     await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14931" })).toContainText("JB13037");
     await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14859" })).toContainText("Camberwell");
-    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14864" })).toContainText("INV2611117709");
+    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14864" })).toContainText("Ideal Vent Supply");
     await expect(page.getByRole("link", { name: "Custom items" })).toHaveCount(0);
     await page.goto("#/custom");
     await expect(page.getByTestId("po-receipts")).toHaveCount(0);
@@ -103,6 +103,8 @@ test.describe("PO receipts", () => {
     await page.getByTestId("receipt-record").click();
     await page.getByTestId("receipt-po").fill("PO15000");
     await page.getByTestId("receipt-job").fill("JB14000");
+    await page.getByRole("button", { name: "Ordered by" }).click();
+    await page.getByRole("option", { name: "Jack Li" }).click();
     await page.getByTestId("receipt-save").click();
     await expect(page.getByTestId("receipt-detail")).toContainText("PO15000");
     await expect.poll(() => mock.writes().some((line) => line.startsWith("POST po_receipts"))).toBe(true);

@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/common";
+import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { MovementLocationField } from "@/components/MovementLocationField";
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { OptionSelect } from "@/components/OptionSelect";
@@ -67,7 +68,7 @@ export function CatalogueMovementDialog({
     operator,
     jobNumber,
     recipient,
-    supplierId: supplierId === "none" ? "" : supplierId,
+    supplierId: type === "receipt" && supplierId !== "none" ? supplierId : "",
     reference,
     notes,
     locationCode: lockedLocationCode ?? locationCode,
@@ -148,7 +149,7 @@ export function CatalogueMovementDialog({
           </FormField>
 
           {type !== "receipt" ? (
-            <FormField label="Job" htmlFor="catalogue-job" error={fieldError("jobNumber", jobNumber.trim().length > 0)}>
+            <FormField label={type === "return" ? "Job *" : "Job"} htmlFor="catalogue-job" error={fieldError("jobNumber", jobNumber.trim().length > 0)}>
               <Input
                 id="catalogue-job"
                 value={jobNumber}
@@ -181,7 +182,7 @@ export function CatalogueMovementDialog({
 
           {type === "return" ? (
             <FormField
-              label="Returned by"
+              label="Returned by *"
               htmlFor="catalogue-recipient"
               error={fieldError("recipient")}
             >
@@ -231,16 +232,32 @@ export function CatalogueMovementDialog({
             />
           </FormField>
 
-          <FormField label="Reference (optional)" htmlFor="catalogue-reference" error={fieldError("reference")}>
-            <Input
-              id="catalogue-reference"
-              value={reference}
-              onChange={(event) => setReference(event.target.value)}
-              placeholder="Delivery note or reference"
-              className="h-11"
-              autoComplete="off"
-            />
-          </FormField>
+          {type === "return" ? (
+            <MobileDisclosure title="PO number (optional)" forceOpen={!!fieldError("reference")}>
+              <FormField label="PO number (optional)" htmlFor="catalogue-return-po" error={fieldError("reference")}>
+                <Input
+                  id="catalogue-return-po"
+                  value={reference}
+                  onChange={(event) => setReference(event.target.value)}
+                  placeholder="e.g. PO12345"
+                  className="h-11"
+                  autoComplete="off"
+                  data-testid="return-po"
+                />
+              </FormField>
+            </MobileDisclosure>
+          ) : (
+            <FormField label="Reference (optional)" htmlFor="catalogue-reference" error={fieldError("reference")}>
+              <Input
+                id="catalogue-reference"
+                value={reference}
+                onChange={(event) => setReference(event.target.value)}
+                placeholder="Delivery note or reference"
+                className="h-11"
+                autoComplete="off"
+              />
+            </FormField>
+          )}
 
           <FormField label="Notes (optional)" htmlFor="catalogue-notes" error={fieldError("notes")}>
             <Textarea

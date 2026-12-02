@@ -91,7 +91,7 @@ export function MovementForm({
     operator,
     jobNumber,
     recipient,
-    supplierId: supplierId === "none" ? "" : supplierId,
+    supplierId: type === "receipt" && supplierId !== "none" ? supplierId : "",
     reference,
     notes,
     locationCode,
@@ -262,7 +262,7 @@ export function MovementForm({
 
           {type !== "receipt" ? (
             <FormField
-              label="Job"
+              label={type === "return" ? "Job *" : "Job"}
               htmlFor="job-number"
               error={fieldError("jobNumber", jobNumber.trim().length > 0)}
             >
@@ -298,7 +298,7 @@ export function MovementForm({
 
           {type === "return" ? (
             <FormField
-              label="Returned by"
+              label="Returned by *"
               htmlFor="recipient"
               error={fieldError("recipient")}
             >
@@ -312,6 +312,22 @@ export function MovementForm({
                 invalid={!!fieldError("recipient")}
               />
             </FormField>
+          ) : null}
+
+          {type === "return" ? (
+            <MobileDisclosure title="PO number (optional)" forceOpen={!!fieldError("reference")}>
+              <FormField label="PO number (optional)" htmlFor="return-po" error={fieldError("reference")}>
+                <Input
+                  id="return-po"
+                  value={reference}
+                  onChange={(event) => setReference(event.target.value)}
+                  placeholder="e.g. PO12345"
+                  className="h-11"
+                  autoComplete="off"
+                  data-testid="return-po"
+                />
+              </FormField>
+            </MobileDisclosure>
           ) : null}
 
           {type === "receipt" ? (

@@ -4,25 +4,30 @@ import test from "node:test";
 import { emptyPoReceiptDraft, packingSlipFileError, poReceiptHaystack, validatePoReceipt } from "./poReceipts.ts";
 import type { PoReceipt } from "./types.ts";
 
-test("a PO number and who received it are required", () => {
+test("a PO, a job, and who ordered it are required", () => {
   const result = validatePoReceipt(emptyPoReceiptDraft());
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.equal(result.errors.poNumber, "Enter the PO number.");
+  assert.equal(result.errors.jobNumber, "Enter the job.");
+  assert.equal(result.errors.orderedBy, "Choose who ordered it.");
   assert.equal(result.errors.operator, "Choose who received it.");
 });
 
-test("job, supplier, items, and the packing slip note are optional", () => {
+test("supplier, items, and the packing slip note are optional", () => {
   const result = validatePoReceipt({
     ...emptyPoReceiptDraft("Jack Li", "2026-12-02"),
     poNumber: " PO14931 ",
+    jobNumber: " JB13037 ",
+    orderedBy: " Sam Sun ",
     items: "  Return air box\n1 x pop  ",
   });
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.equal(result.value.poNumber, "PO14931");
+  assert.equal(result.value.jobNumber, "JB13037");
+  assert.equal(result.value.orderedBy, "Sam Sun");
   assert.equal(result.value.supplierId, "");
-  assert.equal(result.value.jobNumber, "");
   assert.equal(result.value.siteAddress, "");
   assert.equal(result.value.items, "Return air box\n1 x pop");
 });
@@ -36,6 +41,7 @@ test("the three live deliveries stay searchable", () => {
       jobNumber: "JB13037",
       siteAddress: "",
       receivedOn: "2026-12-02",
+      orderedBy: "",
       operator: "Jack Li",
       items: "Return Air Box 790L x 440W x 300D, 5mm insulation, 1 x D300 pop-fit (custom)",
       slipNote: "",
@@ -49,6 +55,7 @@ test("the three live deliveries stay searchable", () => {
       jobNumber: "",
       siteAddress: "33 King St, Camberwell",
       receivedOn: "2026-12-02",
+      orderedBy: "",
       operator: "Jack Li",
       items: "1000 x 210 RA box, 2 x 250 pop, 100mm deep, with filter (custom)",
       slipNote: "",
@@ -62,6 +69,7 @@ test("the three live deliveries stay searchable", () => {
       jobNumber: "",
       siteAddress: "",
       receivedOn: "2026-12-02",
+      orderedBy: "",
       operator: "Jack Li",
       items: "Aluminium Flexible 150mm 6m",
       slipNote: "Ideal Vent packing slip Doc 10985, INV2611117709, slip dated 1/12/2026",

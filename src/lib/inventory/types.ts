@@ -86,7 +86,6 @@ export interface DerivedMovement extends Movement {
   derivedAfter: number;
 }
 
-/** A custom-made piece. It is not a material and does not change stock on hand. */
 /** A purchase order that arrived. It is not stock. */
 export interface PoReceipt {
   id: string;
@@ -95,6 +94,8 @@ export interface PoReceipt {
   jobNumber: string;
   siteAddress: string;
   receivedOn: string;
+  /** Who placed the order. Empty when the row was recorded before this field existed. */
+  orderedBy: string;
   operator: string;
   items: string;
   slipNote: string;

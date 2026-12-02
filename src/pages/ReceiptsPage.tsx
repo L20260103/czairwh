@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Receipt } from "lucide-react";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
-import { FormField, PageHeader } from "@/components/common";
+import { EmptyState, FormField, PageHeader } from "@/components/common";
 import { OptionSelect } from "@/components/OptionSelect";
+import { StickySearch } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -169,31 +170,41 @@ export function ReceiptsPage() {
   return (
     <div data-testid="po-receipts">
       <PageHeader title="Receipts">
-        Record that a purchase order arrived. Nothing is added to stock.
+        Goods we ordered have arrived. Nothing is added to stock.
       </PageHeader>
-      <div className="grid gap-3">
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search PO, job, supplier, or address"
-          aria-label="Search receipts"
-          data-testid="receipt-search"
-        />
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-40 flex-1">
-            <OptionSelect
-              label="Supplier"
-              value={supplierId}
-              onChange={setSupplierId}
-              options={[{ value: "", label: "All suppliers" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
+      <StickySearch
+        filtersActive={!!supplierId || !!fromDate || !!toDate}
+        search={
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search PO, job, supplier, or address"
+              aria-label="Search receipts"
+              data-testid="receipt-search"
+              className="h-11 min-w-40 flex-1"
             />
+            <Button type="button" className="h-11 shrink-0" onClick={() => setFormOpen(true)} data-testid="receipt-record">
+              Record PO received
+            </Button>
           </div>
-          <AuDateField label="From" value={fromDate} onChange={setFromDate} testId="receipt-from" />
-          <AuDateField label="To" value={toDate} onChange={setToDate} testId="receipt-to" />
-          <Button type="button" className="ml-auto h-11" onClick={() => setFormOpen(true)} data-testid="receipt-record">
-            Record PO received
-          </Button>
-        </div>
+        }
+        filters={() => (
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-40 flex-1">
+              <OptionSelect
+                label="Supplier"
+                value={supplierId}
+                onChange={setSupplierId}
+                options={[{ value: "", label: "All suppliers" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
+              />
+            </div>
+            <AuDateField label="From" value={fromDate} onChange={setFromDate} testId="receipt-from" />
+            <AuDateField label="To" value={toDate} onChange={setToDate} testId="receipt-to" />
+          </div>
+        )}
+      />
+      <div className="grid gap-3">
         <Sheet open={formOpen} onOpenChange={setFormOpen}>
           <SheetContent
             side={wide ? "right" : "bottom"}
@@ -222,8 +233,11 @@ export function ReceiptsPage() {
                   options={[{ value: "", label: "No supplier" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
                 />
               </FormField>
-              <FormField label="Job number (optional)" htmlFor="receipt-job" error={errors.jobNumber}>
-                <Input id="receipt-job" value={draft.jobNumber} onChange={(event) => patch({ jobNumber: event.target.value })} placeholder="e.g. JB12345" data-testid="receipt-job" />
+              <FormField label="Job ID *" htmlFor="receipt-job" error={errors.jobNumber}>
+                <Input id="receipt-job" value={draft.jobNumber} onChange={(event) => patch({ jobNumber: event.target.value })} placeholder="e.g. JB12345" aria-required data-testid="receipt-job" />
+              </FormField>
+              <FormField label="Ordered by *" error={errors.orderedBy}>
+                <EmployeeNameSelect id="receipt-ordered" label="Ordered by" value={draft.orderedBy} onChange={(orderedBy) => patch({ orderedBy })} employees={state.employees} placeholder="Who placed the order" />
               </FormField>
               <FormField label="Site address (optional)" htmlFor="receipt-site" error={errors.siteAddress}>
                 <Input id="receipt-site" value={draft.siteAddress} onChange={(event) => patch({ siteAddress: event.target.value })} placeholder="e.g. 33 King St" data-testid="receipt-site" />
@@ -267,39 +281,37 @@ export function ReceiptsPage() {
           </SheetContent>
         </Sheet>
         {rows.length === 0 ? (
-          <div className="receipt-card bg-white px-4 py-10 text-center ring-1 ring-[#e6eef4]">
-            <Receipt className="mx-auto size-8 text-[#8aa0b0]" />
-            <p className="mt-3 font-medium text-[#1c1c1e]">{query.trim() || supplierId || fromDate || toDate ? "Nothing matches" : "No purchase orders received yet"}</p>
-          </div>
+          <EmptyState title={query.trim() || supplierId || fromDate || toDate ? "Nothing matches" : "No purchase orders received yet"} />
         ) : (
-          <ul className="log-board">
-            {rows.map((row) => (
-              <li key={row.id}>
+          <div>
+            {rows.map((row) => {
+              const supplier = row.supplierId ? supplierName(state.suppliers, row.supplierId) : "";
+              const place = row.jobNumber ? `Job ${row.jobNumber}` : row.siteAddress ? `Site ${row.siteAddress}` : "";
+              const meta = [supplier, place, row.orderedBy].filter(Boolean).join(" · ");
+              return (
                 <button
+                  key={row.id}
                   type="button"
-                  className="receipt-card flex w-full items-start gap-3 bg-white p-4 text-left ring-1 ring-[#e6eef4]"
+                  className="oui-common"
                   data-testid="receipt-row"
                   data-po={row.poNumber}
                   onClick={() => {
                     window.location.hash = `#/receipts?id=${encodeURIComponent(row.id)}`;
                   }}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[20px] font-bold tracking-tight text-[#1c1c1e]">{row.poNumber}</span>
-                    <span className="mt-1 block text-sm leading-5 break-words text-[#1c1c1e]" data-testid="receipt-supplier">
-                      {row.supplierId ? supplierName(state.suppliers, row.supplierId) : "No supplier"}
-                    </span>
-                    {row.jobNumber ? <span className="mt-1 block text-[15px] font-semibold text-[#12609e]">Job {row.jobNumber}</span> : null}
-                    {row.siteAddress ? <span className="mt-1 block text-[15px] font-semibold text-[#1c3144]">Site {row.siteAddress}</span> : null}
-                    {row.items ? <span className="mt-1 block text-sm leading-5 whitespace-pre-line text-[#3d4d5c]">{row.items}</span> : null}
-                    {row.slipNote ? <span className="mt-1 block text-sm leading-5 text-[#3d4d5c]">{row.slipNote}</span> : null}
-                    <span className="mt-1 block text-sm text-muted-foreground">Received {isoToAu(row.receivedOn)} · {row.operator}</span>
+                  <span className="oui-move-icon" aria-hidden>
+                    <Receipt className="size-4" strokeWidth={1.75} />
                   </span>
-                  <ChevronRight className="mt-1 size-5 shrink-0 text-[#8aa0b0]" aria-hidden />
+                  <span className="oui-common-name min-w-0">
+                    <span className="oui-name-2">{row.poNumber}</span>
+                    {meta ? <span className="oui-last block truncate" data-testid="receipt-supplier">{meta}</span> : null}
+                  </span>
+                  <span className="oui-last shrink-0 tabular-nums">{isoToAu(row.receivedOn)}</span>
+                  <ChevronRight className="size-4 shrink-0 text-[#8e8e93]" aria-hidden />
                 </button>
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
@@ -360,6 +372,7 @@ function ReceiptDetail({ receipt, supplier, onBack }: { receipt: PoReceipt; supp
         <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{receipt.poNumber}</h1>
         <p className="mt-3 text-sm leading-5 text-[#1c1c1e]">{receipt.supplierId ? supplier : "No supplier"}</p>
         {receipt.jobNumber ? <p className="mt-1 text-[15px] font-semibold text-[#12609e]">Job {receipt.jobNumber}</p> : null}
+        {receipt.orderedBy ? <p className="mt-1 text-sm text-[#1c1c1e]">Ordered by {receipt.orderedBy}</p> : null}
         {receipt.siteAddress ? <p className="mt-1 text-[15px] font-semibold text-[#1c3144]">Site {receipt.siteAddress}</p> : null}
         <p className="mt-1 text-sm text-muted-foreground">Received {isoToAu(receipt.receivedOn)} · {receipt.operator}</p>
         {receipt.items ? (

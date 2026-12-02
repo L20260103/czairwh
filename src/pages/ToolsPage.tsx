@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Wrench } from "lucide-react";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
-import { FormField, PageHeader } from "@/components/common";
+import { EmptyState, FormField, PageHeader } from "@/components/common";
+import { StickySearch } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -11,7 +12,6 @@ import { defaultOperatorName } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
 import {
   emptyToolCheckoutDraft,
-  formatOutDuration,
   formatSydney,
   previousToolNames,
   sydneyDateKey,
@@ -65,7 +65,6 @@ export function ToolsPage() {
     if (openNew) setFormOpen(true);
   }
   const [returning, setReturning] = useState<ToolCheckout | null>(null);
-  const [now, setNow] = useState(() => new Date());
 
   const rows = useMemo(() => {
     return state.toolCheckouts
@@ -74,11 +73,6 @@ export function ToolsPage() {
       .filter((row) => !toDate || sydneyDateKey(row.checkedOutAt) <= toDate)
       .sort((a, b) => b.checkedOutAt.localeCompare(a.checkedOutAt));
   }, [fromDate, state.toolCheckouts, status, toDate]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const mode = returning ? "return" : formOpen ? "form" : "list";
@@ -103,52 +97,55 @@ export function ToolsPage() {
       <PageHeader title="Tools">
         Sign a tool out to someone. It is not taken from stock.
       </PageHeader>
-      <div className="grid gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={cn("oui-chip", status === "out" && "oui-chip-on")} onClick={() => setStatus("out")}>
-            Out
-          </button>
-          <button type="button" className={cn("oui-chip", status === "returned" && "oui-chip-on")} onClick={() => setStatus("returned")}>
-            Returned
-          </button>
-          <Button type="button" className="ml-auto h-11" onClick={() => setFormOpen(true)} data-testid="tool-new">
-            Check out tool
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <AuDateField label="From" value={fromDate} onChange={setFromDate} testId="tool-from" />
-          <AuDateField label="To" value={toDate} onChange={setToDate} testId="tool-to" />
-        </div>
-        {rows.length === 0 ? (
-          <div className="tool-card bg-white px-4 py-10 text-center ring-1 ring-[#e6eef4]">
-            <Wrench className="mx-auto size-8 text-[#8aa0b0]" />
-            <p className="mt-3 font-medium text-[#1c1c1e]">{status === "out" ? "Nothing is out" : "Nothing has been returned"}</p>
+      <StickySearch
+        filtersActive={!!fromDate || !!toDate}
+        search={
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <button type="button" className={cn("oui-chip", status === "out" && "oui-chip-on")} onClick={() => setStatus("out")}>
+              Out
+            </button>
+            <button type="button" className={cn("oui-chip", status === "returned" && "oui-chip-on")} onClick={() => setStatus("returned")}>
+              Returned
+            </button>
+            <Button type="button" className="ml-auto h-11" onClick={() => setFormOpen(true)} data-testid="tool-new">
+              Check out tool
+            </Button>
           </div>
-        ) : (
-          <ul className="log-board">
-            {rows.map((row) => {
-              const person = state.employees.find((employee) => employee.id === row.employeeId)?.name ?? "Missing person";
-              const until = row.returnedAt ? new Date(row.returnedAt) : now;
-              return (
-                <li key={row.id} className="tool-card bg-white p-4 ring-1 ring-[#e6eef4]" data-testid="tool-row" data-tool={row.toolName}>
-                  <p className="text-[20px] font-bold tracking-tight text-[#1c1c1e]">{row.toolName}</p>
-                  <p className="mt-1 text-[15px] font-semibold text-[#12609e]">{person}</p>
-                  <p className="mt-1 text-sm text-[#3d4d5c]">Taken {formatSydney(row.checkedOutAt)}</p>
-                  <p className="mt-1 text-sm text-[#3d4d5c]">Out {formatOutDuration(row.checkedOutAt, until)}{row.returnedAt ? ` · Returned ${formatSydney(row.returnedAt)}` : ""}</p>
-                  {row.job ? <p className="mt-1 text-[15px] font-semibold text-[#12609e]">Job {row.job}</p> : null}
-                  {row.note ? <p className="mt-1 text-sm whitespace-pre-line text-[#3d4d5c]">{row.note}</p> : null}
-                  <p className="mt-1 text-sm text-muted-foreground">Recorded by {row.operator}</p>
-                  {row.returnedAt ? null : (
-                    <button type="button" className="oui-tonal mt-3" onClick={() => setReturning(row)} data-testid="tool-return">
-                      Mark returned
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+        }
+        filters={() => (
+          <div className="flex flex-wrap gap-2">
+            <AuDateField label="From" value={fromDate} onChange={setFromDate} testId="tool-from" />
+            <AuDateField label="To" value={toDate} onChange={setToDate} testId="tool-to" />
+          </div>
         )}
-      </div>
+      />
+      {rows.length === 0 ? (
+        <EmptyState title={status === "out" ? "Nothing is out" : "Nothing has been returned"} />
+      ) : (
+        <div>
+          {rows.map((row) => {
+            const person = state.employees.find((employee) => employee.id === row.employeeId)?.name ?? "Missing person";
+            const meta = [person, row.job ? `Job ${row.job}` : "", formatSydney(row.checkedOutAt)].filter(Boolean).join(" · ");
+            return (
+              <div key={row.id} className="oui-common" data-testid="tool-row" data-tool={row.toolName}>
+                <span className="oui-move-icon" aria-hidden>
+                  <Wrench className="size-4" strokeWidth={1.75} />
+                </span>
+                <span className="oui-common-name min-w-0">
+                  <span className="oui-name-2">{row.toolName}</span>
+                  <span className="oui-last block truncate">{meta}</span>
+                </span>
+                <span className="oui-last shrink-0">{row.returnedAt ? "Returned" : "Out"}</span>
+                {row.returnedAt ? null : (
+                  <button type="button" className="shrink-0 text-sm font-semibold text-[#12609e]" onClick={() => setReturning(row)} data-testid="tool-return">
+                    Mark returned
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
       <CheckoutSheet
         open={formOpen}
         wide={wide}
