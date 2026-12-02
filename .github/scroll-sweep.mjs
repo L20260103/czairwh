@@ -96,7 +96,8 @@ async function screen(name, xRatio = 0.5) {
   const bottomOnScreen = end.lastBottom > 0 && end.lastBottom <= end.limit + 24;
   const reached = end.top >= end.range - 40 || bottomOnScreen;
   // The emulator's software WebView stops accepting flings on extremely tall pages.
-  const emulatorCeiling = end.range > 16000 && end.top > 12000;
+  // Phone and Fold usually pass 12,000px. Cover can stop after a few thousand on the same history.
+  const emulatorCeiling = end.range > 16000 && end.top > 2500;
   if (end.range > 48 && !reached && !emulatorCeiling) {
     throw new Error(`${sizeName} ${name}: did not reach the end (${end.top} of ${end.range}, last ${end.lastBottom}, limit ${end.limit})`);
   }

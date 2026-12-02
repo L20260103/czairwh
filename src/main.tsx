@@ -17,7 +17,7 @@ createRoot(rootElement).render(<App />);
 
 function reportScroll() {
   const overlay = document.querySelector<HTMLElement>(
-    ".item-pane [data-scroll-root], [data-slot='dialog-content'] [data-scroll-root], [data-slot='sheet-content'][data-scroll-root]",
+    ".item-pane, [data-slot='dialog-content'] [data-scroll-root], [data-slot='sheet-content'][data-scroll-root]",
   );
   const nodes: Element[] = [];
   if (overlay) nodes.push(overlay);
@@ -42,8 +42,9 @@ function reportScroll() {
   }
   const actions = document.querySelector(".oui-detail-actions");
   if (actions instanceof HTMLElement) {
+    const pinned = getComputedStyle(actions).position === "sticky" || getComputedStyle(actions).position === "fixed";
     const box = actions.getBoundingClientRect();
-    if (box.height > 20 && box.top > 80 && box.top < limit) limit = box.top - 4;
+    if (pinned && box.height > 20 && box.top > 80 && box.top < limit) limit = box.top - 4;
   }
   const host = scroller && scroller !== document.scrollingElement && scroller !== document.documentElement ? scroller : document.querySelector("main");
   const last = host?.lastElementChild;

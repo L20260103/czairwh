@@ -119,8 +119,8 @@ export function MaterialDetailDialog({
             <dl className="mt-2 grid grid-cols-[minmax(6.5rem,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2">
               {specs.map((entry) => (
                 <Fragment key={entry.key}>
-                  <dt className="text-[13px] font-medium leading-5 text-[#1c3144]">{entry.label.secondary || entry.label.primary}</dt>
-                  <dd className="min-w-0 self-center break-words text-sm leading-5">{entry.text}</dd>
+                  <dt className="min-w-0 break-words text-[13px] font-medium leading-5 whitespace-normal text-[#1c3144]">{entry.label.secondary || entry.label.primary}</dt>
+                  <dd className="min-w-0 self-start break-words text-sm leading-5 whitespace-normal">{entry.text}</dd>
                 </Fragment>
               ))}
             </dl>
@@ -167,8 +167,7 @@ export function MaterialDetailDialog({
       ["suppliers", "Suppliers"],
     ] as const;
     return (
-      <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="material-detail">
-        <div data-scroll-root className="item-scroll min-h-0 flex-1">
+      <div className="grid gap-3" data-testid="material-detail">
         <div className="grid gap-3">
         <div className="oui-detail-hero">
           <h2 className="oui-name-3 text-[22px] font-bold leading-tight tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
@@ -211,7 +210,7 @@ export function MaterialDetailDialog({
           </div>
         </div>
         {tab === "overview" ? (
-          <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#e6eef4]">
+          <div className="rounded-2xl bg-white ring-1 ring-[#e6eef4]">
             <button
               type="button"
               className="flex min-h-12 w-full items-center justify-between px-4 text-left"
@@ -229,8 +228,8 @@ export function MaterialDetailDialog({
                   <dl data-testid="spec-list" className="grid grid-cols-[minmax(6.5rem,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2">
                     {specs.map((entry) => (
                       <Fragment key={entry.key}>
-                        <dt className="text-[13px] font-medium leading-5 text-[#1c3144]">{entry.label.secondary || entry.label.primary}</dt>
-                        <dd className="min-w-0 self-center break-words text-sm leading-5">{entry.text}</dd>
+                        <dt className="min-w-0 break-words text-[13px] font-medium leading-5 whitespace-normal text-[#1c3144]">{entry.label.secondary || entry.label.primary}</dt>
+                        <dd className="min-w-0 self-start break-words text-sm leading-5 whitespace-normal">{entry.text}</dd>
                       </Fragment>
                     ))}
                   </dl>
@@ -299,8 +298,7 @@ export function MaterialDetailDialog({
           </section>
         ) : null}
         </div>
-        </div>
-        <div className="oui-detail-actions mt-auto shrink-0">
+        <div className="oui-detail-actions">
           {(["receipt", "issue", "return"] as const).map((type) => (
             <button key={type} type="button" className="oui-tonal" onClick={() => onAct(type)}>
               {movementTypeLabel(type)}

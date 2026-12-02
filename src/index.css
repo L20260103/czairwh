@@ -160,26 +160,28 @@
 @media (max-width: 1023px) {
   html {
     height: auto;
+    min-height: 100%;
     max-width: 100%;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
+    overflow-x: clip;
+    overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
   }
-  body {
+  body,
+  #root {
     height: auto;
     min-height: 100%;
     max-width: 100%;
-    overflow-x: hidden !important;
-    overflow-y: visible !important;
+    overflow-x: clip;
+    overflow-y: visible;
   }
   [data-slot="table-container"] {
     touch-action: pan-x pan-y;
   }
   .item-scroll {
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow-x: clip;
+    overflow-y: visible;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
@@ -198,7 +200,7 @@
     font-size: 36px !important;
   }
   .item-pane .oui-detail-actions {
-    background-color: #fff;
+    background-color: transparent;
   }
   .fold-rail {
     touch-action: pan-y;
@@ -347,10 +349,10 @@
 }
 @keyframes pane-in {
   from {
-    transform: translate3d(18%, 0, 0);
+    opacity: 0.72;
   }
   to {
-    transform: none;
+    opacity: 1;
   }
 }
 @keyframes scan-glow {
@@ -626,7 +628,7 @@ html[data-app-paused] * {
     gap: 8px;
     margin: 0 -16px 0;
     padding: 12px 16px 4px;
-    background-color: #f6f6f8;
+    background-color: transparent;
     background-image: none;
   }
   .fold-rail {
@@ -729,7 +731,7 @@ html[data-app-paused] * {
   .oui-tonal { background: #1a2836; color: #7ec8ef; }
   .oui-detail-actions,
   .item-pane .oui-detail-actions {
-    background-color: #0b0c0e;
+    background-color: transparent;
     background-image: none;
   }
   .oui-common { color: #f2f2f4; }
