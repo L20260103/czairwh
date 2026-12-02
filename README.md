@@ -37,7 +37,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 | Item | Quantity and unit, minimum and location chips, Overview / History / Suppliers. Receipt, Issue, and Return are tonal pills. The list underneath is covered. |
 | Low stock | Materials flagged Needs restock, with history of the flag. |
 | Reorder | Suggested reorder for consumables that are under the minimum. |
-| Warehouse map | Cells, quantities, and notes. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
+| Warehouse map | Cells, quantities, and notes. Bay M is under Pipe Area and above G. S4 is left of S1. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
 | Inventory | Materials that have had a movement. |
 | History | Movements, with filters. Text fields can be corrected later. The quantity is not rewritten. |
 | Suppliers | Supplier records, their prices, and an optional price comparison. |

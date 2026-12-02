@@ -5,6 +5,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 ## Unreleased
 
 - Receipt rows show the job and who ordered it, with a short date that fits the phone. The search field uses the full width. The map count says “1 location” when there is one.
+- The warehouse map has bay M under Pipe Area and above G, with the same two-by-three cells as G. Small rack S4 sits to the left of S1, with the same three levels. Existing location codes are unchanged.
 - Every page scrolls with a finger again. An open item is one scrolling sheet, Specs show every row at full height, and a pull down no longer cancels the scroll.
 - Receipts and tool checkouts use the same rows as Common.
 - A receipt needs the PO number, the job, and who ordered it. The supplier, note, and photo stay optional, and nothing is added to stock.
