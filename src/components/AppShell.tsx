@@ -7,7 +7,7 @@ import {
   ChevronUp,
   Search,
   ClipboardList,
-  Package,
+  Receipt,
   PackagePlus,
   ExternalLink,
   LayoutDashboard,
@@ -67,7 +67,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/categories", label: "Categories", icon: Tags },
   { href: "/employees", label: "Employees", icon: Users },
   { href: "/scanner", label: "Scanner", icon: ScanLine },
-  { href: "/custom", label: "Custom items", icon: Package },
+  { href: "/receipts", label: "Receipts", icon: Receipt },
 ];
 
 /** Phone tabs. Everything else is behind More. */
@@ -95,7 +95,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/categories": "Categories",
   "/employees": "Employees",
   "/scanner": "Scanner",
-  "/custom": "Custom items",
+  "/receipts": "Receipts",
 };
 
 function pageTitle(pathname: string, type: string | null): string {
@@ -118,7 +118,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/custom"]);
+const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/receipts"]);
 
 function focusPageSearch() {
   const field = document.querySelector(

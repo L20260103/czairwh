@@ -1,4 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 export interface SelectOption {
   value: string;
@@ -13,6 +14,7 @@ export function OptionSelect({
   onChange,
   options,
   disabled,
+  className,
 }: {
   id?: string;
   label: string;
@@ -20,6 +22,7 @@ export function OptionSelect({
   onChange: (value: string) => void;
   options: SelectOption[];
   disabled?: boolean;
+  className?: string;
 }) {
   return (
     <Select
@@ -30,7 +33,7 @@ export function OptionSelect({
         if (typeof next === "string") onChange(next);
       }}
     >
-      <SelectTrigger id={id} aria-label={label} className="h-11 w-full min-w-36 bg-white data-[size=default]:h-11">
+      <SelectTrigger id={id} aria-label={label} className={cn("receipt-field h-11 w-full min-w-36 data-[size=default]:h-11", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

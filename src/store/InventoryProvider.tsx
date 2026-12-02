@@ -101,7 +101,7 @@ function sameCodes(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((code, index) => code === right[index]);
 }
 
-const REALTIME_TABLES = ["categories", "materials", "suppliers", "supplier_products", "stock_movements", "app_settings", "restock_log"] as const;
+const REALTIME_TABLES = ["categories", "materials", "suppliers", "supplier_products", "stock_movements", "app_settings", "restock_log", "po_receipts"] as const;
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);

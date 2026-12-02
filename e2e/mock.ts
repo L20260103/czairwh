@@ -28,7 +28,7 @@ const NAMES = [
   ["m22", "CZ00022", "Spin-in collar", "c2", "piece", 6, 2, "B4-1", false],
 ] as const;
 
-const tables: Record<string, unknown[]> = {
+const seedTables: Record<string, unknown[]> = {
   categories: [
     { id: "c1", name_zh: "", name_en: "Ducting", parent_id: null, sort_order: 1, created_at: now },
     { id: "c2", name_zh: "", name_en: "Fittings", parent_id: null, sort_order: 2, created_at: now },
@@ -128,38 +128,45 @@ const tables: Record<string, unknown[]> = {
     return rows;
   }),
   employees: [{ id: "e1", name: "Jack Li", active: true, sort_order: 1, created_at: now }],
-  custom_receipts: [
+  po_receipts: [
     {
-      id: "cr1",
+      id: "pr1",
       po_number: "PO14931",
       supplier_id: "s1",
-      job_text: "JB13037",
-      description: "Return Air Box 790L x 440W x 300D, 5mm insulation, 1 x D300 pop-fit (custom)",
-      quantity: 1,
+      job_number: "JB13037",
+      site_address: "",
       received_on: "2026-12-02",
       operator: "Jack Li",
-      note: "",
-      status: "in_warehouse",
-      issued_on: null,
-      issued_job: "",
-      issued_to: "",
-      location: "",
+      items: "Return Air Box 790L x 440W x 300D, 5mm insulation, 1 x D300 pop-fit (custom)",
+      slip_note: "",
+      photo_path: "",
+      created_at: "2026-12-02T03:02:02.687Z",
     },
     {
-      id: "cr2",
+      id: "pr2",
       po_number: "PO14859",
       supplier_id: "s1",
-      job_text: "33 King St, Camberwell",
-      description: "1000 x 210 RA box, 2 x 250 pop, 100mm deep, with filter (custom)",
-      quantity: 1,
+      job_number: "",
+      site_address: "33 King St, Camberwell",
       received_on: "2026-12-02",
       operator: "Jack Li",
-      note: "",
-      status: "in_warehouse",
-      issued_on: null,
-      issued_job: "",
-      issued_to: "",
-      location: "",
+      items: "1000 x 210 RA box, 2 x 250 pop, 100mm deep, with filter (custom)",
+      slip_note: "",
+      photo_path: "",
+      created_at: "2026-12-02T03:02:02.687Z",
+    },
+    {
+      id: "pr3",
+      po_number: "PO14864",
+      supplier_id: "s1",
+      job_number: "",
+      site_address: "",
+      received_on: "2026-12-02",
+      operator: "Jack Li",
+      items: "Aluminium Flexible 150mm 6m (carton of 12, AFLEXD1506); 3 x standard WPL 200x200; 3 x standard Cushion box 200x200 D150 (suit 200x200 WPL)",
+      slip_note: "Ideal Vent packing slip Doc 10985, INV2611117709, slip dated 1/12/2026",
+      photo_path: "",
+      created_at: "2026-12-02T04:55:31.955Z",
     },
   ],
   app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
@@ -176,6 +183,7 @@ function tableFrom(url: URL): string {
 /** Answers Supabase from memory. Nothing is sent to the live project. */
 export async function mockSupabase(page: Page) {
   const writes: string[] = [];
+  const tables = structuredClone(seedTables);
   await page.route("**://*.supabase.co/**", async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -197,14 +205,8 @@ export async function mockSupabase(page: Page) {
     }
     writes.push(`${method} ${table}`);
     const body = request.postDataJSON() as Record<string, unknown> | null;
-    if (table === "custom_receipts" && method === "POST" && body) {
-      (tables.custom_receipts as Record<string, unknown>[]).push({ status: "in_warehouse", issued_on: null, issued_job: "", issued_to: "", ...body });
-    }
-    if (table === "custom_receipts" && method === "PATCH" && body) {
-      const id = url.searchParams.get("id")?.replace(/^eq\./, "");
-      const rows = tables.custom_receipts as Record<string, unknown>[];
-      const row = rows.find((item) => item.id === id);
-      if (row) Object.assign(row, body);
+    if (table === "po_receipts" && method === "POST" && body) {
+      (tables.po_receipts as Record<string, unknown>[]).push({ photo_path: "", slip_note: "", items: "", job_number: "", site_address: "", created_at: new Date().toISOString(), ...body });
     }
     await route.fulfill({
       status: 201,

@@ -279,17 +279,17 @@ open_route() {
   capture "$file"
 }
 
-assert_custom_list() {
+assert_receipt_list() {
   local name="$1" expect_rail="$2"
   python3 - "$name" "$expect_rail" "${name}-logcat.txt" << 'PY'
 import re, sys
 name, expect_rail, path = sys.argv[1:]
 text = open(path, encoding="utf-8", errors="replace").read()
-counts = [int(item) for item in re.findall(r"CZ_PAGE custom list (\d+)", text)]
-print(name, "custom list counts", counts[-6:])
-if not counts or max(counts) < 2:
-    raise SystemExit(f"{name}: expected both live custom receipts, saw {counts}")
-rails = re.findall(r"CZ_PAGE custom list \d+ (rail \d+ \d+ \d+|norail)", text)
+counts = [int(item) for item in re.findall(r"CZ_PAGE receipts list (\d+)", text)]
+print(name, "receipt list counts", counts[-6:])
+if not counts or max(counts) < 3:
+    raise SystemExit(f"{name}: expected the three migrated receipts, saw {counts}")
+rails = re.findall(r"CZ_PAGE receipts list \d+ (rail \d+ \d+ \d+|norail)", text)
 print(name, "rail samples", rails[-4:])
 if expect_rail == "rail":
     if not any(item.startswith("rail 14 0 0") for item in rails):
@@ -297,20 +297,20 @@ if expect_rail == "rail":
 else:
     if not any(item == "norail" for item in rails):
         raise SystemExit(f"{name}: phone layout should not show the fold rail ({rails[-4:]})")
-print(f"{name}: custom list ok")
+print(f"{name}: receipt list ok")
 PY
 }
 
-capture_custom() {
+capture_receipts() {
   local name="$1" width="$2" height="$3" density="$4" rail="$5"
   adb shell wm size "${width}x${height}"
   adb shell wm density "$density"
   sleep 1
-  open_route "$name" "#/custom" "CZ_PAGE custom list" "${name}-custom.png"
-  assert_custom_list "$name" "$rail"
+  open_route "$name" "#/receipts" "CZ_PAGE receipts list" "${name}-receipts.png"
+  assert_receipt_list "$name" "$rail"
 }
 
-capture_custom_extra() {
+capture_receipt_extra() {
   local name="$1" width="$2" height="$3" density="$4" route="$5" marker="$6" file="$7"
   adb shell wm size "${width}x${height}"
   adb shell wm density "$density"
@@ -332,14 +332,14 @@ drive fold 2176 1812 420 fold
 drive cover 904 2316 320 phone
 drive pda 720 1440 320 phone
 
-capture_custom phone 1080 2400 420 phone
-capture_custom fold 2176 1812 420 rail
-capture_custom cover 904 2316 320 phone
-capture_custom pda 720 1440 320 phone
-capture_custom_extra phone-form 1080 2400 420 "#/custom?receive=1" "CZ_PAGE custom form" phone-custom-form.png
-capture_custom_extra phone-issue 1080 2400 420 "#/custom?issue=1" "CZ_PAGE custom issue" phone-custom-issue.png
-capture_custom_extra fold-form 2176 1812 420 "#/custom?receive=1" "CZ_PAGE custom form" fold-custom-form.png
-capture_custom_extra fold-issue 2176 1812 420 "#/custom?issue=1" "CZ_PAGE custom issue" fold-custom-issue.png
+capture_receipts phone 1080 2400 420 phone
+capture_receipts fold 2176 1812 420 rail
+capture_receipts cover 904 2316 320 phone
+capture_receipts pda 720 1440 320 phone
+capture_receipt_extra phone-form 1080 2400 420 "#/receipts?receive=1" "CZ_PAGE receipts form" phone-receipt-form.png
+capture_receipt_extra phone-detail 1080 2400 420 "#/receipts?po=PO14931" "CZ_PAGE receipts detail" phone-receipt-detail.png
+capture_receipt_extra fold-form 2176 1812 420 "#/receipts?receive=1" "CZ_PAGE receipts form" fold-receipt-form.png
+capture_receipt_extra fold-detail 2176 1812 420 "#/receipts?po=PO14864" "CZ_PAGE receipts detail" fold-receipt-detail.png
 
 sweep phone 1080 2400 420
 sweep fold 2176 1812 420
@@ -353,10 +353,10 @@ drive dark-fold 2176 1812 420 fold
 drive dark-cover 904 2316 320 phone
 drive dark-pda 720 1440 320 phone
 
-capture_custom dark-phone 1080 2400 420 phone
-capture_custom dark-fold 2176 1812 420 rail
-capture_custom dark-cover 904 2316 320 phone
-capture_custom dark-pda 720 1440 320 phone
+capture_receipts dark-phone 1080 2400 420 phone
+capture_receipts dark-fold 2176 1812 420 rail
+capture_receipts dark-cover 904 2316 320 phone
+capture_receipts dark-pda 720 1440 320 phone
 
 sweep dark-phone 1080 2400 420
 sweep dark-fold 2176 1812 420

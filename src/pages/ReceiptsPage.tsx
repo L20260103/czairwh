@@ -1,0 +1,377 @@
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, Receipt } from "lucide-react";
+
+import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
+import { FormField, PageHeader } from "@/components/common";
+import { OptionSelect } from "@/components/OptionSelect";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import { supplierName, defaultOperatorName } from "@/lib/inventory/catalog";
+import { createId } from "@/lib/inventory/inventory";
+import {
+  emptyPoReceiptDraft,
+  packingSlipFileError,
+  poReceiptHaystack,
+  validatePoReceipt,
+  type PoReceiptErrors,
+} from "@/lib/inventory/poReceipts";
+import { insertPoReceipt, packingSlipUrl, uploadPackingSlip } from "@/lib/inventory/remote";
+import type { PoReceipt } from "@/lib/inventory/types";
+import { useSearchParams } from "@/lib/router";
+import { useInventory } from "@/store/InventoryProvider";
+
+function sydneyToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
+}
+
+function isoToAu(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const [year, month, day] = value.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function auToIso(value: string): string {
+  const match = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return "";
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+  const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const check = new Date(`${iso}T00:00:00Z`);
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() + 1 !== month || check.getUTCDate() !== day) return "";
+  return iso;
+}
+
+function useWideScreen(): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const apply = () => setWide(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+  return wide;
+}
+
+export function ReceiptsPage() {
+  const { state, reload } = useInventory();
+  const params = useSearchParams();
+  const [query, setQuery] = useState("");
+  const [supplierId, setSupplierId] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const wide = useWideScreen();
+  const [formOpen, setFormOpen] = useState(params.get("receive") === "1");
+  const [receiveSeen, setReceiveSeen] = useState(params.get("receive") === "1");
+  const receive = params.get("receive") === "1";
+  if (receive !== receiveSeen) {
+    setReceiveSeen(receive);
+    if (receive) setFormOpen(true);
+  }
+  const [draft, setDraft] = useState(() => emptyPoReceiptDraft(defaultOperatorName(state.employees) || state.lastOperator, sydneyToday()));
+  const [errors, setErrors] = useState<PoReceiptErrors>({});
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return state.poReceipts
+      .filter((row) => !supplierId || row.supplierId === supplierId)
+      .filter((row) => !fromDate || row.receivedOn >= fromDate)
+      .filter((row) => !toDate || row.receivedOn <= toDate)
+      .filter((row) => !needle || poReceiptHaystack(row, supplierName(state.suppliers, row.supplierId)).includes(needle))
+      .sort((a, b) => b.receivedOn.localeCompare(a.receivedOn) || b.createdAt.localeCompare(a.createdAt) || a.poNumber.localeCompare(b.poNumber));
+  }, [fromDate, query, supplierId, toDate, state.poReceipts, state.suppliers]);
+
+  const selectedId = params.get("id");
+  const selectedPo = params.get("po");
+  const detail = state.poReceipts.find((row) => (selectedId ? row.id === selectedId : selectedPo ? row.poNumber.toLowerCase() === selectedPo.toLowerCase() : false)) ?? null;
+
+  useEffect(() => {
+    const mode = detail ? "detail" : formOpen ? "form" : "list";
+    const rail = document.querySelector(".fold-rail");
+    let railNote = "norail";
+    if (rail instanceof HTMLElement && getComputedStyle(rail).display !== "none") {
+      const box = rail.getBoundingClientRect();
+      const links = [...rail.querySelectorAll("a")];
+      const clipped = links.filter((link) => {
+        const item = link.getBoundingClientRect();
+        return item.height < 8 || item.top < box.top - 1 || item.bottom > box.bottom + 1 || item.right > box.right + 1;
+      }).length;
+      railNote = `rail ${links.length} ${Math.round(rail.scrollHeight - rail.clientHeight)} ${clipped}`;
+    }
+    console.info(`CZ_PAGE receipts ${mode} ${detail ? 1 : rows.length} ${railNote}`);
+  }, [detail, formOpen, rows.length]);
+
+  useEffect(() => {
+    if (!formOpen) return;
+    const timer = window.setTimeout(() => document.getElementById("receipt-po")?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [formOpen]);
+
+  function patch(next: Partial<typeof draft>) {
+    setDraft((current) => ({ ...current, ...next }));
+  }
+
+  function choosePhoto(file: File | null) {
+    setPhoto(file);
+    setPhotoPreview((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return file ? URL.createObjectURL(file) : "";
+    });
+    setErrors((current) => ({ ...current, photo: file ? packingSlipFileError(file) : undefined }));
+  }
+
+  async function saveReceipt() {
+    const parsed = validatePoReceipt(draft);
+    const photoError = photo ? packingSlipFileError(photo) : "";
+    if (!parsed.ok || photoError) {
+      setErrors(parsed.ok ? { photo: photoError } : { ...parsed.errors, photo: photoError || undefined });
+      return;
+    }
+    setErrors({});
+    setSaving(true);
+    setFormError("");
+    const id = createId();
+    let photoPath = "";
+    if (photo) {
+      const uploaded = await uploadPackingSlip(id, photo);
+      if (!uploaded.ok) {
+        setSaving(false);
+        setFormError(uploaded.error);
+        return;
+      }
+      photoPath = uploaded.path;
+    }
+    const saved = await insertPoReceipt({ ...parsed.value, id, photoPath });
+    setSaving(false);
+    if (!saved.ok) {
+      setFormError(saved.error);
+      return;
+    }
+    setFormOpen(false);
+    setDraft(emptyPoReceiptDraft(draft.operator, sydneyToday()));
+    choosePhoto(null);
+    await reload();
+    window.location.hash = `#/receipts?id=${encodeURIComponent(id)}`;
+  }
+
+  if (detail) {
+    return <ReceiptDetail receipt={detail} supplier={supplierName(state.suppliers, detail.supplierId)} onBack={() => { window.location.hash = "#/receipts"; }} />;
+  }
+
+  return (
+    <div data-testid="po-receipts">
+      <PageHeader title="Receipts">
+        Record that a purchase order arrived. Nothing is added to stock.
+      </PageHeader>
+      <div className="grid gap-3">
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search PO, job, supplier, or address"
+          aria-label="Search receipts"
+          data-testid="receipt-search"
+        />
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-40 flex-1">
+            <OptionSelect
+              label="Supplier"
+              value={supplierId}
+              onChange={setSupplierId}
+              options={[{ value: "", label: "All suppliers" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
+            />
+          </div>
+          <AuDateField label="From" value={fromDate} onChange={setFromDate} testId="receipt-from" />
+          <AuDateField label="To" value={toDate} onChange={setToDate} testId="receipt-to" />
+          <Button type="button" className="ml-auto h-11" onClick={() => setFormOpen(true)} data-testid="receipt-record">
+            Record PO received
+          </Button>
+        </div>
+        <Sheet open={formOpen} onOpenChange={setFormOpen}>
+          <SheetContent
+            side={wide ? "right" : "bottom"}
+            className={wide ? "w-[min(32rem,100%)] max-w-none sm:max-w-none" : "rounded-t-3xl"}
+          >
+            <SheetHeader>
+              <SheetTitle>Record PO received</SheetTitle>
+              <SheetDescription>Nothing is added to stock.</SheetDescription>
+            </SheetHeader>
+            <form
+              className="receipt-form grid gap-3 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+              data-testid="receipt-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveReceipt();
+              }}
+            >
+              <FormField label="PO number *" htmlFor="receipt-po" error={errors.poNumber}>
+                <Input id="receipt-po" value={draft.poNumber} onChange={(event) => patch({ poNumber: event.target.value })} placeholder="e.g. PO12345" aria-required autoFocus data-testid="receipt-po" />
+              </FormField>
+              <FormField label="Supplier (optional)">
+                <OptionSelect
+                  label="Supplier"
+                  value={draft.supplierId}
+                  onChange={(next) => patch({ supplierId: next })}
+                  options={[{ value: "", label: "No supplier" }, ...state.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))]}
+                />
+              </FormField>
+              <FormField label="Job number (optional)" htmlFor="receipt-job" error={errors.jobNumber}>
+                <Input id="receipt-job" value={draft.jobNumber} onChange={(event) => patch({ jobNumber: event.target.value })} placeholder="e.g. JB12345" data-testid="receipt-job" />
+              </FormField>
+              <FormField label="Site address (optional)" htmlFor="receipt-site" error={errors.siteAddress}>
+                <Input id="receipt-site" value={draft.siteAddress} onChange={(event) => patch({ siteAddress: event.target.value })} placeholder="e.g. 33 King St" data-testid="receipt-site" />
+              </FormField>
+              <FormField label="Items (optional)" htmlFor="receipt-items" error={errors.items}>
+                <Textarea id="receipt-items" value={draft.items} onChange={(event) => patch({ items: event.target.value })} className="min-h-24" placeholder="Packing slip lines" data-testid="receipt-items" />
+              </FormField>
+              <FormField label="Packing slip or invoice (optional)" htmlFor="receipt-slip" error={errors.slipNote}>
+                <Textarea id="receipt-slip" value={draft.slipNote} onChange={(event) => patch({ slipNote: event.target.value })} placeholder="e.g. Doc 10985" />
+              </FormField>
+              <AuDateField label="Received" value={draft.receivedOn} onChange={(receivedOn) => patch({ receivedOn })} testId="receipt-received" error={errors.receivedOn} />
+              <FormField label="Received by" error={errors.operator}>
+                <EmployeeNameSelect id="receipt-operator" label="Received by" value={draft.operator} onChange={(operator) => patch({ operator })} employees={state.employees} />
+              </FormField>
+              <FormField label="Packing slip photo (optional)" error={errors.photo}>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                  data-testid="receipt-photo"
+                  className="text-sm"
+                  onChange={(event) => choosePhoto(event.target.files?.[0] ?? null)}
+                />
+                {photoPreview ? <img src={photoPreview} alt="Packing slip preview" className="mt-2 max-h-40 rounded-2xl object-contain" /> : null}
+              </FormField>
+              {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+              <div className="mt-2 flex gap-2">
+                <Button type="button" variant="outline" className="h-12 flex-1 bg-white" onClick={() => setFormOpen(false)} data-testid="receipt-cancel">
+                  Cancel
+                </Button>
+                <Button type="submit" className="h-12 flex-1" disabled={saving} data-testid="receipt-save">
+                  {saving ? "Saving…" : "Save receipt"}
+                </Button>
+              </div>
+            </form>
+          </SheetContent>
+        </Sheet>
+        {rows.length === 0 ? (
+          <div className="receipt-card bg-white px-4 py-10 text-center ring-1 ring-[#e6eef4]">
+            <Receipt className="mx-auto size-8 text-[#8aa0b0]" />
+            <p className="mt-3 font-medium text-[#1c1c1e]">{query.trim() || supplierId || fromDate || toDate ? "Nothing matches" : "No purchase orders received yet"}</p>
+          </div>
+        ) : (
+          <ul className="log-board">
+            {rows.map((row) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  className="receipt-card flex w-full items-start gap-3 bg-white p-4 text-left ring-1 ring-[#e6eef4]"
+                  data-testid="receipt-row"
+                  data-po={row.poNumber}
+                  onClick={() => {
+                    window.location.hash = `#/receipts?id=${encodeURIComponent(row.id)}`;
+                  }}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[20px] font-bold tracking-tight text-[#1c1c1e]">{row.poNumber}</span>
+                    <span className="mt-1 block text-sm leading-5 break-words text-[#1c1c1e]" data-testid="receipt-supplier">
+                      {row.supplierId ? supplierName(state.suppliers, row.supplierId) : "No supplier"}
+                    </span>
+                    {row.jobNumber ? <span className="mt-1 block text-[15px] font-semibold text-[#12609e]">Job {row.jobNumber}</span> : null}
+                    {row.siteAddress ? <span className="mt-1 block text-[15px] font-semibold text-[#1c3144]">Site {row.siteAddress}</span> : null}
+                    {row.items ? <span className="mt-1 block text-sm leading-5 whitespace-pre-line text-[#3d4d5c]">{row.items}</span> : null}
+                    {row.slipNote ? <span className="mt-1 block text-sm leading-5 text-[#3d4d5c]">{row.slipNote}</span> : null}
+                    <span className="mt-1 block text-sm text-muted-foreground">Received {isoToAu(row.receivedOn)} · {row.operator}</span>
+                  </span>
+                  <ChevronRight className="mt-1 size-5 shrink-0 text-[#8aa0b0]" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AuDateField({
+  label,
+  value,
+  onChange,
+  testId,
+  error,
+}: {
+  label: string;
+  value: string;
+  onChange: (iso: string) => void;
+  testId: string;
+  error?: string;
+}) {
+  const [text, setText] = useState(isoToAu(value));
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    setText(isoToAu(value));
+  }
+  return (
+    <FormField label={label} htmlFor={testId} error={error}>
+      <Input
+        id={testId}
+        value={text}
+        inputMode="numeric"
+        placeholder="dd/mm/yyyy"
+        aria-label={label}
+        data-testid={testId}
+        className="receipt-field"
+        onChange={(event) => {
+          const next = event.target.value;
+          setText(next);
+          if (next.trim() === "") onChange("");
+          else {
+            const iso = auToIso(next);
+            if (iso) onChange(iso);
+          }
+        }}
+      />
+    </FormField>
+  );
+}
+
+function ReceiptDetail({ receipt, supplier, onBack }: { receipt: PoReceipt; supplier: string; onBack: () => void }) {
+  const photo = packingSlipUrl(receipt.photoPath);
+  return (
+    <div data-testid="receipt-detail" className="grid gap-3">
+      <button type="button" className="w-fit text-sm font-medium text-[#12609e]" onClick={onBack}>
+        All receipts
+      </button>
+      <article className="receipt-card bg-white p-4 ring-1 ring-[#e6eef4]">
+        <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{receipt.poNumber}</h1>
+        <p className="mt-3 text-sm leading-5 text-[#1c1c1e]">{receipt.supplierId ? supplier : "No supplier"}</p>
+        {receipt.jobNumber ? <p className="mt-1 text-[15px] font-semibold text-[#12609e]">Job {receipt.jobNumber}</p> : null}
+        {receipt.siteAddress ? <p className="mt-1 text-[15px] font-semibold text-[#1c3144]">Site {receipt.siteAddress}</p> : null}
+        <p className="mt-1 text-sm text-muted-foreground">Received {isoToAu(receipt.receivedOn)} · {receipt.operator}</p>
+        {receipt.items ? (
+          <section className="mt-4">
+            <h2 className="text-xs font-semibold tracking-wide text-[#8e8e93] uppercase">Items</h2>
+            <p className="mt-1 text-sm leading-6 whitespace-pre-line text-[#1c1c1e]">{receipt.items}</p>
+          </section>
+        ) : null}
+        {receipt.slipNote ? (
+          <section className="mt-4">
+            <h2 className="text-xs font-semibold tracking-wide text-[#8e8e93] uppercase">Packing slip</h2>
+            <p className="mt-1 text-sm leading-6 whitespace-pre-line text-[#1c1c1e]">{receipt.slipNote}</p>
+          </section>
+        ) : null}
+        {photo ? (
+          <img src={photo} alt={`Packing slip for ${receipt.poNumber}`} className="mt-4 max-h-80 w-full rounded-xl object-contain" data-testid="receipt-photo-view" />
+        ) : null}
+      </article>
+    </div>
+  );
+}
