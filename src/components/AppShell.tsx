@@ -558,7 +558,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "fold-tab flex h-8 shrink-0 flex-col items-center justify-center gap-px rounded-xl px-0.5 font-medium",
+                  "fold-tab flex h-[30px] shrink-0 flex-col items-center justify-center gap-px rounded-xl px-0.5 font-medium",
                   active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c]",
                 )}
               >
