@@ -69,7 +69,7 @@ wait_painted() {
   adb shell input keyevent KEYCODE_WAKEUP || true
   adb shell wm dismiss-keyguard || true
   adb shell am force-stop com.czair.warehouse
-  adb shell am start -W -n com.czair.warehouse/.MainActivity
+  adb shell am start -W -n com.czair.warehouse/.MainActivity --es cz_bundle 1
   local i
   for i in $(seq 1 40); do
     if adb logcat -d | grep -q CZ_APP_READY; then
@@ -116,7 +116,7 @@ show_app() {
     return 0
   fi
   echo "App left the foreground, resuming it"
-  adb shell am start -n com.czair.warehouse/.MainActivity
+  adb shell am start -n com.czair.warehouse/.MainActivity --es cz_bundle 1
   sleep 2
   dismiss_anr
   require_focus "$name"
@@ -273,7 +273,7 @@ open_route() {
   adb shell am force-stop com.czair.warehouse
   adb logcat -c || true
   # Quote the hash for the device shell. A bare # is a comment, so --es cz_route loses its value.
-  adb shell "am start -W -n com.czair.warehouse/.MainActivity --es cz_route '$route'"
+  adb shell "am start -W -n com.czair.warehouse/.MainActivity --es cz_bundle 1 --es cz_route '$route'"
   wait_page "$marker" "${name}-logcat.txt"
   sleep 1
   capture "$file"
