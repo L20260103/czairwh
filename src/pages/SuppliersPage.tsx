@@ -8,7 +8,8 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { SupplierDialog } from "@/components/SupplierDialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatAud, joinMeta, materialName } from "@/lib/format";
+import { ExGstPrice } from "@/components/ExGstPrice";
+import { joinMeta, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { Category, Material, Supplier, SupplierProduct } from "@/lib/inventory/types";
@@ -308,8 +309,8 @@ function ProductTable({ rows }: { rows: ProductRow[] }) {
           <TableRow>
             <TableHead className="w-[16%]">Code</TableHead>
             <TableHead className="w-[40%]">Product</TableHead>
-            <TableHead className="w-[28%]">Category</TableHead>
-            <TableHead className="w-[16%]">ex GST</TableHead>
+            <TableHead className="w-[22%]">Category</TableHead>
+            <TableHead className="w-[22%]">Price (ex GST)</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -320,7 +321,7 @@ function ProductTable({ rows }: { rows: ProductRow[] }) {
                 <ProductName row={row} />
               </TableCell>
               <TableCell>{row.material ? row.category || "Uncategorised" : "—"}</TableCell>
-              <TableCell className="whitespace-nowrap tabular-nums">{formatAud(row.offer.priceExGst)}</TableCell>
+              <TableCell className="whitespace-normal"><ExGstPrice amount={row.offer.priceExGst} /></TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -338,7 +339,10 @@ function ProductCards({ rows }: { rows: ProductRow[] }) {
           <p className="mt-1 text-sm text-muted-foreground">
             {joinMeta([row.offer.supplierCode || "No code", row.material ? row.category || "Uncategorised" : "—"])}
           </p>
-          <p className="mt-2 text-sm tabular-nums">{formatAud(row.offer.priceExGst)} ex GST</p>
+          <p className="mt-2 text-sm">
+            <span className="block text-[11px] leading-4 text-[#8e8e93]">Price (ex GST)</span>
+            <ExGstPrice amount={row.offer.priceExGst} />
+          </p>
         </li>
       ))}
     </ul>

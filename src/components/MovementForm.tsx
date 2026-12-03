@@ -9,7 +9,8 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { displayStoredText, formatAud, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { formatPricePair } from "@/lib/gst";
 import { defaultOperatorName, defaultRecipientName, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { resolveScan } from "@/lib/inventory/scan";
@@ -356,7 +357,7 @@ export function MovementForm({
                           .filter((item) => item.supplierId === supplier.id && item.materialId === materialId)
                           .sort((a, b) => a.priceExGst - b.priceExGst)[0];
                         const label = offer
-                          ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatAud(offer.priceExGst)}`
+                          ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatPricePair(offer.priceExGst)}`
                           : supplier.name;
                         return { value: supplier.id, label };
                       }),

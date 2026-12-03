@@ -5,7 +5,7 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatAud } from "@/lib/format";
+import { ExGstPrice } from "@/components/ExGstPrice";
 import { parsePrice } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
 import type { Supplier, SupplierOfferDraft } from "@/lib/inventory/types";
@@ -85,8 +85,7 @@ export function SupplierOffersEditor({
                       Lowest
                     </Badge>
                   ) : null}
-                  <p className="text-sm font-semibold tabular-nums">{parsed.ok ? formatAud(parsed.value) : offer.price || "—"}</p>
-                  <p className="text-[11px] text-muted-foreground">ex GST</p>
+                  {parsed.ok ? <ExGstPrice amount={parsed.value} className="text-sm font-semibold" /> : <p className="text-sm font-semibold">{offer.price || "—"}</p>}
                 </div>
               </div>
               <div className="mt-2 flex gap-2">
@@ -140,13 +139,14 @@ export function SupplierOffersEditor({
               className="h-11"
             />
           </FormField>
-          <FormField label="Price (ex GST, AUD)" htmlFor="offer-price">
+          <FormField label="Price (ex GST)" htmlFor="offer-price">
             <Input
               id="offer-price"
               inputMode="decimal"
               value={draft.price}
               onChange={(event) => setDraft({ ...draft, price: event.target.value })}
-              placeholder="e.g. 12.50"
+              placeholder="ex GST"
+              aria-label="Price (ex GST)"
               className="h-11 tabular-nums"
             />
           </FormField>
