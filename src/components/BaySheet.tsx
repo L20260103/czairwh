@@ -4,7 +4,7 @@ import { CellDetailSheet } from "@/components/CellDetailSheet";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { displayStoredText, materialName } from "@/lib/format";
 import { formatQty } from "@/lib/inventory/inventory";
-import { cellAt, columnKeys, isRecyclingBinCode, kPipeCells, K_PIPE_LABEL, levelsDescending, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
+import { cellAt, columnKeys, isRecyclingBinCode, joinedSlot, levelsDescending, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
@@ -37,8 +37,7 @@ export function BaySheet({
     else byCode.set(placement.locationCode, [placement]);
   }
   const openCell = openCode ? cells.find((cell) => cell.code === openCode) : undefined;
-  const pipe = kPipeCells(cells);
-  const openingPipe = Boolean(openCell && pipe?.some((cell) => cell.code === openCell.code));
+  const opened = openCell ? joinedSlot(cells, openCell.code) : null;
 
   return (
     <>
@@ -75,11 +74,11 @@ export function BaySheet({
       </Sheet>
       {openCell ? (
         <CellDetailSheet
-          key={openingPipe ? "K1-2+K2-2" : openCell.code}
-          cell={openingPipe && pipe ? pipe[0] : openCell}
-          items={openingPipe && pipe ? pipe.flatMap((cell) => byCode.get(cell.code) ?? []) : (byCode.get(openCell.code) ?? [])}
-          title={openingPipe ? K_PIPE_LABEL : undefined}
-          noteCodes={openingPipe && pipe ? pipe.map((cell) => cell.code) : undefined}
+          key={opened ? opened.codes.join("+") : openCell.code}
+          cell={opened ? opened.cells[0] : openCell}
+          items={opened ? opened.cells.flatMap((cell) => byCode.get(cell.code) ?? []) : (byCode.get(openCell.code) ?? [])}
+          title={opened?.label}
+          noteCodes={opened ? [...opened.codes] : undefined}
           desktop={desktop}
           onClose={() => setOpenCode(null)}
         />
@@ -175,21 +174,21 @@ function LevelRow({
       {cols.map((col) => {
         const cell = cellAt(cells, col, level);
         if (!cell) return <div key={`${col}-${level}`} />;
-        const pipe = kPipeCells(cells);
-        if (pipe && cell.code === pipe[1].code) return null;
-        if (pipe && cell.code === pipe[0].code) {
-          const items = pipe.flatMap((slot) => byCode.get(slot.code) ?? []);
+        const joined = joinedSlot(cells, cell.code);
+        if (joined && cell.code !== joined.codes[0]) return null;
+        if (joined) {
+          const items = joined.cells.flatMap((slot) => byCode.get(slot.code) ?? []);
           return (
             <LocationCell
-              key="K1-2+K2-2"
-              cell={pipe[0]}
-              label={K_PIPE_LABEL}
-              note={pipe.find((slot) => slot.notes.trim())?.notes ?? ""}
-              span={2}
-              codes={pipe.map((slot) => slot.code)}
+              key={joined.codes.join("+")}
+              cell={joined.cells[0]}
+              label={joined.label}
+              note={joined.cells.find((slot) => slot.notes.trim())?.notes ?? ""}
+              span={joined.codes.length}
+              codes={[...joined.codes]}
               items={items}
-              highlighted={pipe.some((slot) => highlighted?.has(slot.code))}
-              active={pipe.some((slot) => slot.code === activeCode)}
+              highlighted={joined.cells.some((slot) => highlighted?.has(slot.code))}
+              active={joined.cells.some((slot) => slot.code === activeCode)}
               onOpen={onOpen}
             />
           );
