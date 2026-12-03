@@ -6,6 +6,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 - The warehouse map keeps the whole “Emergency exit” label on screen at phone, Fold, and desktop widths.
 - Bay L level 3 draws as one wide cell, L1-3 + L2-3 · Grilles, noted with the grille PO numbers. L1-3 and L2-3 stay separate location codes, and nothing is added to stock.
+- K1-3 notes “2 x Daikin FBA85BVMA”. No material or stock movement was added.
 - Prices are labelled ex GST. Each price also shows the inc-GST amount at 10 percent, rounded to the cent. Stored prices are unchanged.
 - Receipt rows show the job and who ordered it, with a short date that fits the phone. The search field uses the full width. The map count says “1 location” when there is one.
 - The warehouse map has bay M under Pipe Area and above G. S4 sits to the left of S1. G, H, and M each have four levels, including G1-4, G2-4, H1-4, H2-4, M1-4, and M2-4. K1-2 and K2-2 draw as one cell, K1-2 + K2-2 · 100mm black pipe, noted “3 rolls, not in stock”. L1-1 is noted “Profix electrical materials · not in stock”. Existing codes and stock are unchanged.

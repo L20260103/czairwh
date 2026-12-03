@@ -64,6 +64,12 @@ test("G, H, and M have level 4, and K level 2 is one wide cell", async ({ page }
   await page.goto("#/map?loc=L1-3");
   await expect(page.locator("[data-location-cell='L1-3+L2-3']")).toBeVisible();
   await page.screenshot({ path: "test-results/screens/map-l-grilles-phone-412.png", animations: "disabled" });
+  await page.goto("#/map?loc=K1-3");
+  const daikin = page.locator("[data-location-cell='K1-3']");
+  await expect(daikin).toContainText("K1-3");
+  await expect(daikin).toContainText("2 x Daikin FBA85BVMA");
+  await expect(page.locator("[data-location-cell='K2-3']")).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/map-k13-phone-412.png", animations: "disabled" });
   await page.setViewportSize({ width: 829, height: 690 });
   await page.goto("#/map");
   const closeBay = page.getByRole("button", { name: "Close" });
