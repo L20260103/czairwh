@@ -5,6 +5,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 ## Unreleased
 
 - The sideload APK opens the live site on each launch, and uses the copy packed inside it when that site cannot be reached. One install picks up later UI changes. The emulator checks that launch, then drives the copy packed in the pull request.
+- Services records spare parts received from manufacturers. A delivery can have several parts, and nothing is added to stock.
 - Orders follows up supplier orders. The list is sorted by how soon a reply is due, and an overdue reply is marked. Nothing is added to stock.
 - The warehouse map keeps the whole “Emergency exit” label on screen, including the phone’s first view, and at Fold and desktop widths.
 - Bay L level 3 draws as one wide cell, L1-3 + L2-3 · Grilles, noted with the grille PO numbers. L1-3 and L2-3 stay separate location codes, and nothing is added to stock.

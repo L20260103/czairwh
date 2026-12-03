@@ -14,6 +14,7 @@ import { MaterialsPage } from "@/pages/MaterialsPage";
 import { MovePage } from "@/pages/MovePage";
 import { ReorderPage } from "@/pages/ReorderPage";
 import { ScannerPage } from "@/pages/ScannerPage";
+import { ServicesPage } from "@/pages/ServicesPage";
 import { SuppliersPage } from "@/pages/SuppliersPage";
 import { WarehouseMapPage } from "@/pages/WarehouseMapPage";
 import { usePathname } from "@/lib/router";
@@ -36,6 +37,7 @@ function CurrentPage() {
   if (pathname.startsWith("/categories")) return <CategoriesPage />;
   if (pathname.startsWith("/employees")) return <EmployeesPage />;
   if (pathname.startsWith("/scanner")) return <ScannerPage />;
+  if (pathname.startsWith("/services")) return <ServicesPage />;
   if (pathname.startsWith("/orders")) return <OrdersPage />;
   if (pathname.startsWith("/receipts")) return <ReceiptsPage />;
   if (pathname.startsWith("/tools")) return <ToolsPage />;

@@ -68,7 +68,7 @@ async function touchScrollDown(page: Page, x = 180) {
   await page.waitForTimeout(300);
 }
 
-const ROUTES = ["#/", "#/materials", "#/common", "#/inventory", "#/categories", "#/map", "#/scanner", "#/move?type=issue", "#/move?type=return", "#/history", "#/suppliers", "#/employees", "#/labels", "#/low-stock", "#/reorder", "#/orders", "#/receipts"];
+const ROUTES = ["#/", "#/materials", "#/common", "#/inventory", "#/categories", "#/map", "#/scanner", "#/move?type=issue", "#/move?type=return", "#/history", "#/suppliers", "#/employees", "#/labels", "#/low-stock", "#/reorder", "#/orders", "#/receipts", "#/services"];
 
 test.describe("touch scrolling", () => {
   test.beforeEach(async ({ page }) => {

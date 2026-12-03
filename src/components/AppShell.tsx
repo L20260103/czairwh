@@ -13,6 +13,7 @@ import {
   PackagePlus,
   ExternalLink,
   LayoutDashboard,
+  LifeBuoy,
   MapPin,
   Menu,
   MoreHorizontal,
@@ -70,6 +71,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/employees", label: "Employees", icon: Users },
   { href: "/scanner", label: "Scanner", icon: ScanLine },
   { href: "/orders", label: "Orders", icon: Mail },
+  { href: "/services", label: "Services", icon: LifeBuoy },
   { href: "/receipts", label: "Receipts History (For Orders)", icon: Receipt },
   { href: "/tools", label: "Tools", icon: Wrench },
 ];
@@ -100,6 +102,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/employees": "Employees",
   "/scanner": "Scanner",
   "/orders": "Orders",
+  "/services": "Services",
   "/receipts": "Receipts History (For Orders)",
   "/tools": "Tools",
 };
@@ -124,7 +127,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/orders", "/receipts", "/tools"]);
+const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/orders", "/receipts", "/services", "/tools"]);
 
 function focusPageSearch() {
   const field = document.querySelector(

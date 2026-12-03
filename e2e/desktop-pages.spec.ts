@@ -25,6 +25,7 @@ const ROUTES = [
   "#/labels",
   "#/scanner",
   "#/orders",
+  "#/services",
   "#/receipts",
   "#/tools",
 ];

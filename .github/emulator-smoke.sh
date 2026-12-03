@@ -292,7 +292,7 @@ if not counts or max(counts) < 3:
 rails = re.findall(r"CZ_PAGE receipts list \d+ (rail \d+ \d+ \d+|norail)", text)
 print(name, "rail samples", rails[-4:])
 if expect_rail == "rail":
-    if not any(item.startswith("rail 16 0 0") for item in rails):
+    if not any(item.startswith("rail 17 0 0") for item in rails):
         raise SystemExit(f"{name}: fold rail did not fit every destination ({rails[-4:]})")
 else:
     if not any(item == "norail" for item in rails):

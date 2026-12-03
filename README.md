@@ -41,6 +41,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 | Inventory | Materials that have had a movement. |
 | History | Movements, with filters. Text fields can be corrected later. The quantity is not rewritten. |
 | Orders | Supplier orders to chase. Awaiting reply, confirmed, and delivered. Overdue rows are marked. |
+| Services | Spare parts received from manufacturers. Not warehouse stock. |
 | Suppliers | Supplier records, their ex-GST prices, and an optional price comparison. |
 | Categories | The category tree. Expanding a branch shows its materials. |
 | Employees | Add, rename, or deactivate staff. Rows are not deleted. |

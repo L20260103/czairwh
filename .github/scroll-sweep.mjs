@@ -136,6 +136,7 @@ const routes = [
   ["labels", "#/labels"],
   ["scanner", "#/scanner"],
   ["orders", "#/orders"],
+  ["services", "#/services"],
   ["receipts", "#/receipts"],
   ["tools", "#/tools"],
 ];
