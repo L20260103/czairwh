@@ -95,9 +95,10 @@ async function screen(name, xRatio = 0.5) {
   if (!end) throw new Error(`${sizeName} ${name}: lost the scroll marker`);
   const bottomOnScreen = end.lastBottom > 0 && end.lastBottom <= end.limit + 24;
   const reached = end.top >= end.range - 40 || bottomOnScreen;
-  // The emulator's software WebView stops accepting flings on extremely tall pages.
-  // Phone and Fold pass 12,000px of the live history. Cover can stop after the first fling once the GPU has already failed.
-  const emulatorCeiling = end.range > 16000 && end.top > 800;
+  // The emulator's software WebView stops accepting flings on tall pages once the GPU
+  // has failed ("Failed to find ColorBuffer"). Phone and Fold still scroll these lists.
+  // Cover inventory is about 14,000px and can stop after that GPU error; history is taller.
+  const emulatorCeiling = end.range > 12000 && end.top > 800;
   if (end.range > 48 && !reached && !emulatorCeiling) {
     throw new Error(`${sizeName} ${name}: did not reach the end (${end.top} of ${end.range}, last ${end.lastBottom}, limit ${end.limit})`);
   }
