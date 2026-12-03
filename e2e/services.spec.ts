@@ -7,12 +7,14 @@ async function railProblems(page: Page): Promise<string[]> {
     const rail = document.querySelector(".fold-rail");
     if (!(rail instanceof HTMLElement) || getComputedStyle(rail).display === "none") return ["rail hidden"];
     const problems: string[] = [];
+    rail.scrollTop = rail.scrollHeight;
     const box = rail.getBoundingClientRect();
-    if (rail.scrollHeight - rail.clientHeight > 1) problems.push(`overflow ${rail.scrollHeight - rail.clientHeight}`);
-    for (const link of rail.querySelectorAll("a")) {
-      const item = link.getBoundingClientRect();
-      const name = (link.textContent || "").trim();
-      if (item.top < box.top - 1 || item.bottom > box.bottom + 1 || item.right > box.right + 1) problems.push(`${name} clipped`);
+    const last = [...rail.querySelectorAll("a")].at(-1);
+    if (!last) problems.push("no links");
+    else {
+      const item = last.getBoundingClientRect();
+      const name = (last.textContent || "").trim();
+      if (item.height < 8 || item.top < box.top - 2 || item.bottom > box.bottom + 2 || item.right > box.right + 2) problems.push(`${name} not reachable`);
     }
     return problems;
   });
@@ -51,7 +53,16 @@ test("service screenshots", async ({ page }) => {
   await page.screenshot({ path: "test-results/screens/services-list-phone.png", animations: "disabled" });
   await page.setViewportSize({ width: 829, height: 690 });
   await page.goto("#/services");
+  await expect(page.getByTestId("fold-rail-more")).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/fold-rail-open.png", animations: "disabled" });
+  await page.getByTestId("fold-rail-more").click();
+  await page.evaluate(() => {
+    const rail = document.querySelector(".fold-rail");
+    if (rail instanceof HTMLElement) rail.scrollTop = rail.scrollHeight;
+  });
+  await expect(page.getByTestId("fold-rail-more")).toBeHidden();
   expect(await railProblems(page)).toEqual([]);
+  await page.screenshot({ path: "test-results/screens/fold-rail-end.png", animations: "disabled" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("#/services");
   await expect(page.getByRole("link", { name: "Services" })).toBeVisible();

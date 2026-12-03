@@ -5,6 +5,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 ## Unreleased
 
 - The sideload APK opens the live site on each launch, and uses the copy packed inside it when that site cannot be reached. One install picks up later UI changes. The emulator checks that launch, then drives the copy packed in the pull request.
+- The opened Fold rail keeps its spacing and scrolls. A more control shows there are further sections, and the last one can be reached.
 - Services records spare parts received from manufacturers. A delivery can have several parts, and nothing is added to stock.
 - Orders follows up supplier orders. The list is sorted by how soon a reply is due, and an overdue reply is marked. Nothing is added to stock.
 - The warehouse map keeps the whole “Emergency exit” label on screen, including the phone’s first view, and at Fold and desktop widths.

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   Boxes,
+  ChevronDown,
   ChevronRight,
   ChevronUp,
   Search,
@@ -257,6 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const locations = useLocations();
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [railMore, setRailMore] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -321,6 +323,41 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [pathname, drilled]);
+
+  useEffect(() => {
+    let rail: HTMLElement | null = null;
+    const report = () => {
+      const next = document.querySelector(".fold-rail");
+      if (!(next instanceof HTMLElement) || getComputedStyle(next).display === "none") {
+        setRailMore(false);
+        return;
+      }
+      if (next !== rail) {
+        rail?.removeEventListener("scroll", report);
+        rail = next;
+        rail.addEventListener("scroll", report, { passive: true });
+      }
+      const box = rail.getBoundingClientRect();
+      const links = [...rail.querySelectorAll("a")];
+      const last = links.at(-1);
+      const item = last?.getBoundingClientRect();
+      const reachable = !!item && item.height > 8 && item.top >= box.top - 2 && item.bottom <= box.bottom + 2;
+      const overflow = Math.round(rail.scrollHeight - rail.clientHeight);
+      const below = overflow > 4 && rail.scrollTop + rail.clientHeight < rail.scrollHeight - 4;
+      setRailMore(below);
+      const name = (last?.textContent || "").trim().replace(/\s+/g, " ");
+      console.info(`CZ_RAIL ${links.length} ${overflow} ${reachable ? "reachable" : "below"} ${name}`);
+    };
+    report();
+    window.addEventListener("resize", report);
+    const observer = new ResizeObserver(report);
+    observer.observe(document.documentElement);
+    return () => {
+      rail?.removeEventListener("scroll", report);
+      window.removeEventListener("resize", report);
+      observer.disconnect();
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (!drilled) return;
@@ -548,7 +585,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="hidden w-[5.75rem] md:block lg:hidden" aria-hidden />
         <nav
           data-scroll-root=""
-          className="fold-rail fixed top-0 left-0 z-30 hidden h-dvh max-h-dvh w-[5.75rem] min-h-0 flex-col items-stretch gap-px overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] touch-pan-y md:flex lg:hidden"
+          className="fold-rail fixed top-0 left-0 z-30 hidden h-dvh max-h-dvh w-[5.75rem] min-h-0 flex-col items-stretch gap-1.5 overflow-x-hidden overflow-y-auto overscroll-y-contain px-1.5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] touch-pan-y md:flex lg:hidden"
           aria-label="Sections"
         >
           <Logo compact className="mx-auto mt-1 mb-1 size-8 shrink-0" />
@@ -561,17 +598,28 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "fold-tab flex min-h-7 shrink-0 flex-col items-center justify-center gap-px rounded-xl px-0.5 font-medium",
-                  item.label.length > 16 ? "h-auto py-0.5" : "h-7",
+                  "fold-tab flex min-h-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 font-medium",
+                  item.label.length > 16 ? "h-auto" : "h-11",
                   active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c]",
                 )}
               >
-                <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-                <span className={cn("max-w-full text-center text-[10px] leading-tight tracking-tight", item.label.length > 16 ? "whitespace-normal" : "whitespace-nowrap")}>{item.label}</span>
+                <Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+                <span className={cn("max-w-full text-center text-[11px] leading-tight tracking-tight", item.label.length > 16 ? "whitespace-normal" : "whitespace-nowrap")}>{item.label}</span>
               </Link>
             );
           })}
         </nav>
+        {railMore ? (
+          <button
+            type="button"
+            data-testid="fold-rail-more"
+            aria-label="More sections"
+            className="fixed bottom-3 left-2 z-40 hidden h-8 w-[4.75rem] items-center justify-center rounded-full bg-white text-[#12609e] shadow-[0_8px_18px_-10px_rgba(18,96,158,0.8)] ring-1 ring-[#d5dee6] md:flex lg:hidden"
+            onClick={() => document.querySelector(".fold-rail")?.scrollBy({ top: 220, behavior: "smooth" })}
+          >
+            <ChevronDown className="size-5" strokeWidth={1.75} />
+          </button>
+        ) : null}
 
         <aside
           className="sticky hidden h-[calc(100dvh-2*var(--app-frame-inset))] flex-col rounded-l-[24px] border-r border-[#e8f0f6] bg-white lg:flex"
