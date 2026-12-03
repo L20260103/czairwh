@@ -56,7 +56,7 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             android.webkit.WebView webView = getBridge().getWebView();
             webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
-            if (openOfflineFallback(webView)) {
+            if (openOfflineFallback(webView) || openPackedCopy(webView)) {
                 reportShell();
             } else {
                 bustLiveDocument(webView);
@@ -108,6 +108,19 @@ public class MainActivity extends BridgeActivity {
         if (freshLiveRequested) return true;
         freshLiveRequested = true;
         webView.loadUrl(LIVE_ORIGIN + "no-such-page-cz-offline");
+        return true;
+    }
+
+    /** A smoke launch can ask for the copy packed in this APK, so the pull request is what gets driven. */
+    private boolean openPackedCopy(WebView webView) {
+        Intent intent = getIntent();
+        if (intent == null || !"1".equals(intent.getStringExtra("cz_bundle"))) return false;
+        if (freshLiveRequested) return true;
+        if (getBridge() == null || getBridge().getErrorUrl() == null) return false;
+        freshLiveRequested = true;
+        String route = intent.getStringExtra("cz_route");
+        String hash = route != null && route.startsWith("#") ? route : "";
+        webView.loadUrl(getBridge().getErrorUrl() + hash);
         return true;
     }
 

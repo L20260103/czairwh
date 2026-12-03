@@ -10,7 +10,7 @@ const SIZES = [
   { name: "fold-open", width: 884, height: 1104 },
 ];
 
-const ROUTES = ["#/", "#/common", "#/inventory", "#/materials", "#/map", "#/move", "#/history", "#/reorder", "#/low-stock", "#/labels", "#/suppliers", "#/categories", "#/employees", "#/scanner", "#/receipts", "#/tools"];
+const ROUTES = ["#/", "#/common", "#/inventory", "#/materials", "#/map", "#/move", "#/history", "#/reorder", "#/low-stock", "#/labels", "#/suppliers", "#/categories", "#/employees", "#/scanner", "#/orders", "#/receipts", "#/tools"];
 
 async function ready(page: Page) {
   await page.waitForFunction(

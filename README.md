@@ -4,7 +4,7 @@ Coolzone Heating & Cooling keeps one stock book for the warehouse. Staff look up
 
 The live site is [https://l20260103.github.io/czairwh/](https://l20260103.github.io/czairwh/).
 
-The sideload APK is [app-debug.apk](https://github.com/L20260103/czairwh/releases/download/apk-latest/app-debug.apk) on the `apk-latest` release. It is a debug build. After the live-site APK is installed once, it opens https://l20260103.github.io/czairwh/ on each launch, so a later UI change arrives without another install. If that site cannot be reached, the APK uses the copy packed inside it. Replacing the release happens only after a green emulator smoke and a merge to `main`.
+The sideload APK is [app-debug.apk](https://github.com/L20260103/czairwh/releases/download/apk-latest/app-debug.apk) on the `apk-latest` release. It is a debug build. After the live-site APK is installed once, it opens https://l20260103.github.io/czairwh/ on each launch, so a later UI change arrives without another install. If that site cannot be reached, the APK uses the copy packed inside it. The emulator checks the live launch, then drives that packed copy so a pull request is tested before it is published. Replacing the release happens only after a green emulator smoke and a merge to `main`.
 
 There is no login. Anyone with the address can read and change stock. The publishable Supabase key is in the client on purpose. Do not put a service role or secret key in this repository.
 
@@ -37,9 +37,10 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 | Item | Quantity and unit, minimum and location chips, Overview / History / Suppliers. Receipt, Issue, and Return are tonal pills. The list underneath is covered. |
 | Low stock | Materials flagged Needs restock, with history of the flag. |
 | Reorder | Suggested reorder for consumables that are under the minimum. |
-| Warehouse map | Cells, quantities, and notes. The emergency exit label stays fully visible. Bay M is under Pipe Area and above G. S4 is left of S1. G, H, and M have four levels. K1-2 and K2-2 are one wide cell for 100mm black pipe. K1-3 notes two Daikin FBA85BVMA units. L level 3 is one wide cell for grilles. L1-1 notes the Profix electrical materials. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
+| Warehouse map | Cells, quantities, and notes. The emergency exit label stays fully visible, including on a phone. Bay M is under Pipe Area and above G. S4 is left of S1. G, H, and M have four levels. K1-2 and K2-2 are one wide cell for 100mm black pipe. K1-3 notes two Daikin FBA85BVMA units. L level 3 is one wide cell for grilles. L1-1 notes the Profix electrical materials. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
 | Inventory | Materials that have had a movement. |
 | History | Movements, with filters. Text fields can be corrected later. The quantity is not rewritten. |
+| Orders | Supplier orders to chase. Awaiting reply, confirmed, and delivered. Overdue rows are marked. |
 | Suppliers | Supplier records, their ex-GST prices, and an optional price comparison. |
 | Categories | The category tree. Expanding a branch shows its materials. |
 | Employees | Add, rename, or deactivate staff. Rows are not deleted. |

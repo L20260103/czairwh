@@ -229,6 +229,74 @@ const seedTables: Record<string, unknown[]> = {
   ],
   app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
   restock_log: [],
+  supplier_orders: [
+    {
+      id: "so-overdue",
+      po_number: "PO-FOLLOW-1",
+      supplier_id: "s1",
+      supplier_email: "orders@ideal.example",
+      job: "JB11899",
+      site_address: "15 Davis Avenue",
+      items: "TEST fixture for order follow-up. Not a real order.",
+      ordered_at: "2026-12-01T00:00:00.000Z",
+      required_delivery_at: "2026-12-08T22:00:00.000Z",
+      delivery_address: "15 Davis Avenue, Camberwell",
+      reply_by: "2026-12-01T22:00:00.000Z",
+      status: "awaiting_reply",
+      confirmed_at: null,
+      last_chased_at: "2026-12-02T00:00:00.000Z",
+      chase_count: 1,
+      supplier_reply_note: "",
+      notes: "Fixture only",
+      created_by: "Jack Li",
+      created_at: "2026-12-01T00:00:00.000Z",
+      updated_at: "2026-12-02T00:00:00.000Z",
+    },
+    {
+      id: "so-soon",
+      po_number: "PO-FOLLOW-2",
+      supplier_id: null,
+      supplier_email: "sales@example.com",
+      job: "JB17028",
+      site_address: "",
+      items: "TEST fixture. Not a real order.",
+      ordered_at: "2026-12-02T00:00:00.000Z",
+      required_delivery_at: null,
+      delivery_address: "",
+      reply_by: "2026-12-20T22:00:00.000Z",
+      status: "awaiting_reply",
+      confirmed_at: null,
+      last_chased_at: null,
+      chase_count: 0,
+      supplier_reply_note: "",
+      notes: "",
+      created_by: "Jack Li",
+      created_at: "2026-12-02T00:00:00.000Z",
+      updated_at: "2026-12-02T00:00:00.000Z",
+    },
+    {
+      id: "so-confirmed",
+      po_number: "PO-FOLLOW-3",
+      supplier_id: "s1",
+      supplier_email: "",
+      job: "JB13037",
+      site_address: "",
+      items: "TEST fixture. Not a real order.",
+      ordered_at: "2026-12-02T00:00:00.000Z",
+      required_delivery_at: null,
+      delivery_address: "",
+      reply_by: "2026-12-04T22:00:00.000Z",
+      status: "confirmed",
+      confirmed_at: "2026-12-02T02:00:00.000Z",
+      last_chased_at: null,
+      chase_count: 0,
+      supplier_reply_note: "They confirmed the date.",
+      notes: "",
+      created_by: "Jack Li",
+      created_at: "2026-12-02T00:00:00.000Z",
+      updated_at: "2026-12-02T02:00:00.000Z",
+    },
+  ],
   storage_locations: [
     { code: "A1-1", zone: "A", bay: "A", col: 1, level: 1, sort: 1, notes: "" },
     ...palletCells("G", "Right Wall Racking", 4, 700),
@@ -283,6 +351,14 @@ export async function mockSupabase(page: Page) {
     }
     if (table === "tool_checkouts" && method === "POST" && body) {
       (tables.tool_checkouts as Record<string, unknown>[]).push({ returned_at: null, job: "", note: "", created_at: new Date().toISOString(), ...body });
+    }
+    if (table === "supplier_orders" && method === "POST" && body) {
+      (tables.supplier_orders as Record<string, unknown>[]).push({ status: "awaiting_reply", chase_count: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...body });
+    }
+    if (table === "supplier_orders" && method === "PATCH" && body) {
+      const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+      const row = (tables.supplier_orders as Record<string, unknown>[]).find((item) => item.id === id);
+      if (row) Object.assign(row, body);
     }
     if (table === "tool_checkouts" && method === "PATCH" && body) {
       const id = url.searchParams.get("id")?.replace(/^eq\./, "");

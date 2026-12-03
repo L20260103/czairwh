@@ -46,7 +46,7 @@ async function latest() {
 }
 
 async function openRoute(hash) {
-  shell(`am start -n com.czair.warehouse/.MainActivity --es cz_route '${hash.replaceAll("'", "")}'`);
+  shell(`am start -n com.czair.warehouse/.MainActivity --es cz_bundle 1 --es cz_route '${hash.replaceAll("'", "")}'`);
   await sleep(1500);
   const rows = samples();
   return rows.at(-1) ?? (await latest());
@@ -135,6 +135,7 @@ const routes = [
   ["employees", "#/employees"],
   ["labels", "#/labels"],
   ["scanner", "#/scanner"],
+  ["orders", "#/orders"],
   ["receipts", "#/receipts"],
   ["tools", "#/tools"],
 ];
