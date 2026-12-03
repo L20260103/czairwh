@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { displayStoredText, formatAud, materialName, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, materialName, movementTypeLabel } from "@/lib/format";
+import { formatPricePair } from "@/lib/gst";
 import { defaultOperatorName, defaultRecipientName, preferredSupplierId } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, toCents, validateMovement } from "@/lib/inventory/inventory";
 import type { Material, MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
@@ -93,7 +94,7 @@ export function CatalogueMovementDialog({
           .filter((item) => item.supplierId === supplier.id && item.materialId === material.id)
           .sort((a, b) => a.priceExGst - b.priceExGst)[0];
         const label = offer
-          ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatAud(offer.priceExGst)}`
+          ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatPricePair(offer.priceExGst)}`
           : supplier.name;
         return { value: supplier.id, label };
       }),

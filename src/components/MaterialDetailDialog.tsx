@@ -9,7 +9,8 @@ import { queueLabels } from "@/pages/LabelsPage";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LocationChips } from "@/components/LocationChips";
 import { cn } from "@/lib/utils";
-import { displayStoredText, formatAud, formatSydneyDate, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { ExGstPrice } from "@/components/ExGstPrice";
+import { displayStoredText, formatSydneyDate, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getOnHand, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { visibleSpecEntries } from "@/lib/inventory/specs";
@@ -101,8 +102,8 @@ export function MaterialDetailDialog({
                   <p className="text-muted-foreground">
                     {joinMeta([offer.supplierCode, offer.supplierProductName])}
                   </p>
-                  <p className="mt-1 tabular-nums">
-                    {formatAud(offer.priceExGst)} <span className="text-xs text-muted-foreground">ex GST</span>
+                  <p className="mt-1">
+                    <ExGstPrice amount={offer.priceExGst} />
                   </p>
                   {offer.notes ? <p className="mt-1 text-xs text-muted-foreground">{displayStoredText(offer.notes)}</p> : null}
                 </li>
@@ -287,8 +288,8 @@ export function MaterialDetailDialog({
                   <li key={offer.id} className="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-[#e6eef4]">
                     <p className="font-medium text-[#1c3144]">{supplierName(state.suppliers, offer.supplierId)}</p>
                     <p className="text-muted-foreground">{joinMeta([offer.supplierCode, offer.supplierProductName])}</p>
-                    <p className="mt-1 tabular-nums">
-                      {formatAud(offer.priceExGst)} <span className="text-xs text-muted-foreground">ex GST</span>
+                    <p className="mt-1">
+                      <ExGstPrice amount={offer.priceExGst} />
                     </p>
                     {offer.notes ? <p className="mt-1 text-xs text-muted-foreground">{displayStoredText(offer.notes)}</p> : null}
                   </li>

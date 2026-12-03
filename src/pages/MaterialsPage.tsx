@@ -17,7 +17,8 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatAud, joinMeta, materialName, movementTypeLabel } from "@/lib/format";
+import { ExGstPrice } from "@/components/ExGstPrice";
+import { joinMeta, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { branchUsesCategories, buildComparison, buildSupplierTree, findSupplierNode } from "@/lib/inventory/supplierTree";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
@@ -431,7 +432,7 @@ export function MaterialsPage() {
                       <TableHead className={focusedSupplierId ? "w-[16%]" : "w-[18%]"}>Category</TableHead>
                       <TableHead className="w-[12%]">On hand</TableHead>
                       {focusedSupplierId ? <TableHead className="w-[12%]">Their code</TableHead> : null}
-                      <TableHead className={focusedSupplierId ? "w-[14%]" : "w-[16%]"}>Price</TableHead>
+                      <TableHead className={focusedSupplierId ? "w-[14%]" : "w-[16%]"}>Price (ex GST)</TableHead>
                       <TableHead className={focusedSupplierId ? "w-[22%]" : "w-[24%]"}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -488,7 +489,7 @@ export function MaterialsPage() {
 
               <VirtualList
                 items={rows}
-                estimate={104}
+                estimate={132}
                 getKey={(material) => material.id}
                 className={cn("oui-list lg:hidden", loading && "opacity-60")}
                 render={(material) => {
@@ -507,6 +508,7 @@ export function MaterialsPage() {
                         <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
                           {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
                         </p>
+                        <MobilePrice offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} />
                       </button>
                       <p className="oui-qty">
                         {formatQty(qty)}
@@ -666,13 +668,32 @@ function OfferPrice({ offers, suppliers, supplierId }: { offers: SupplierProduct
   const chosen = offersForSupplier(offers, supplierId);
   if (chosen.length === 0) return <span className="text-muted-foreground">No price yet</span>;
   if (supplierId) {
-    return <span>{chosen.map((offer) => `${formatAud(offer.priceExGst)} ex GST`).join(" · ")}</span>;
+    return (
+      <span className="grid gap-2">
+        {chosen.map((offer) => (
+          <ExGstPrice key={offer.id} amount={offer.priceExGst} />
+        ))}
+      </span>
+    );
   }
   const best = cheapestOffers(chosen, chosen[0]?.materialId ?? "")[0];
   if (!best) return <span className="text-muted-foreground">No price yet</span>;
   return (
-    <span>
-      {supplierName(suppliers, best.supplierId)} · {formatAud(best.priceExGst)} ex GST
+    <span className="grid gap-0.5">
+      <span className="text-[#8e8e93]">{supplierName(suppliers, best.supplierId)}</span>
+      <ExGstPrice amount={best.priceExGst} />
+    </span>
+  );
+}
+
+function MobilePrice({ offers, suppliers }: { offers: SupplierProduct[]; suppliers: Supplier[] }) {
+  const best = cheapestOffers(offers, offers[0]?.materialId ?? "")[0];
+  if (!best) return null;
+  return (
+    <span className="mt-1 block max-w-full">
+      <span className="block text-[11px] leading-4 text-[#8e8e93]">Price (ex GST)</span>
+      <span className="block truncate text-[11px] text-[#8e8e93]">{supplierName(suppliers, best.supplierId)}</span>
+      <ExGstPrice amount={best.priceExGst} />
     </span>
   );
 }

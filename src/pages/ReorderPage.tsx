@@ -6,7 +6,8 @@ import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickyToolbar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { downloadFile, reorderCsv } from "@/lib/csv";
-import { displayStoredText, formatAud, joinMeta, locationText, materialName } from "@/lib/format";
+import { ExGstPrice } from "@/components/ExGstPrice";
+import { displayStoredText, joinMeta, locationText, materialName } from "@/lib/format";
 import { categoryPath, cheapestOffers, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getReorderSuggestions } from "@/lib/inventory/inventory";
 import { specSearchText } from "@/lib/inventory/specs";
@@ -21,7 +22,8 @@ function ReorderPrice({ state, materialId }: { state: InventoryState; materialId
   return (
     <p className="mt-1 text-sm">
       Lowest {supplierName(state.suppliers, best.supplierId)}
-      {best.supplierCode ? ` · ${best.supplierCode}` : ""} · {best.supplierProductName} · {formatAud(best.priceExGst)} ex GST
+      {best.supplierCode ? ` · ${best.supplierCode}` : ""} · {best.supplierProductName}
+      <ExGstPrice className="mt-0.5" amount={best.priceExGst} />
     </p>
   );
 }

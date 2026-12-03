@@ -33,14 +33,14 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 | Dashboard | Stocked count, movement count, Receipt / Issue / Return, restock, today's count, three recent movements, and common items. Desktop keeps the original KPI row. |
 | Common | Materials starred from a row or from the item screen. |
 | Stock | Receipt, issue, or return. One search box accepts a scan or typing. |
-| Products | Search, supplier chip, filters chip, and a dense list. Swipe a row for Issue or Receipt. Load more on the phone. |
+| Products | Search, supplier chip, filters chip, and a dense list. Each price is ex GST, with the inc-GST amount under it. Swipe a row for Issue or Receipt. Load more on the phone. |
 | Item | Quantity and unit, minimum and location chips, Overview / History / Suppliers. Receipt, Issue, and Return are tonal pills. The list underneath is covered. |
 | Low stock | Materials flagged Needs restock, with history of the flag. |
 | Reorder | Suggested reorder for consumables that are under the minimum. |
 | Warehouse map | Cells, quantities, and notes. Bay M is under Pipe Area and above G. S4 is left of S1. G, H, and M have four levels. K1-2 and K2-2 are one wide cell for 100mm black pipe. L1-1 notes the Profix electrical materials. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
 | Inventory | Materials that have had a movement. |
 | History | Movements, with filters. Text fields can be corrected later. The quantity is not rewritten. |
-| Suppliers | Supplier records, their prices, and an optional price comparison. |
+| Suppliers | Supplier records, their ex-GST prices, and an optional price comparison. |
 | Categories | The category tree. Expanding a branch shows its materials. |
 | Employees | Add, rename, or deactivate staff. Rows are not deleted. |
 | Labels | Print a Coolzone barcode label. |

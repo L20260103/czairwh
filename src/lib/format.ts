@@ -125,12 +125,14 @@ export function displayStoredText(value: string | null | undefined): string {
   return STORED_TEXT[text] ?? value;
 }
 
-/** 未含 GST 的澳元价格，例如 A$12.50。 */
+/** 未含 GST 的澳元价格，例如 A$12.50。导出表格仍用这个写法。 */
 export function formatAud(value: number): string {
   if (!Number.isFinite(value)) return "—";
   const sign = value < 0 ? "-" : "";
   return `${sign}A$${Math.abs(value).toFixed(2)}`;
 }
+
+export { formatDollars, formatPricePair, incGstAmount } from "@/lib/gst";
 
 /**
  * Job text stored on a movement. A Tradify-style value such as
