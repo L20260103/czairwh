@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Search,
   ClipboardList,
+  Mail,
   Receipt,
   Wrench,
   PackagePlus,
@@ -68,6 +69,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/categories", label: "Categories", icon: Tags },
   { href: "/employees", label: "Employees", icon: Users },
   { href: "/scanner", label: "Scanner", icon: ScanLine },
+  { href: "/orders", label: "Orders", icon: Mail },
   { href: "/receipts", label: "Receipts", icon: Receipt },
   { href: "/tools", label: "Tools", icon: Wrench },
 ];
@@ -97,6 +99,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/categories": "Categories",
   "/employees": "Employees",
   "/scanner": "Scanner",
+  "/orders": "Orders",
   "/receipts": "Receipts",
   "/tools": "Tools",
 };
@@ -121,7 +124,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/receipts", "/tools"]);
+const LIST_ROUTES = new Set(["/", "/common", "/inventory", "/materials", "/history", "/low-stock", "/reorder", "/map", "/suppliers", "/categories", "/employees", "/labels", "/orders", "/receipts", "/tools"]);
 
 function focusPageSearch() {
   const field = document.querySelector(
