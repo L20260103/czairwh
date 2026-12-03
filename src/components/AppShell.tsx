@@ -70,7 +70,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/employees", label: "Employees", icon: Users },
   { href: "/scanner", label: "Scanner", icon: ScanLine },
   { href: "/orders", label: "Orders", icon: Mail },
-  { href: "/receipts", label: "Receipts", icon: Receipt },
+  { href: "/receipts", label: "Receipts History (For Orders)", icon: Receipt },
   { href: "/tools", label: "Tools", icon: Wrench },
 ];
 
@@ -100,7 +100,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/employees": "Employees",
   "/scanner": "Scanner",
   "/orders": "Orders",
-  "/receipts": "Receipts",
+  "/receipts": "Receipts History (For Orders)",
   "/tools": "Tools",
 };
 
@@ -192,7 +192,7 @@ function SideNav({
           >
             {active ? <span className="absolute top-1/2 left-1.5 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[#2a93d0]" /> : null}
             <Icon className={cn("size-4", active && "ml-1")} strokeWidth={1.75} />
-            <span>{item.label}</span>
+            <span className="min-w-0 whitespace-normal leading-snug">{item.label}</span>
             {item.href === "/low-stock" && lowCount > 0 ? (
               <span className="ml-auto rounded-full bg-[#d9342b] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
                 {lowCount}
@@ -558,12 +558,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "fold-tab flex h-[30px] shrink-0 flex-col items-center justify-center gap-px rounded-xl px-0.5 font-medium",
+                  "fold-tab flex min-h-7 shrink-0 flex-col items-center justify-center gap-px rounded-xl px-0.5 font-medium",
+                  item.label.length > 16 ? "h-auto py-0.5" : "h-7",
                   active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c]",
                 )}
               >
                 <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-                <span className="max-w-full whitespace-nowrap text-[10px] leading-none tracking-tight">{item.label}</span>
+                <span className={cn("max-w-full text-center text-[10px] leading-tight tracking-tight", item.label.length > 16 ? "whitespace-normal" : "whitespace-nowrap")}>{item.label}</span>
               </Link>
             );
           })}
@@ -682,7 +683,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
             <div key={pathname} className="app-rise">
               {drilled ? null : (
-                <p aria-hidden className="app-large-title pt-1 pb-3 text-[32px] leading-none font-bold tracking-tight text-[#1c1c1e] lg:hidden">{title}</p>
+                <p aria-hidden className={cn("app-large-title pt-1 pb-3 text-[32px] font-bold tracking-tight text-[#1c1c1e] lg:hidden", title.length > 18 ? "leading-tight whitespace-normal" : "leading-none")}>{title}</p>
               )}
               {children}
             </div>
@@ -795,7 +796,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     }}
                   >
                     <Icon className="size-5 text-[#12609e]" strokeWidth={1.75} />
-                    <span className="min-w-0 flex-1">{item.label}</span>
+                    <span className="min-w-0 flex-1 whitespace-normal leading-snug">{item.label}</span>
                     {item.href === "/low-stock" && lowCount > 0 ? (
                       <span className="rounded-full bg-[#d9342b] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
                         {lowCount}

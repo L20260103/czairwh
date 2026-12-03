@@ -170,7 +170,7 @@ export function ReceiptsPage() {
 
   return (
     <div data-testid="po-receipts">
-      <PageHeader title="Receipts">
+      <PageHeader title="Receipts History (For Orders)">
         Goods we ordered have arrived. Nothing is added to stock.
       </PageHeader>
       <StickySearch
