@@ -548,7 +548,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="hidden w-[5.75rem] md:block lg:hidden" aria-hidden />
         <nav
           data-scroll-root=""
-          className="fold-rail fixed top-0 left-0 z-30 hidden h-dvh max-h-dvh w-[5.75rem] min-h-0 flex-col items-stretch gap-0.5 overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] touch-pan-y md:flex lg:hidden"
+          className="fold-rail fixed top-0 left-0 z-30 hidden h-dvh max-h-dvh w-[5.75rem] min-h-0 flex-col items-stretch gap-px overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] touch-pan-y md:flex lg:hidden"
           aria-label="Sections"
         >
           <Logo compact className="mx-auto mt-1 mb-1 size-8 shrink-0" />
