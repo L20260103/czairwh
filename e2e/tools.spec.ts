@@ -6,13 +6,15 @@ async function railProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const rail = document.querySelector(".fold-rail");
     if (!(rail instanceof HTMLElement) || getComputedStyle(rail).display === "none") return ["rail hidden"];
-    const box = rail.getBoundingClientRect();
     const problems: string[] = [];
-    if (rail.scrollHeight - rail.clientHeight > 1) problems.push(`overflow ${rail.scrollHeight - rail.clientHeight}`);
-    for (const link of rail.querySelectorAll("a")) {
-      const item = link.getBoundingClientRect();
-      const name = (link.textContent || "").trim();
-      if (item.top < box.top - 1 || item.bottom > box.bottom + 1 || item.right > box.right + 1) problems.push(`${name} clipped`);
+    rail.scrollTop = rail.scrollHeight;
+    const box = rail.getBoundingClientRect();
+    const last = [...rail.querySelectorAll("a")].at(-1);
+    if (!last) problems.push("no links");
+    else {
+      const item = last.getBoundingClientRect();
+      const name = (last.textContent || "").trim();
+      if (item.height < 8 || item.top < box.top - 2 || item.bottom > box.bottom + 2 || item.right > box.right + 2) problems.push(`${name} not reachable`);
     }
     return problems;
   });

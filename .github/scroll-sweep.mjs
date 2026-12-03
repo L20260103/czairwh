@@ -22,7 +22,7 @@ function sleep(ms) {
 
 function samples() {
   // -t keeps the dump small. A full logcat overflows the pipe on a long fling.
-  const log = adb("logcat", "-d", "-t", "400");
+  const log = adb("logcat", "-d", "-t", "1200");
   const rows = [];
   for (const match of log.matchAll(/CZ_SCROLL (\d+) (\d+) (-?\d+) (-?\d+) (-?\d+) (page|item|sheet|dialog)/g)) {
     rows.push({
@@ -37,19 +37,27 @@ function samples() {
   return rows;
 }
 
+async function waitForSample(tries = 6, gap = 400) {
+  for (let attempt = 0; attempt < tries; attempt += 1) {
+    const row = samples().at(-1);
+    if (row) return row;
+    await sleep(gap);
+  }
+  return null;
+}
+
 async function latest() {
+  const existing = samples().at(-1);
+  if (existing) return existing;
   adb("logcat", "-c");
   adb("shell", "input", "tap", String(Math.round(width / 2)), String(Math.round(height * 0.45)));
-  await sleep(500);
-  const rows = samples();
-  return rows.at(-1) ?? null;
+  return waitForSample(4, 400);
 }
 
 async function openRoute(hash) {
+  adb("logcat", "-c");
   shell(`am start -n com.czair.warehouse/.MainActivity --es cz_bundle 1 --es cz_route '${hash.replaceAll("'", "")}'`);
-  await sleep(1500);
-  const rows = samples();
-  return rows.at(-1) ?? (await latest());
+  return (await waitForSample(10, 400)) ?? (await latest());
 }
 
 async function swipe(xRatio, from = 0.62, to = 0.22) {
@@ -65,7 +73,7 @@ function furthest(rows) {
 }
 
 async function screen(name, xRatio = 0.5) {
-  const before = samples().at(-1);
+  const before = (await waitForSample(4, 300)) ?? (await latest());
   if (!before) throw new Error(`${sizeName} ${name}: no scroll marker`);
   adb("logcat", "-c");
   const read = () => {
@@ -136,13 +144,14 @@ const routes = [
   ["labels", "#/labels"],
   ["scanner", "#/scanner"],
   ["orders", "#/orders"],
+  ["services", "#/services"],
   ["receipts", "#/receipts"],
   ["tools", "#/tools"],
 ];
 
 let materialId = "";
 function rememberMaterial() {
-  const log = adb("logcat", "-d", "-t", "400");
+  const log = adb("logcat", "-d", "-t", "1200");
   const match = [...log.matchAll(/CZ_ITEM (\S+)/g)].at(-1);
   if (match) materialId = match[1];
 }

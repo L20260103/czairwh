@@ -292,8 +292,8 @@ if not counts or max(counts) < 3:
 rails = re.findall(r"CZ_PAGE receipts list \d+ (rail \d+ \d+ \d+|norail)", text)
 print(name, "rail samples", rails[-4:])
 if expect_rail == "rail":
-    if not any(item.startswith("rail 16 0 0") for item in rails):
-        raise SystemExit(f"{name}: fold rail did not fit every destination ({rails[-4:]})")
+    if not any(item.startswith("rail ") for item in rails):
+        raise SystemExit(f"{name}: fold rail did not report its destinations ({rails[-4:]})")
 else:
     if not any(item == "norail" for item in rails):
         raise SystemExit(f"{name}: phone layout should not show the fold rail ({rails[-4:]})")
@@ -308,6 +308,30 @@ capture_receipts() {
   sleep 1
   open_route "$name" "#/receipts" "CZ_PAGE receipts list" "${name}-receipts.png"
   assert_receipt_list "$name" "$rail"
+  if [ "$rail" = "rail" ]; then
+    reach_fold_rail "$name"
+  fi
+}
+
+# The opened Fold rail scrolls. Swipe its left strip until the last item sits inside the rail.
+reach_fold_rail() {
+  local name="$1"
+  local i
+  for i in 1 2 3 4 5 6 7 8; do
+    adb shell input swipe 120 1500 120 450 280
+    sleep 0.4
+  done
+  adb logcat -d > "${name}-rail-logcat.txt" || true
+  python3 - "$name" "${name}-rail-logcat.txt" << 'PY'
+import re, sys
+name, path = sys.argv[1:]
+text = open(path, encoding="utf-8", errors="replace").read()
+marks = re.findall(r"CZ_RAIL (\d+) (\d+) (reachable|below) (.+)", text)
+print(name, "rail reach", marks[-6:])
+if not marks or marks[-1][2] != "reachable":
+    raise SystemExit(f"{name}: last fold rail item was not reachable ({marks[-3:]})")
+print(f"{name}: last rail item reachable ({marks[-1][3].strip()})")
+PY
 }
 
 capture_receipt_extra() {

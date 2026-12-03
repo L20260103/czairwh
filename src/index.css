@@ -662,9 +662,11 @@ html[data-app-paused] * {
   }
   .fold-rail {
     background: #fff;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: #8aa0b0 transparent;
   }
-  .fold-rail::-webkit-scrollbar { display: none; }
+  .fold-rail::-webkit-scrollbar { display: block; width: 4px; }
+  .fold-rail::-webkit-scrollbar-thumb { background: #8aa0b0; border-radius: 99px; }
   .fold-tab { border-radius: 16px; }
   .oui-common {
     display: flex;

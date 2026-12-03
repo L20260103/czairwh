@@ -68,7 +68,7 @@ async function touchScrollDown(page: Page, x = 180) {
   await page.waitForTimeout(300);
 }
 
-const ROUTES = ["#/", "#/materials", "#/common", "#/inventory", "#/categories", "#/map", "#/scanner", "#/move?type=issue", "#/move?type=return", "#/history", "#/suppliers", "#/employees", "#/labels", "#/low-stock", "#/reorder", "#/orders", "#/receipts"];
+const ROUTES = ["#/", "#/materials", "#/common", "#/inventory", "#/categories", "#/map", "#/scanner", "#/move?type=issue", "#/move?type=return", "#/history", "#/suppliers", "#/employees", "#/labels", "#/low-stock", "#/reorder", "#/orders", "#/receipts", "#/services"];
 
 test.describe("touch scrolling", () => {
   test.beforeEach(async ({ page }) => {
@@ -231,11 +231,15 @@ test.describe("touch scrolling", () => {
     expect(pane && row).toBeTruthy();
     expect(row!.x + row!.width).toBeLessThanOrEqual(pane!.x - 8);
     const rail = page.locator(".fold-rail");
-    const fitted = await rail.evaluate((el) => el.scrollHeight - el.clientHeight);
-    expect(fitted).toBeLessThanOrEqual(1);
-    const receipts = await rail.getByRole("link", { name: "Receipts" }).boundingBox();
+    await expect(page.getByTestId("fold-rail-more")).toBeVisible();
+    await rail.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
     const railBox = await rail.boundingBox();
-    expect(receipts && railBox && receipts.y >= railBox.y - 1 && receipts.y + receipts.height <= railBox.y + railBox.height + 1).toBeTruthy();
+    for (const link of [rail.locator("a").last(), rail.getByRole("link", { name: "Receipts" })]) {
+      const box = await link.boundingBox();
+      expect(box && railBox && box.y >= railBox.y - 1 && box.y + box.height <= railBox.y + railBox.height + 1).toBeTruthy();
+    }
     await page.screenshot({ path: "test-results/screens/fold-item-after.png" });
     await page.getByRole("button", { name: "Specs" }).click();
     const heroBefore = await page.locator(".oui-detail-hero").boundingBox();

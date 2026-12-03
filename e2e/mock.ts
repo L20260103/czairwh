@@ -229,6 +229,34 @@ const seedTables: Record<string, unknown[]> = {
   ],
   app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
   restock_log: [],
+  service_part_receipts: [
+    {
+      id: "sp1",
+      po_number: "PO-SERVICE-1",
+      manufacturer: "Daikin Australia",
+      received_at: "2026-12-03",
+      job: "JB11899 - 15 Davis Avenue",
+      received_by: "Jack Li",
+      notes: "TEST fixture. Not a real delivery.",
+      created_at: "2026-12-03T00:00:00.000Z",
+    },
+    {
+      id: "sp2",
+      po_number: "PO-SERVICE-2",
+      manufacturer: "Hisense",
+      received_at: "2026-12-02",
+      job: "",
+      received_by: "",
+      notes: "TEST fixture. Not a real delivery.",
+      created_at: "2026-12-02T00:00:00.000Z",
+    },
+  ],
+  service_part_lines: [
+    { id: "spl1", receipt_id: "sp1", part_name: "TEST fan motor", part_number: "DK-100", qty: 1 },
+    { id: "spl2", receipt_id: "sp1", part_name: "TEST sensor", part_number: "DK-200", qty: 2 },
+    { id: "spl3", receipt_id: "sp1", part_name: "TEST pcb", part_number: "DK-300", qty: 1 },
+    { id: "spl4", receipt_id: "sp2", part_name: "TEST filter", part_number: "HS-9", qty: 1 },
+  ],
   supplier_orders: [
     {
       id: "so-overdue",
@@ -351,6 +379,13 @@ export async function mockSupabase(page: Page) {
     }
     if (table === "tool_checkouts" && method === "POST" && body) {
       (tables.tool_checkouts as Record<string, unknown>[]).push({ returned_at: null, job: "", note: "", created_at: new Date().toISOString(), ...body });
+    }
+    if (table === "service_part_receipts" && method === "POST" && body) {
+      (tables.service_part_receipts as Record<string, unknown>[]).push({ notes: "", job: "", received_by: "", created_at: new Date().toISOString(), ...body });
+    }
+    if (table === "service_part_lines" && method === "POST" && body) {
+      const rows = Array.isArray(body) ? body : [body];
+      (tables.service_part_lines as Record<string, unknown>[]).push(...rows);
     }
     if (table === "supplier_orders" && method === "POST" && body) {
       (tables.supplier_orders as Record<string, unknown>[]).push({ status: "awaiting_reply", chase_count: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...body });
