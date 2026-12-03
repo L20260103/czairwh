@@ -121,7 +121,7 @@ export function WarehouseFloorPlan({
 
   return (
     <div className="overflow-x-auto" data-testid="warehouse-plan">
-      <div className="mx-auto min-w-[42rem] max-w-5xl px-8 py-6">
+      <div className="mx-auto min-w-[42rem] max-w-5xl py-6 pr-8 pl-16">
         <div className="relative w-full" style={{ aspectRatio: `${PLAN_W} / ${PLAN_H}` }}>
           <div className="pointer-events-none absolute inset-0 rounded-[1.75rem] bg-[#f3f5f7] shadow-[0_12px_40px_rgba(28,49,68,0.06)] ring-1 ring-[#e7ebef]" />
           <div

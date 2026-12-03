@@ -16,6 +16,11 @@ test("Pipe Area, M, and G stack, and S4 sits left of S1", async ({ page }) => {
     const g = page.locator("[data-bay='G']");
     const s4 = page.locator("[data-bay='S4']");
     const s1 = page.locator("[data-bay='S1']");
+    const exitLabel = await page.getByTestId("emergency-door").locator("span").boundingBox();
+    const plan = await page.getByTestId("warehouse-plan").boundingBox();
+    expect(exitLabel && plan).toBeTruthy();
+    expect(exitLabel!.x).toBeGreaterThanOrEqual(plan!.x - 1);
+    expect(exitLabel!.x + exitLabel!.width).toBeLessThanOrEqual(plan!.x + plan!.width + 1);
     await expect(pipe).toBeVisible();
     await expect(m).toBeVisible();
     await expect(g).toBeVisible();
@@ -34,6 +39,7 @@ test("Pipe Area, M, and G stack, and S4 sits left of S1", async ({ page }) => {
     expect(Math.abs(boxes.m!.width - boxes.g!.width)).toBeLessThan(2);
     expect(Math.abs(boxes.m!.height - boxes.g!.height)).toBeLessThan(2);
     const name = width === 390 ? "phone" : width === 829 ? "fold" : "desktop";
+    if (width === 829) await page.screenshot({ path: "test-results/screens/map-exit-fold.png", animations: "disabled" });
     await m.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `test-results/screens/map-m-${name}.png`, animations: "disabled" });
     await s4.scrollIntoViewIfNeeded();
