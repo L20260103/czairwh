@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -18,6 +20,10 @@ public class MainActivity extends BridgeActivity {
     private String pendingRoute = "";
     private int routeAttempt = 0;
     private boolean routeRetryPosted = false;
+    private boolean freshLiveRequested = false;
+    private int bustAttempts = 0;
+    private int shellReports = 0;
+    private static final String LIVE_ORIGIN = "https://l20260103.github.io/czairwh/";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +55,13 @@ public class MainActivity extends BridgeActivity {
         paintOpaqueBackground();
         if (getBridge() != null && getBridge().getWebView() != null) {
             android.webkit.WebView webView = getBridge().getWebView();
+            webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+            if (openOfflineFallback(webView)) {
+                reportShell();
+            } else {
+                bustLiveDocument(webView);
+                reportShell();
+            }
             webView.setFocusable(true);
             webView.setFocusableInTouchMode(true);
             webView.requestFocus();
@@ -86,6 +99,66 @@ public class MainActivity extends BridgeActivity {
         if (controller == null) return;
         controller.setAppearanceLightStatusBars(!night);
         controller.setAppearanceLightNavigationBars(!night);
+    }
+
+    /** A failed live load uses the packed copy. The smoke test requests that path directly. */
+    private boolean openOfflineFallback(WebView webView) {
+        Intent intent = getIntent();
+        if (intent == null || !"1".equals(intent.getStringExtra("cz_offline"))) return false;
+        if (freshLiveRequested) return true;
+        freshLiveRequested = true;
+        webView.loadUrl(LIVE_ORIGIN + "no-such-page-cz-offline");
+        return true;
+    }
+
+    /** Each cold start asks Pages for a fresh document. A route launch keeps its hash. */
+    private void bustLiveDocument(WebView webView) {
+        if (freshLiveRequested) return;
+        Intent intent = getIntent();
+        if (intent != null && intent.getStringExtra("cz_route") != null) return;
+        String url = webView.getUrl();
+        if (url == null || !url.startsWith(LIVE_ORIGIN)) {
+            if (bustAttempts < 8) {
+                bustAttempts += 1;
+                routeHandler.postDelayed(() -> bustLiveDocument(webView), 400);
+            }
+            return;
+        }
+        if (url.contains("cz=")) {
+            freshLiveRequested = true;
+            return;
+        }
+        freshLiveRequested = true;
+        String hash = "";
+        int hashAt = url.indexOf('#');
+        if (hashAt >= 0) hash = url.substring(hashAt);
+        webView.loadUrl(LIVE_ORIGIN + "?cz=" + System.currentTimeMillis() + hash);
+    }
+
+    /** live means the WebView is showing GitHub Pages. bundle means the copy packed in the APK. */
+    private void reportShell() {
+        if (getBridge() == null || getBridge().getWebView() == null) {
+            scheduleShell();
+            return;
+        }
+        getBridge().getWebView().evaluateJavascript(
+            "(function(){try{var html=document.documentElement?document.documentElement.innerHTML:'';if(!html||html.length<40)return '';var bundled=html.indexOf('cz-bundle-only')>=0;return (bundled?'bundle':'live')+' '+location.href;}catch(e){return '';}})()",
+            value -> {
+                String raw = value == null ? "" : value.replace("\"", "");
+                if (raw.isEmpty() || "null".equals(raw)) {
+                    scheduleShell();
+                    return;
+                }
+                android.util.Log.i("CZApp", "CZ_SHELL " + raw);
+                scheduleShell();
+            }
+        );
+    }
+
+    private void scheduleShell() {
+        if (shellReports > 40) return;
+        shellReports += 1;
+        routeHandler.postDelayed(this::reportShell, 500);
     }
 
     /** Hardware WebView layers screenshot as black on the emulator GPU. Real devices stay accelerated. */

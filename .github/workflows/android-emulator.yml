@@ -34,6 +34,9 @@ jobs:
         env:
           CAPACITOR: "1"
 
+      - name: Mark the offline copy
+        run: sh .github/stamp-bundle.sh dist/index.html
+
       - name: Sync and build the debug APK
         run: |
           set -euo pipefail
