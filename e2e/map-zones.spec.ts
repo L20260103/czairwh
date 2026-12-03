@@ -5,7 +5,7 @@ import { mockSupabase } from "./mock";
 test("Pipe Area, M, and G stack, and S4 sits left of S1", async ({ page }) => {
   await mockSupabase(page);
   for (const [width, height] of [
-    [390, 844],
+    [412, 915],
     [829, 690],
     [1440, 900],
   ] as const) {
@@ -38,7 +38,14 @@ test("Pipe Area, M, and G stack, and S4 sits left of S1", async ({ page }) => {
     expect(Math.abs(boxes.s4!.height - boxes.s1!.height)).toBeLessThan(2);
     expect(Math.abs(boxes.m!.width - boxes.g!.width)).toBeLessThan(2);
     expect(Math.abs(boxes.m!.height - boxes.g!.height)).toBeLessThan(2);
-    const name = width === 390 ? "phone" : width === 829 ? "fold" : "desktop";
+    const name = width === 412 ? "phone" : width === 829 ? "fold" : "desktop";
+    if (width === 412) {
+      await page.evaluate(() => {
+        const plan = document.querySelector("[data-testid='warehouse-plan']");
+        if (plan instanceof HTMLElement) plan.scrollLeft = 0;
+      });
+      await page.screenshot({ path: "test-results/screens/map-exit-phone.png", animations: "disabled" });
+    }
     if (width === 829) await page.screenshot({ path: "test-results/screens/map-exit-fold.png", animations: "disabled" });
     await m.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `test-results/screens/map-m-${name}.png`, animations: "disabled" });

@@ -167,7 +167,7 @@ export function WarehouseFloorPlan({
             })}
           </div>
           <Aisles />
-          <WallDoor label="Emergency exit" x={-1.7} y={6} w={3.6} h={3.8} testId="emergency-door" />
+          <WallDoor label="Emergency exit" x={0} y={6} w={3.4} h={3.8} testId="emergency-door" align="start" />
           <WallDoor label="Roller door" x={45} y={27.45} w={7} h={3.15} testId="roller-door" />
         </div>
       </div>
@@ -339,13 +339,32 @@ function Aisles() {
   );
 }
 
-function WallDoor({ label, x, y, w, h, testId }: { label: string; x: number; y: number; w: number; h: number; testId: string }) {
+function WallDoor({
+  label,
+  x,
+  y,
+  w,
+  h,
+  testId,
+  align = "center",
+}: {
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  testId: string;
+  align?: "center" | "start";
+}) {
   return (
     <div
       role="img"
       aria-label={label}
       data-testid={testId}
-      className="absolute z-20 flex items-center justify-center rounded-lg border border-[#c5d0d8] text-[10px] font-medium whitespace-nowrap text-[#3d4c5c] shadow-sm sm:text-xs"
+      className={cn(
+        "absolute z-20 flex items-center rounded-lg border border-[#c5d0d8] text-[10px] font-medium whitespace-nowrap text-[#3d4c5c] shadow-sm sm:text-xs",
+        align === "start" ? "justify-start pl-1" : "justify-center",
+      )}
       style={{
         ...percentBox(x, y, w, h),
         backgroundImage: "repeating-linear-gradient(#d5dee6, #d5dee6 3px, #eef3f6 3px, #eef3f6 7px)",
