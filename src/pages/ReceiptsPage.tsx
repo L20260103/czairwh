@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { formatShortSydneyDate } from "@/lib/format";
 import { supplierName, defaultOperatorName } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
 import {
@@ -175,16 +176,16 @@ export function ReceiptsPage() {
       <StickySearch
         filtersActive={!!supplierId || !!fromDate || !!toDate}
         search={
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search PO, job, supplier, or address"
               aria-label="Search receipts"
               data-testid="receipt-search"
-              className="h-11 min-w-40 flex-1"
+              className="h-11 w-full min-w-0"
             />
-            <Button type="button" className="h-11 shrink-0" onClick={() => setFormOpen(true)} data-testid="receipt-record">
+            <Button type="button" className="h-11" onClick={() => setFormOpen(true)} data-testid="receipt-record">
               Record PO received
             </Button>
           </div>
@@ -285,9 +286,9 @@ export function ReceiptsPage() {
         ) : (
           <div>
             {rows.map((row) => {
-              const supplier = row.supplierId ? supplierName(state.suppliers, row.supplierId) : "";
-              const place = row.jobNumber ? `Job ${row.jobNumber}` : row.siteAddress ? `Site ${row.siteAddress}` : "";
-              const meta = [supplier, place, row.orderedBy].filter(Boolean).join(" · ");
+              const job = row.jobNumber.trim() ? `Job ${row.jobNumber.trim()}` : row.siteAddress.trim();
+              const meta = [job, row.orderedBy.trim()].filter(Boolean).join(" · ");
+              const date = formatShortSydneyDate(row.receivedOn);
               return (
                 <button
                   key={row.id}
@@ -304,9 +305,11 @@ export function ReceiptsPage() {
                   </span>
                   <span className="oui-common-name min-w-0">
                     <span className="oui-name-2">{row.poNumber}</span>
-                    {meta ? <span className="oui-last block truncate" data-testid="receipt-supplier">{meta}</span> : null}
+                    {meta ? <span className="oui-last block whitespace-normal" data-testid="receipt-supplier">{meta}</span> : null}
                   </span>
-                  <span className="oui-last shrink-0 tabular-nums">{isoToAu(row.receivedOn)}</span>
+                  <span className="oui-last shrink-0 whitespace-nowrap" data-testid="receipt-date" title={isoToAu(row.receivedOn)}>
+                    {date}
+                  </span>
                   <ChevronRight className="size-4 shrink-0 text-[#8e8e93]" aria-hidden />
                 </button>
               );

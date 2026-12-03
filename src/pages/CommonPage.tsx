@@ -151,8 +151,8 @@ export function CommonPage() {
                           className="min-w-0 flex-1 text-left"
                           onClick={() => pushSearchParams((next) => next.set("item", material.id))}
                         >
-                          <p className="text-xs text-muted-foreground tabular-nums">{material.czCode}</p>
-                          <h3 className="oui-name-2 font-semibold text-[#1c3144]">{materialName(material)}</h3>
+                          <p className="truncate text-xs text-muted-foreground tabular-nums">{material.czCode}</p>
+                          <h3 className="oui-name-2 font-semibold break-words text-[#1c3144]">{materialName(material)}</h3>
                           <p className="mt-3 text-3xl font-semibold tabular-nums text-[#1c3144]">
                             {formatQty(fromCents(onHand.get(material.id) ?? 0))}
                             <span className="ml-2 text-sm font-normal text-muted-foreground">{unit.label}</span>

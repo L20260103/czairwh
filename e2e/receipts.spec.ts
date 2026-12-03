@@ -23,10 +23,46 @@ test.describe("PO receipts", () => {
     await mockSupabase(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("#/receipts");
-    await expect(page.getByTestId("receipt-row")).toHaveCount(3);
-    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14931" })).toContainText("JB13037");
-    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14859" })).toContainText("Camberwell");
-    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14864" })).toContainText("Ideal Vent Supply");
+    await expect(page.getByTestId("receipt-row")).toHaveCount(5);
+    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14931" })).toContainText("Job JB13037");
+    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14859" })).toContainText("33 King St, Camberwell");
+    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14864" })).toContainText("Job JB11772");
+    await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14866" })).toContainText("Job JB17028");
+    const ventech = page.getByTestId("receipt-row").filter({ hasText: "PO14391" });
+    await expect(ventech).toContainText("Job JB11899");
+    await expect(ventech).toContainText("Jack Li");
+    await expect(ventech).not.toContainText("Ventech");
+    await expect(page.getByTestId("receipt-date").first()).toHaveText("3 Dec");
+    const searchFits = await page.getByTestId("receipt-search").evaluate((el) => {
+      if (!(el instanceof HTMLInputElement)) return false;
+      const style = getComputedStyle(el);
+      const probe = document.createElement("span");
+      probe.textContent = el.placeholder;
+      probe.style.font = style.font;
+      probe.style.position = "absolute";
+      probe.style.visibility = "hidden";
+      document.body.append(probe);
+      const text = probe.getBoundingClientRect().width;
+      probe.remove();
+      const pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      return el.clientWidth >= text + pad - 1;
+    });
+    expect(searchFits).toBe(true);
+    for (const date of await page.getByTestId("receipt-date").all()) {
+      const clipped = await date.evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > window.innerWidth - 8);
+      expect(clipped).toBe(false);
+    }
+    for (const meta of await page.getByTestId("receipt-supplier").all()) {
+      const clipped = await meta.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+      expect(clipped).toBe(false);
+    }
+    await page.goto("#/map");
+    await expect(page.getByTestId("warehouse-location-count")).toHaveText("1 location");
+    await page.goto("#/common");
+    const commonClipped = await page.getByTestId("common-row").evaluateAll((rows) =>
+      rows.some((row) => row.getBoundingClientRect().right > window.innerWidth - 4),
+    );
+    expect(commonClipped).toBe(false);
     await expect(page.getByRole("link", { name: "Custom items" })).toHaveCount(0);
     await page.goto("#/custom");
     await expect(page.getByTestId("po-receipts")).toHaveCount(0);
@@ -37,7 +73,7 @@ test.describe("PO receipts", () => {
     await mockSupabase(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("#/receipts");
-    await page.getByLabel("Search receipts").fill("Camberwell");
+    await page.getByLabel("Search receipts").fill("33 King");
     await expect(page.getByTestId("receipt-row")).toHaveCount(1);
     await expect(page.getByTestId("receipt-row")).toContainText("PO14859");
     await page.getByLabel("Search receipts").fill("PO00000");
@@ -88,7 +124,7 @@ test.describe("PO receipts", () => {
     await mockSupabase(page);
     await page.setViewportSize({ width: 829, height: 690 });
     await page.goto("#/receipts");
-    await expect(page.getByTestId("receipt-row")).toHaveCount(3);
+    await expect(page.getByTestId("receipt-row")).toHaveCount(5);
     expect(await railProblems(page)).toEqual([]);
     await expect(page.locator(".fold-rail").getByRole("link", { name: "Receipts" })).toBeVisible();
     const card = await page.getByTestId("receipt-row").first().boundingBox();
