@@ -4,7 +4,7 @@ Coolzone Heating & Cooling keeps one stock book for the warehouse. Staff look up
 
 The live site is [https://l20260103.github.io/czairwh/](https://l20260103.github.io/czairwh/).
 
-The sideload APK is [app-debug.apk](https://github.com/L20260103/czairwh/releases/download/apk-latest/app-debug.apk) on the `apk-latest` release. It is a debug build. Replacing that release happens only after a green emulator smoke and a merge to `main`.
+The sideload APK is [app-debug.apk](https://github.com/L20260103/czairwh/releases/download/apk-latest/app-debug.apk) on the `apk-latest` release. It is a debug build. After the live-site APK is installed once, it opens https://l20260103.github.io/czairwh/ on each launch, so a later UI change arrives without another install. If that site cannot be reached, the APK uses the copy packed inside it. Replacing the release happens only after a green emulator smoke and a merge to `main`.
 
 There is no login. Anyone with the address can read and change stock. The publishable Supabase key is in the client on purpose. Do not put a service role or secret key in this repository.
 

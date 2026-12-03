@@ -327,6 +327,47 @@ sweep() {
   node "$ROOT/.github/scroll-sweep.mjs" "$name" "$width" "$height"
 }
 
+assert_live_shell() {
+  adb logcat -c || true
+  adb shell am force-stop com.czair.warehouse
+  adb shell am start -W -n com.czair.warehouse/.MainActivity
+  local i
+  for i in $(seq 1 40); do
+    if adb logcat -d | grep -q "CZ_SHELL live https://l20260103.github.io/czairwh/"; then
+      echo "APK is showing the live site"
+      return 0
+    fi
+    if adb logcat -d | grep -q "CZ_SHELL bundle "; then
+      echo "APK showed the packed copy while the network was up"
+      adb logcat -d | grep CZ_SHELL || true
+      return 1
+    fi
+    sleep 1
+  done
+  echo "APK did not report the live site"
+  adb logcat -d | grep CZ_SHELL || true
+  return 1
+}
+
+assert_offline_bundle() {
+  adb logcat -c || true
+  adb shell am force-stop com.czair.warehouse
+  adb shell "am start -W -n com.czair.warehouse/.MainActivity --es cz_offline 1"
+  local i
+  for i in $(seq 1 40); do
+    if adb logcat -d | grep -q "CZ_SHELL bundle "; then
+      echo "A failed live load used the packed copy"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "A failed live load did not use the packed copy"
+  adb logcat -d | grep CZ_SHELL || true
+  return 1
+}
+
+assert_live_shell
+
 drive phone 1080 2400 420 phone
 drive fold 2176 1812 420 fold
 drive cover 904 2316 320 phone
@@ -392,4 +433,5 @@ sweep dark-fold 2176 1812 420
 sweep dark-cover 904 2316 320
 sweep dark-pda 720 1440 320
 adb shell cmd uimode night no
+assert_offline_bundle
 echo "emulator smoke finished"

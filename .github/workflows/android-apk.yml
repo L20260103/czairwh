@@ -47,6 +47,9 @@ jobs:
         env:
           CAPACITOR: "1"
 
+      - name: Mark the offline copy
+        run: sh .github/stamp-bundle.sh dist/index.html
+
       - name: Sync Android project
         run: npx cap sync android
 
@@ -62,4 +65,4 @@ jobs:
           gh release create apk-latest android/app/build/outputs/apk/debug/app-debug.apk \
             --target "${GITHUB_SHA}" \
             --title "Coolzone Warehouse" \
-            --notes "Debug APK for sideloading on Android 10–17 (API 29–37). Edge-to-edge, with predictive back on Android 14 and newer. On a Samsung phone, allow installs from this source, then open the APK. The hardware scanner trigger still types the code and presses Enter."
+            --notes "Debug APK for sideloading on Android 10–17 (API 29–37). It opens the live site, so later UI changes do not need another install. Offline, it uses the copy packed in this APK. Edge-to-edge, with predictive back on Android 14 and newer. On a Samsung phone, allow installs from this source, then open the APK. The hardware scanner trigger still types the code and presses Enter."
