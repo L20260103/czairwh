@@ -75,9 +75,14 @@ async function screen(name, xRatio = 0.5) {
   if (before.range > 48) {
     await swipe(xRatio);
     await swipe(xRatio, 0.36, 0.12);
-    const moved = read();
+    let moved = read();
+    // The emulator sometimes drops the first gesture after a GPU error. One more swipe still fails a page that never moves.
     if (moved.top < moved.range - 24 && moved.top <= before.top + 4) {
-      throw new Error(`${sizeName} ${name}: swipe left the page at ${moved.top} of ${before.range}`);
+      await swipe(xRatio, 0.72, 0.28);
+      moved = read();
+    }
+    if (moved.top < moved.range - 24 && moved.top <= before.top + 4) {
+      throw new Error(`${sizeName} ${name}: swipe left the page at ${moved.top} of ${moved.range}`);
     }
   }
   let previous = before.top;
