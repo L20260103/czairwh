@@ -234,7 +234,11 @@ const seedTables: Record<string, unknown[]> = {
     ...palletCells("G", "Right Wall Racking", 4, 700),
     ...palletCells("H", "Right Wall Racking", 4, 800),
     ...palletCells("K", "Front Wall Racking", 3, 1100, { "K1-2": "3 rolls, not in stock", "K2-2": "3 rolls, not in stock" }),
-    ...palletCells("L", "Front Wall Racking", 3, 1200, { "L1-1": "Profix electrical materials · not in stock" }),
+    ...palletCells("L", "Front Wall Racking", 3, 1200, {
+      "L1-1": "Profix electrical materials · not in stock",
+      "L1-3": "Grilles for PO14391, PO13164, PO13290, PO13859, PO14320, PO10557",
+      "L2-3": "Grilles for PO14391, PO13164, PO13290, PO13859, PO14320, PO10557",
+    }),
     ...palletCells("M", "Right Wall Racking", 4, 1300),
   ],
   material_locations: [],

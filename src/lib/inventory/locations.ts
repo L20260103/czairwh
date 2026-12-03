@@ -86,8 +86,28 @@ export function cellAt(cells: StorageLocation[], col: number | null, level: numb
 export const K_PIPE_CODES = ["K1-2", "K2-2"] as const;
 export const K_PIPE_LABEL = "K1-2 + K2-2 · 100mm black pipe";
 
+/** Level 3 of bay L is one slot for now. Delete this entry to draw L1-3 and L2-3 apart again. */
+export const L_GRILLE_CODES = ["L1-3", "L2-3"] as const;
+export const L_GRILLE_LABEL = "L1-3 + L2-3 · Grilles";
+export const L_GRILLE_NOTE = "Grilles for PO14391, PO13164, PO13290, PO13859, PO14320, PO10557";
+
+/** Wide cells drawn across both columns. Each code remains its own storage location. */
+export const JOINED_SLOTS = [
+  { codes: K_PIPE_CODES, label: K_PIPE_LABEL },
+  { codes: L_GRILLE_CODES, label: L_GRILLE_LABEL },
+] as const;
+
 export function kPipeCells(cells: StorageLocation[]): StorageLocation[] | null {
-  const pair = K_PIPE_CODES.map((code) => cells.find((cell) => cell.code === code));
-  if (pair.some((cell) => !cell)) return null;
-  return pair as StorageLocation[];
+  return joinedSlot(cells, K_PIPE_CODES[0])?.cells ?? null;
+}
+
+export function joinedSlot(
+  cells: StorageLocation[],
+  code: string,
+): { cells: StorageLocation[]; codes: readonly string[]; label: string } | null {
+  const spec = JOINED_SLOTS.find((slot) => (slot.codes as readonly string[]).includes(code));
+  if (!spec) return null;
+  const found = spec.codes.map((item) => cells.find((cell) => cell.code === item));
+  if (found.some((cell) => cell == null)) return null;
+  return { cells: found as StorageLocation[], codes: spec.codes, label: spec.label };
 }
