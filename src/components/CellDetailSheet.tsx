@@ -49,11 +49,15 @@ export function CellDetailSheet({
   items,
   desktop,
   onClose,
+  title,
+  noteCodes,
 }: {
   cell: StorageLocation;
   items: MaterialPlacement[];
   desktop: boolean;
   onClose: () => void;
+  title?: string;
+  noteCodes?: string[];
 }) {
   if (isRecyclingBinCode(cell.code)) {
     return <RecyclingBinSheet cell={cell} desktop={desktop} onClose={onClose} />;
@@ -99,7 +103,7 @@ export function CellDetailSheet({
         style={desktop ? { width: "min(28rem, 100vw)" } : { maxHeight: "92dvh" }}
       >
         <SheetHeader className="border-b border-[#d5dee6] pr-12">
-          <SheetTitle>{displayStoredText(cell.code)}</SheetTitle>
+          <SheetTitle>{displayStoredText(title ?? cell.code)}</SheetTitle>
           <SheetDescription>{noted ? displayStoredText(cell.notes) : selected ? "On this cell" : "Empty"}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -194,7 +198,7 @@ export function CellDetailSheet({
               onAdded={() => setAction(null)}
             />
           ) : null}
-          {action === "note" ? <LocationNoteForm cell={cell} onClose={() => setAction(null)} /> : null}
+          {action === "note" ? <LocationNoteForm cell={cell} noteCodes={noteCodes} onClose={() => setAction(null)} /> : null}
           {selected && material && (materialAction === "issue" || materialAction === "receipt" || materialAction === "return") ? (
             <CatalogueMovementDialog
               key={materialAction === "issue" ? `${selected.id}-issue-${issueSeed}` : `${selected.id}-${materialAction}`}
@@ -509,7 +513,7 @@ function RecyclingBinSheet({
   );
 }
 
-function LocationNoteForm({ cell, onClose }: { cell: StorageLocation; onClose: () => void }) {
+function LocationNoteForm({ cell, noteCodes, onClose }: { cell: StorageLocation; noteCodes?: string[]; onClose: () => void }) {
   const { saveLocationNote } = useLocations();
   const [draft, setDraft] = useState(() => displayStoredText(cell.notes));
   const [busy, setBusy] = useState(false);
@@ -517,12 +521,16 @@ function LocationNoteForm({ cell, onClose }: { cell: StorageLocation; onClose: (
 
   async function save(next: string) {
     setBusy(true);
-    const result = await saveLocationNote(cell.code, next);
-    setBusy(false);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
+    const codes = noteCodes && noteCodes.length > 0 ? noteCodes : [cell.code];
+    for (const code of codes) {
+      const result = await saveLocationNote(code, next);
+      if (!result.ok) {
+        setBusy(false);
+        toast.error(result.error);
+        return;
+      }
     }
+    setBusy(false);
     toast.success(next.trim() ? "Note saved" : "Note cleared");
     onClose();
   }

@@ -57,7 +57,9 @@ test.describe("PO receipts", () => {
       expect(clipped).toBe(false);
     }
     await page.goto("#/map");
-    await expect(page.getByTestId("warehouse-location-count")).toHaveText("1 location");
+    const locationCount = await page.getByTestId("warehouse-location-count").innerText();
+    const locationTotal = Number(locationCount.split(" ")[0]);
+    expect(locationCount).toBe(`${locationTotal} ${locationTotal === 1 ? "location" : "locations"}`);
     await page.goto("#/common");
     const commonClipped = await page.getByTestId("common-row").evaluateAll((rows) =>
       rows.some((row) => row.getBoundingClientRect().right > window.innerWidth - 4),

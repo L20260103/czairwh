@@ -7,10 +7,11 @@ import { cn } from "@/lib/utils";
 /**
  * 平面图格子。进深 5、沿墙 8：顶墙和前墙货格是 8×5，右墙转 90° 是 5×8。
  * 顶行：S3（半格宽）+ A–F + 水管区（一个进深见方）。
+ * 右墙从水管区往下是 M、G、H、I，都是 5×8。S4 在 S1 左侧，同为 3×12。
  * J 的左缘对齐 A/B 分界，大约离左墙一个货格。S1、S2 贴在 J 的后侧两端。
  */
 const PLAN_W = 57;
-const PLAN_H = 29;
+const PLAN_H = 37;
 
 interface RackSpec {
   bay: string;
@@ -31,12 +32,14 @@ const RACKS: RackSpec[] = [
   { bay: "D", x: 28, y: 0, w: 8, h: 5, kind: "pallet", along: "h" },
   { bay: "E", x: 36, y: 0, w: 8, h: 5, kind: "pallet", along: "h" },
   { bay: "F", x: 44, y: 0, w: 8, h: 5, kind: "pallet", along: "h" },
-  { bay: "G", x: 52, y: 5, w: 5, h: 8, kind: "pallet", along: "v" },
-  { bay: "H", x: 52, y: 13, w: 5, h: 8, kind: "pallet", along: "v" },
-  { bay: "I", x: 52, y: 21, w: 5, h: 8, kind: "pallet", along: "v" },
+  { bay: "M", x: 52, y: 5, w: 5, h: 8, kind: "pallet", along: "v" },
+  { bay: "G", x: 52, y: 13, w: 5, h: 8, kind: "pallet", along: "v" },
+  { bay: "H", x: 52, y: 21, w: 5, h: 8, kind: "pallet", along: "v" },
+  { bay: "I", x: 52, y: 29, w: 5, h: 8, kind: "pallet", along: "v" },
   { bay: "J", x: 12, y: 24, w: 8, h: 5, kind: "pallet", along: "h" },
   { bay: "K", x: 20, y: 24, w: 8, h: 5, kind: "pallet", along: "h" },
   { bay: "L", x: 28, y: 24, w: 8, h: 5, kind: "pallet", along: "h" },
+  { bay: "S4", x: 9, y: 12, w: 3, h: 12, kind: "shelf" },
   { bay: "S1", x: 12, y: 12, w: 3, h: 12, kind: "shelf" },
   { bay: "S2", x: 17, y: 12, w: 3, h: 12, kind: "shelf" },
 ];
@@ -315,7 +318,7 @@ function Aisles() {
         x1="50.6"
         y1="8"
         x2="50.6"
-        y2="25.4"
+        y2="26.2"
         stroke="#d9f3e4"
         strokeWidth="1.7"
         strokeLinecap="round"
@@ -325,7 +328,7 @@ function Aisles() {
         x1="50.6"
         y1="8"
         x2="50.6"
-        y2="25.4"
+        y2="26.2"
         stroke="#2f9d57"
         strokeWidth="0.62"
         strokeLinecap="round"

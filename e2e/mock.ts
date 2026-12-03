@@ -28,6 +28,17 @@ const NAMES = [
   ["m22", "CZ00022", "Spin-in collar", "c2", "piece", 6, 2, "B4-1", false],
 ] as const;
 
+function palletCells(bay: string, zone: string, levels: number, sortBase: number, notes: Record<string, string> = {}) {
+  const rows = [];
+  for (let col = 1; col <= 2; col += 1) {
+    for (let level = 1; level <= levels; level += 1) {
+      const code = `${bay}${col}-${level}`;
+      rows.push({ code, zone, bay, col, level, sort: sortBase + col * 10 + level, notes: notes[code] ?? "" });
+    }
+  }
+  return rows;
+}
+
 const seedTables: Record<string, unknown[]> = {
   categories: [
     { id: "c1", name_zh: "", name_en: "Ducting", parent_id: null, sort_order: 1, created_at: now },
@@ -218,7 +229,14 @@ const seedTables: Record<string, unknown[]> = {
   ],
   app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
   restock_log: [],
-  storage_locations: [{ code: "A1-1", zone: "A", bay: "A", col: 1, level: 1, sort: 1, notes: "" }],
+  storage_locations: [
+    { code: "A1-1", zone: "A", bay: "A", col: 1, level: 1, sort: 1, notes: "" },
+    ...palletCells("G", "Right Wall Racking", 4, 700),
+    ...palletCells("H", "Right Wall Racking", 4, 800),
+    ...palletCells("K", "Front Wall Racking", 3, 1100, { "K1-2": "3 rolls, not in stock", "K2-2": "3 rolls, not in stock" }),
+    ...palletCells("L", "Front Wall Racking", 3, 1200, { "L1-1": "Profix electrical materials · not in stock" }),
+    ...palletCells("M", "Right Wall Racking", 4, 1300),
+  ],
   material_locations: [],
 };
 

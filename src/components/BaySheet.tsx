@@ -4,7 +4,7 @@ import { CellDetailSheet } from "@/components/CellDetailSheet";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { displayStoredText, materialName } from "@/lib/format";
 import { formatQty } from "@/lib/inventory/inventory";
-import { cellAt, columnKeys, isRecyclingBinCode, levelsDescending, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
+import { cellAt, columnKeys, isRecyclingBinCode, kPipeCells, K_PIPE_LABEL, levelsDescending, RECYCLING_BIN_LABEL, type MaterialPlacement, type StorageLocation } from "@/lib/inventory/locations";
 import { getUnit } from "@/lib/inventory/units";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
@@ -37,6 +37,8 @@ export function BaySheet({
     else byCode.set(placement.locationCode, [placement]);
   }
   const openCell = openCode ? cells.find((cell) => cell.code === openCode) : undefined;
+  const pipe = kPipeCells(cells);
+  const openingPipe = Boolean(openCell && pipe?.some((cell) => cell.code === openCell.code));
 
   return (
     <>
@@ -73,9 +75,11 @@ export function BaySheet({
       </Sheet>
       {openCell ? (
         <CellDetailSheet
-          key={openCell.code}
-          cell={openCell}
-          items={byCode.get(openCell.code) ?? []}
+          key={openingPipe ? "K1-2+K2-2" : openCell.code}
+          cell={openingPipe && pipe ? pipe[0] : openCell}
+          items={openingPipe && pipe ? pipe.flatMap((cell) => byCode.get(cell.code) ?? []) : (byCode.get(openCell.code) ?? [])}
+          title={openingPipe ? K_PIPE_LABEL : undefined}
+          noteCodes={openingPipe && pipe ? pipe.map((cell) => cell.code) : undefined}
           desktop={desktop}
           onClose={() => setOpenCode(null)}
         />
@@ -171,6 +175,25 @@ function LevelRow({
       {cols.map((col) => {
         const cell = cellAt(cells, col, level);
         if (!cell) return <div key={`${col}-${level}`} />;
+        const pipe = kPipeCells(cells);
+        if (pipe && cell.code === pipe[1].code) return null;
+        if (pipe && cell.code === pipe[0].code) {
+          const items = pipe.flatMap((slot) => byCode.get(slot.code) ?? []);
+          return (
+            <LocationCell
+              key="K1-2+K2-2"
+              cell={pipe[0]}
+              label={K_PIPE_LABEL}
+              note={pipe.find((slot) => slot.notes.trim())?.notes ?? ""}
+              span={2}
+              codes={pipe.map((slot) => slot.code)}
+              items={items}
+              highlighted={pipe.some((slot) => highlighted?.has(slot.code))}
+              active={pipe.some((slot) => slot.code === activeCode)}
+              onOpen={onOpen}
+            />
+          );
+        }
         return (
           <LocationCell
             key={cell.code}
@@ -192,33 +215,43 @@ function LocationCell({
   highlighted,
   active,
   onOpen,
+  label,
+  note: noteOverride,
+  span,
+  codes,
 }: {
   cell: StorageLocation;
   items: MaterialPlacement[];
   highlighted: boolean;
   active: boolean;
   onOpen: (code: string) => void;
+  label?: string;
+  note?: string;
+  span?: number;
+  codes?: string[];
 }) {
   const { state } = useInventory();
   const filled = items.length > 0;
   const lockedBin = isRecyclingBinCode(cell.code);
-  const note = lockedBin ? RECYCLING_BIN_LABEL : cell.notes.trim();
+  const note = lockedBin ? RECYCLING_BIN_LABEL : (noteOverride ?? cell.notes).trim();
+  const shownCodes = codes ?? [cell.code];
 
   return (
     <button
       type="button"
       data-testid="location-cell"
-      data-location-cell={cell.code}
-      data-location-note={cell.notes}
+      data-location-cell={shownCodes.join("+")}
+      data-location-note={note}
       data-locked={lockedBin ? "recycling-bin" : undefined}
       onClick={() => onOpen(cell.code)}
+      style={span && span > 1 ? { gridColumn: `span ${span}` } : undefined}
       className={cn(
         "min-h-16 min-w-0 rounded-lg border p-2 text-left",
         filled ? "border-[#e2b48a] bg-[#f8eadb]" : "border-[#d5dee6] bg-white",
         active ? "ring-2 ring-[#143044]" : highlighted ? "ring-2 ring-[#1f5f78]" : "",
       )}
     >
-      <p className="font-semibold text-[#1c3144]">{displayStoredText(cell.code)}</p>
+      <p className="font-semibold break-words text-[#1c3144]">{displayStoredText(label ?? cell.code)}</p>
       {items.map((item) => {
         const material = state.materials.find((entry) => entry.id === item.materialId);
         const name = material ? materialName(material) || material.sku : "Unknown material";
@@ -234,7 +267,7 @@ function LocationCell({
         );
       })}
       {note ? (
-        <p className="mt-1 truncate text-xs leading-4 text-[#1c3144]" data-testid="location-note">
+        <p className="mt-1 text-xs leading-4 break-words whitespace-normal text-[#1c3144]" data-testid="location-note">
           {lockedBin ? RECYCLING_BIN_LABEL : displayStoredText(note)}
         </p>
       ) : null}
