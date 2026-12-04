@@ -64,6 +64,8 @@ test("order screenshots", async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("#/orders");
     await expect(page.getByText("PO-FOLLOW-1")).toBeVisible();
+    const radius = await page.getByTestId("order-row").first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+    expect(radius).toBe("22px");
     if (width === 829) expect(await railProblems(page)).toEqual([]);
     await page.screenshot({ path: `test-results/screens/orders-list-${name}.png`, animations: "disabled" });
   }

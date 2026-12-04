@@ -594,6 +594,8 @@ html[data-app-paused] * {
     box-shadow: none !important;
     border-radius: 999px !important;
   }
+  button.order-card,
+  .order-card,
   button.receipt-card,
   .receipt-card,
   button.tool-card,

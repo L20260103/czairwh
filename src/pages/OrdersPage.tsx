@@ -363,7 +363,7 @@ function OrderDetail({
         <ChevronLeft className="size-4" />
         Orders
       </Button>
-      <article className="order-card rounded-[28px] bg-white p-5 ring-1 ring-[#e6eef4]">
+      <article className="order-card rounded-[22px] bg-white p-5 ring-1 ring-[#e6eef4]">
         <div className="flex items-start gap-3">
           <span
             className="grid size-12 shrink-0 place-items-center rounded-2xl text-base font-semibold text-white"
