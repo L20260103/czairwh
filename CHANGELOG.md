@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- The docs check can see the pull request against main again. The long emulator drive is started by hand, so a dropped page marker does not email a failed pull request.
 - The live site can be added to an iPhone home screen from Safari. The name is Coolzone WH. The rear camera opens from the scan button. iOS still needs the code typed in.
 - The Orders segment indicator sits on the selected half, including when Receipts is opened directly. Both segments use the same one-line subtitle.
 - Orders is one menu entry. A segment switches between Orders Sent and Receipts, and the address remembers which one. The old receipts address opens Receipts.

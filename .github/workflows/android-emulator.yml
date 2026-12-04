@@ -1,7 +1,8 @@
 name: Android emulator
 
+# Started by hand from the Actions tab. It is slow, and the emulator sometimes
+# drops a page marker. It does not publish the site or apk-latest.
 on:
-  pull_request:
   workflow_dispatch:
 
 permissions:

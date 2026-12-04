@@ -19,7 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           base="origin/${{ github.base_ref }}"
-          git fetch origin "${{ github.base_ref }}" --depth=1
+          # A depth-1 fetch of main has no parents, so the three-dot diff cannot find a merge base.
+          git fetch origin "${{ github.base_ref }}"
           files="$(git diff --name-only "$base"...HEAD)"
           echo "$files"
           if echo "$files" | grep -Eq '^(src/|android/|e2e/)'; then
