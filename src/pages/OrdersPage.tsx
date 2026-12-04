@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
+import { OrderSegments } from "@/components/OrderSegments";
 import { EmptyState, FormField, PageHeader } from "@/components/common";
 import { OptionSelect } from "@/components/OptionSelect";
 import { StickySearch } from "@/components/StickyToolbar";
@@ -31,6 +32,7 @@ import {
 import { insertSupplierOrder, listSupplierOrders, patchSupplierOrder } from "@/lib/inventory/supplierOrdersRemote";
 import type { Employee } from "@/lib/inventory/types";
 import { useSearchParams } from "@/lib/router";
+import { ReceiptsPage } from "@/pages/ReceiptsPage";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
@@ -49,6 +51,22 @@ function useWideScreen(): boolean {
 }
 
 export function OrdersPage() {
+  const params = useSearchParams();
+  const tab = params.get("tab") === "receipts" ? "receipts" : "sent";
+  return (
+    <div data-testid="orders-hub">
+      <PageHeader title="Orders">
+        <span className="block min-h-12">
+          {tab === "receipts" ? "Goods we ordered have arrived. Nothing is added to stock." : "Supplier orders to follow up. Nothing is added to stock."}
+        </span>
+      </PageHeader>
+      <OrderSegments tab={tab} />
+      {tab === "receipts" ? <ReceiptsPage embedded /> : <OrdersSent />}
+    </div>
+  );
+}
+
+function OrdersSent() {
   const { state } = useInventory();
   const params = useSearchParams();
   const wide = useWideScreen();
@@ -118,7 +136,7 @@ export function OrdersPage() {
         order={selected}
         supplier={supplierName(state.suppliers, selected.supplierId)}
         onBack={() => {
-          window.location.hash = "#/orders";
+          window.location.hash = "#/orders?tab=sent";
         }}
         onEdit={() => {
           setEditing(selected);
@@ -134,7 +152,6 @@ export function OrdersPage() {
 
   return (
     <div data-testid="supplier-orders">
-      <PageHeader title="Orders">Supplier orders to follow up. Nothing is added to stock.</PageHeader>
       <StickySearch
         search={
           <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -181,7 +198,7 @@ export function OrdersPage() {
                     order={order}
                     supplier={order.supplierId ? supplierName(state.suppliers, order.supplierId) : order.supplierEmail}
                     onOpen={() => {
-                      window.location.hash = `#/orders?id=${encodeURIComponent(order.id)}`;
+                      window.location.hash = `#/orders?tab=sent&id=${encodeURIComponent(order.id)}`;
                     }}
                   />
                 ))}

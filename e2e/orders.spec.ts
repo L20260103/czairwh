@@ -53,6 +53,41 @@ test("order follow-up lists the overdue reply first", async ({ page }) => {
   await page.screenshot({ path: "test-results/screens/orders-form-phone.png", animations: "disabled" });
 });
 
+test("orders and receipts share one menu entry", async ({ page }) => {
+  await mockSupabase(page);
+  for (const [name, width, height] of [
+    ["phone", 412, 915],
+    ["desktop", 1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("#/orders?tab=sent");
+    await expect(page.getByTestId("order-tab-sent")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("supplier-orders")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Receipts History (For Orders)" })).toHaveCount(0);
+    await page.screenshot({ path: `test-results/screens/orders-sent-${name}.png`, animations: "disabled" });
+    if (name === "desktop") {
+      await page.screenshot({ path: "test-results/screens/orders-nav-desktop.png", animations: "disabled" });
+    } else {
+      await page.getByRole("button", { name: "More" }).click();
+      await expect(page.getByRole("link", { name: "Orders" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Receipts History (For Orders)" })).toHaveCount(0);
+      await page.screenshot({ path: "test-results/screens/orders-nav-phone.png", animations: "disabled" });
+      await page.keyboard.press("Escape");
+    }
+    await page.goto("#/receipts");
+    await expect(page).toHaveURL(/tab=receipts/);
+    await expect(page.getByTestId("order-tab-receipts")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("receipt-row").first()).toBeVisible();
+    await page.screenshot({ path: `test-results/screens/orders-receipts-${name}.png`, animations: "disabled" });
+  }
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("#/receipts?po=PO14931");
+  await expect(page.getByTestId("receipt-detail")).toBeVisible();
+  await page.getByTestId("receipt-detail").getByRole("button", { name: "Receipts" }).click();
+  await expect(page.getByTestId("order-tab-receipts")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("receipt-row").first()).toBeVisible();
+});
+
 test("order screenshots", async ({ page }) => {
   await mockSupabase(page);
   for (const [name, width, height] of [

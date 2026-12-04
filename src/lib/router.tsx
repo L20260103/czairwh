@@ -43,10 +43,23 @@ function redirectUnknownHash(): void {
   window.history.replaceState(null, "", next);
 }
 
+/** The old receipts page is the Receipts segment of Orders. */
+function redirectReceiptsHash(): void {
+  const { pathname, search } = readHashLocation();
+  if (pathname !== "/receipts") return;
+  const params = new URLSearchParams(search);
+  params.set("tab", "receipts");
+  const next = new URL(window.location.href);
+  next.hash = `#/orders?${params.toString()}`;
+  window.history.replaceState(null, "", next);
+}
+
 if (typeof window !== "undefined") {
   redirectUnknownHash();
+  redirectReceiptsHash();
   window.addEventListener("hashchange", () => {
     redirectUnknownHash();
+    redirectReceiptsHash();
     notifyAll();
   });
 }
