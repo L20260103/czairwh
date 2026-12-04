@@ -350,20 +350,15 @@
 .order-status-overdue { background: #ffe4df; color: #9f221c; }
 .order-status-reply-late { background: #ffe8c2; color: #8a4b00; }
 .order-segments {
-  position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   height: 44px;
   padding: 3px;
   border-radius: 999px;
   background: #e7eaee;
 }
 .order-segments-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
+  grid-area: 1 / 1;
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 1px 2px rgba(28, 28, 30, 0.12);
@@ -375,16 +370,26 @@
 .order-segments button {
   position: relative;
   z-index: 1;
+  display: grid;
+  min-width: 0;
   height: 38px;
+  margin: 0;
+  place-items: center;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: transparent !important;
+  padding: 0;
   color: #636366;
   font-size: 14px;
   font-weight: 650;
+  line-height: 1;
+  text-align: center;
 }
+.order-segments button:first-of-type { grid-area: 1 / 1; }
+.order-segments button:last-of-type { grid-area: 1 / 2; }
 .order-segments button[aria-selected="true"] {
   color: #1c1c1e;
+  background: transparent !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .order-segments-thumb { transition: none; }
@@ -858,8 +863,8 @@ html[data-app-paused] * {
   .order-status-reply-late { background: #3a3018 !important; color: #ffd60a !important; }
   .order-segments { background: #2a2b31 !important; }
   .order-segments-thumb { background: #3a3a40 !important; box-shadow: none; }
-  .order-segments button { color: #c7c7cc !important; }
-  .order-segments button[aria-selected="true"] { color: #f2f2f4 !important; }
+  .order-segments button { color: #c7c7cc !important; background: transparent !important; }
+  .order-segments button[aria-selected="true"] { color: #f2f2f4 !important; background: transparent !important; }
   .history-field { background: #2a2b31 !important; color: #f2f2f4 !important; }
   .receipt-form [data-slot="input"],
   .receipt-form textarea,

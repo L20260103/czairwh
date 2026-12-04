@@ -55,11 +55,10 @@ export function OrdersPage() {
   const tab = params.get("tab") === "receipts" ? "receipts" : "sent";
   return (
     <div data-testid="orders-hub">
-      <PageHeader title="Orders">
-        <span className="block min-h-12">
-          {tab === "receipts" ? "Goods we ordered have arrived. Nothing is added to stock." : "Supplier orders to follow up. Nothing is added to stock."}
-        </span>
-      </PageHeader>
+      <PageHeader title="Orders" />
+      <p data-testid="orders-subtitle" className="mb-3 h-6 truncate text-sm leading-6 text-muted-foreground">
+        {tab === "receipts" ? "Goods that have arrived. Stock unchanged." : "Orders we sent"}
+      </p>
       <OrderSegments tab={tab} />
       {tab === "receipts" ? <ReceiptsPage embedded /> : <OrdersSent />}
     </div>
