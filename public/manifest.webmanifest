@@ -1,10 +1,10 @@
 {
+  "id": "/czairwh/",
   "name": "Coolzone Warehouse",
-  "short_name": "Coolzone",
+  "short_name": "Coolzone WH",
   "start_url": "/czairwh/",
   "scope": "/czairwh/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#f6f6f8",
   "theme_color": "#12609e",
   "icons": [

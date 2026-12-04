@@ -3,7 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /** Camera fallback for phones that do not have a PDA scan engine. */
-export function ScanCapture({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
+export function ScanCapture({
+  streamRequest,
+  onCode,
+  onClose,
+}: {
+  streamRequest: Promise<MediaStream> | null;
+  onCode: (code: string) => void;
+  onClose: () => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState("");
@@ -12,6 +20,9 @@ export function ScanCapture({ onCode, onClose }: { onCode: (code: string) => voi
     const video = videoRef.current;
     if (!video) return;
     const view = video;
+    view.playsInline = true;
+    view.setAttribute("playsinline", "");
+    view.setAttribute("webkit-playsinline", "");
     let stopped = false;
     let stream: MediaStream | null = null;
     let frame = 0;
@@ -20,9 +31,11 @@ export function ScanCapture({ onCode, onClose }: { onCode: (code: string) => voi
 
     async function run() {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        stream = streamRequest
+          ? await streamRequest
+          : await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
       } catch {
-        if (!stopped) setError("Camera is not available.");
+        if (!stopped) setError("Camera is not available. Type the code instead.");
         return;
       }
       if (stopped) {
@@ -46,7 +59,7 @@ export function ScanCapture({ onCode, onClose }: { onCode: (code: string) => voi
         frame = window.requestAnimationFrame(() => void tick());
       };
       if (detector) frame = window.requestAnimationFrame(() => void tick());
-      else if (!stopped) setError("This browser cannot read barcodes from the camera.");
+      else if (!stopped) setError("The camera is on. This phone cannot read the barcode itself. Type the code.");
     }
     void run();
     return () => {
@@ -54,11 +67,11 @@ export function ScanCapture({ onCode, onClose }: { onCode: (code: string) => voi
       if (frame) window.cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [onCode]);
+  }, [onCode, streamRequest]);
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-black text-white" data-testid="camera-scan">
-      <video ref={videoRef} className="min-h-0 flex-1 object-cover" muted playsInline />
+    <div className="fixed inset-0 z-[80] flex flex-col bg-black pt-[env(safe-area-inset-top)] text-white" data-testid="camera-scan">
+      <video ref={videoRef} className="min-h-0 flex-1 object-cover" autoPlay muted playsInline />
       <div className="grid gap-3 bg-black/80 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {error ? <p className="text-sm">{error}</p> : <p className="text-sm">Point the camera at the code.</p>}
         <form
