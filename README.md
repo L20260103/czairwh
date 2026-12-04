@@ -30,7 +30,7 @@ There is no App Store build. Safari can put the live site on the home screen.
 
 1. Open https://l20260103.github.io/czairwh/ in Safari.
 2. Tap Share, then Add to Home Screen. The name under the icon is Coolzone WH.
-3. Open it from the home screen. It fills the screen, including the area around the notch, and the page keeps a gap for the status bar and the home indicator.
+3. Open it from the home screen. The launch screen is white with the Coolzone logo, then the app fades in. It fills the screen, including the area around the notch, and the page keeps a gap for the status bar and the home indicator.
 4. Camera check: tap the blue scan button and allow the camera. The rear camera opens and reads the barcode. A light button shows when the phone can turn the torch on. Android phones that already have a barcode reader keep using that reader.
 5. The home-screen app does not keep a copy of the pages. The next open loads the current site, so a web update shows up without installing anything again.
 

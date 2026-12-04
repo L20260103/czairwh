@@ -82,8 +82,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private int pageColor() {
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        return night ? Color.parseColor("#0B0C0E") : Color.parseColor("#F6F6F8");
+        return Color.WHITE;
     }
 
     @Override

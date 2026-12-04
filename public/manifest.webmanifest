@@ -5,8 +5,8 @@
   "start_url": "/czairwh/",
   "scope": "/czairwh/",
   "display": "standalone",
-  "background_color": "#f6f6f8",
-  "theme_color": "#12609e",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/czairwh/icon-192.png",
