@@ -563,18 +563,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     toast.success(`Downloaded ${file.name}`);
   }
 
-  if (!ready) {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-[#12609e] px-6">
-        <div className="splash-mark text-center">
-          <div className="mx-auto w-fit rounded-3xl bg-white/95 p-4 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.45)]">
-            <Logo />
-          </div>
-          <div className="skeleton mx-auto mt-6 h-2 w-28 rounded-full" />
-        </div>
-      </div>
-    );
-  }
+  const [splashOn, setSplashOn] = useState(true);
+  const [splashLeaving, setSplashLeaving] = useState(false);
+  useEffect(() => {
+    if (!ready || loadError) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setSplashOn(false);
+      return;
+    }
+    setSplashLeaving(true);
+    const timer = window.setTimeout(() => setSplashOn(false), 320);
+    return () => window.clearTimeout(timer);
+  }, [ready, loadError]);
 
   if (loadError) {
     return (
@@ -595,6 +596,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
+    <>
+    {ready ? (
     <div className="min-h-dvh bg-[#f6f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
       <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[5.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
@@ -938,5 +941,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Toaster theme="light" position="top-center" />
     </div>
+    ) : null}
+    {splashOn && !loadError ? (
+      <div className={cn("splash-screen", splashLeaving && "splash-leaving")} data-testid="splash" role="status" aria-label="Loading">
+        <img src={logoFull} alt="Coolzone Heating & Cooling" className="splash-logo" />
+      </div>
+    ) : null}
+    </>
   );
 }

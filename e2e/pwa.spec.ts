@@ -20,8 +20,8 @@ test("home screen manifest, icons, and iPhone meta", async ({ page, request }) =
   expect(manifest.start_url).toBe("/czairwh/");
   expect(manifest.scope).toBe("/czairwh/");
   expect(manifest.display).toBe("standalone");
-  expect(manifest.background_color).toBe("#f6f6f8");
-  expect(manifest.theme_color).toBe("#12609e");
+  expect(manifest.background_color).toBe("#ffffff");
+  expect(manifest.theme_color).toBe("#ffffff");
   const expected: Record<string, number> = {
     "/czairwh/icon-192.png": 192,
     "/czairwh/icon-512.png": 512,

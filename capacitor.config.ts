@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: "com.czair.warehouse",
   appName: "Coolzone Warehouse",
   webDir: "dist",
-  backgroundColor: "#f6f6f8",
+  backgroundColor: "#ffffff",
   server: {
     url: "https://l20260103.github.io/czairwh/",
     androidScheme: "https",
@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
     allowNavigation: ["l20260103.github.io"],
   },
   android: {
-    backgroundColor: "#f6f6f8",
+    backgroundColor: "#ffffff",
     allowMixedContent: false,
   },
   plugins: {
