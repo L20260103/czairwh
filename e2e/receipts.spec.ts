@@ -36,9 +36,7 @@ test.describe("PO receipts", () => {
     await expect(ventech).toContainText("15 Davis Avenue, Camberwell");
     await expect(ventech).not.toContainText("Ventech");
     await expect(ventech.getByTestId("receipt-avatar")).toHaveText("JL");
-    await expect(ventech.getByTestId("receipt-orderer")).toHaveText("JL");
-    await expect(ventech.getByTestId("receipt-orderer")).toHaveAttribute("aria-label", "Ordered by Jack Li");
-    await expect(ventech.getByTestId("receipt-orderer")).toHaveCSS("background-color", "rgb(11, 58, 103)");
+    await expect(ventech.getByTestId("receipt-orderer")).toHaveCount(0);
     const ideal = page.getByTestId("receipt-row").filter({ hasText: "PO14931" });
     await expect(ideal.getByTestId("receipt-avatar")).toHaveText("IS");
     await expect(ideal.getByTestId("receipt-supplier")).toHaveText("Ideal Vent Supply");

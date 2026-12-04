@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { personColor, personInitials, receiptAvatar, supplierColor, supplierInitials } from "./avatars.ts";
+import { personColor, personInitials, receiptAvatar, showOrdererBadge, supplierColor, supplierInitials } from "./avatars.ts";
 
 function contrastWithWhite(hex: string): number {
   const value = Number.parseInt(hex.slice(1), 16);
@@ -35,4 +35,10 @@ test("a receipt avatar prefers the supplier, then the orderer", () => {
   assert.deepEqual(receiptAvatar("Ideal Vent Supply", "Jack Li"), { name: "Ideal Vent Supply", initials: "IS" });
   assert.deepEqual(receiptAvatar("", "Ping"), { name: "Ping", initials: "P" });
   assert.equal(receiptAvatar("  ", ""), null);
+});
+
+test("the corner badge is hidden when the tile is already the orderer", () => {
+  assert.equal(showOrdererBadge("Ideal Vent Supply", "Jack Li"), true);
+  assert.equal(showOrdererBadge("", "Jack Li"), false);
+  assert.equal(showOrdererBadge("Ideal Vent Supply", ""), false);
 });
