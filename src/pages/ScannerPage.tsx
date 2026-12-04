@@ -76,7 +76,7 @@ export function ScannerPage() {
         On the N60B, open Scan Setting and set output to Broadcast. Action {DEFAULT_SCANNER_SETTINGS.action}. Key {DEFAULT_SCANNER_SETTINGS.extra}. The side buttons and the handle trigger then reach every screen.
       </p>
       <p className="text-sm leading-5 text-[#52616c]" data-testid="ios-camera-note">
-        On an iPhone home-screen app, the blue scan button opens the rear camera. iOS cannot read the barcode itself, so type the code in the box under the picture.
+        On an iPhone home-screen app, the blue scan button opens the rear camera and reads the barcode. A light button shows when the phone can turn the torch on.
       </p>
     </div>
   );

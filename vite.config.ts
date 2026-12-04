@@ -25,7 +25,25 @@ export default defineConfig({
     },
     react(),
     tailwindcss(),
-    viteSingleFile(),
+    // The app stays one HTML file. The barcode reader is a separate chunk so the
+    // first open does not download it. It loads only when the phone has no built-in reader.
+    viteSingleFile({ inlinePattern: ["app.js", "*.css"] }),
+    {
+      name: "split-barcode-decoder",
+      enforce: "post",
+      config() {
+        return { build: { modulePreload: false } };
+      },
+      outputOptions(out) {
+        return {
+          ...out,
+          codeSplitting: true,
+          inlineDynamicImports: false,
+          entryFileNames: "app.js",
+          chunkFileNames: "chunks/[name]-[hash].js",
+        };
+      },
+    },
   ],
   resolve: {
     alias: {
