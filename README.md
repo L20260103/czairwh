@@ -43,7 +43,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 | Dashboard | Stocked count, movement count, Receipt / Issue / Return, restock, today's count, three recent movements, and common items. Desktop keeps the original KPI row. |
 | Common | Materials starred from a row or from the item screen. |
 | Stock | Receipt, issue, or return. One search box accepts a scan or typing. |
-| Products | Search, supplier chip, filters chip, and a dense list. Each price is ex GST, with the inc-GST amount under it. Swipe a row for Issue or Receipt. Load more on the phone. |
+| Products | Search, supplier chip, filters chip, and a dense list. Each price is ex GST, with the inc-GST amount under it. Swipe a row for Issue or Receipt. Load more sits under the last card and the list scrolls clear of the bottom bar. |
 | Item | Quantity and unit, minimum and location chips, Overview / History / Suppliers. Receipt, Issue, and Return are tonal pills. The list underneath is covered. |
 | Low stock | Materials flagged Needs restock, with history of the flag. |
 | Reorder | Suggested reorder for consumables that are under the minimum. |

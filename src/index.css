@@ -730,6 +730,13 @@ html[data-app-paused] * {
   .oui-swipe { overflow: hidden; border-radius: 22px; background: #fff; }
   .oui-swipe > div:last-child { background: #fff; }
   .oui-list { display: grid; gap: 8px; }
+  .virtual-list.oui-list,
+  .virtual-list {
+    display: block;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
   .oui-qty { display: inline-flex; align-items: baseline; gap: 6px; font-size: 22px !important; font-weight: 700 !important; letter-spacing: -0.03em; color: #1c1c1e !important; line-height: 1; }
   .oui-detail-hero .oui-qty { font-size: 52px !important; color: #12609e !important; }
   .oui-qty span { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; color: #8e8e93 !important; }

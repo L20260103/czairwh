@@ -31,6 +31,7 @@ import { getUnit } from "@/lib/inventory/units";
 import { replaceSearchParams, useSearchParams, pushSearchParams } from "@/lib/router";
 import { useAppLayout } from "@/lib/layout";
 import { ItemPane } from "@/components/ItemPane";
+import { LoadMore } from "@/components/LoadMore";
 import { VirtualList } from "@/components/VirtualList";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
@@ -147,7 +148,7 @@ export function MaterialsPage() {
       return;
     }
     let cancelled = false;
-    if (requestPage <= 1) setLoading(true);
+    setLoading(true);
     void queryCatalogue({
       search: listQuery.search,
       categoryIds: listQuery.categoryIds,
@@ -491,7 +492,7 @@ export function MaterialsPage() {
                 items={rows}
                 estimate={132}
                 getKey={(material) => material.id}
-                className={cn("oui-list lg:hidden", loading && "opacity-60")}
+                className={cn("oui-list lg:hidden", loading && rows.length === 0 && "opacity-60")}
                 render={(material) => {
                   const qty = fromCents(onHand.get(material.id) ?? 0);
                   return (
@@ -546,11 +547,7 @@ export function MaterialsPage() {
             </div>
           ) : null}
           {!comparison && phoneList && rows.length < total ? (
-            <div className="mt-3 flex justify-center">
-              <button type="button" className="oui-chip" data-testid="catalogue-more" disabled={loading} onClick={() => setLoadedPages((current) => current + 1)}>
-                {loading ? "Loading…" : "Load more"}
-              </button>
-            </div>
+            <LoadMore label="Load more" loading={loading} onLoad={() => setLoadedPages((current) => current + 1)} testId="catalogue-more" />
           ) : null}
         </div>
       </div>
