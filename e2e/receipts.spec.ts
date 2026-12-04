@@ -98,7 +98,7 @@ test.describe("PO receipts", () => {
     await page.goto("#/receipts?po=PO14931");
     await expect(page.getByTestId("receipt-detail")).toContainText("Return Air Box");
     await expect(page.getByTestId("receipt-detail")).toContainText("JB13037");
-    await page.getByRole("button", { name: "All receipts" }).click();
+    await page.getByTestId("receipt-detail").getByRole("button", { name: "Receipts" }).click();
     await page.getByTestId("receipt-record").click();
     await page.getByTestId("receipt-save").click();
     await expect(page.getByText("Enter the PO number.")).toBeVisible();
@@ -138,7 +138,8 @@ test.describe("PO receipts", () => {
     await page.goto("#/receipts");
     await expect(page.getByTestId("receipt-row")).toHaveCount(5);
     expect(await railProblems(page)).toEqual([]);
-    await expect(page.locator(".fold-rail").getByRole("link", { name: "Receipts" })).toBeVisible();
+    await expect(page.locator(".fold-rail").getByRole("link", { name: "Orders" })).toBeVisible();
+    await expect(page.locator(".fold-rail").getByRole("link", { name: "Receipts History" })).toHaveCount(0);
     const card = await page.getByTestId("receipt-row").first().boundingBox();
     const main = await page.locator("main").boundingBox();
     expect(card && main && card.width > main.width * 0.85).toBeTruthy();

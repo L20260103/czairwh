@@ -9,7 +9,6 @@ import {
   Search,
   ClipboardList,
   Mail,
-  Receipt,
   Wrench,
   PackagePlus,
   ExternalLink,
@@ -73,7 +72,6 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/scanner", label: "Scanner", icon: ScanLine },
   { href: "/orders", label: "Orders", icon: Mail },
   { href: "/services", label: "Services", icon: LifeBuoy },
-  { href: "/receipts", label: "Receipts History (For Orders)", icon: Receipt },
   { href: "/tools", label: "Tools", icon: Wrench },
 ];
 
@@ -104,7 +102,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/scanner": "Scanner",
   "/orders": "Orders",
   "/services": "Services",
-  "/receipts": "Receipts History (For Orders)",
   "/tools": "Tools",
 };
 

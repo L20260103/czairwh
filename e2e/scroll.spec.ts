@@ -236,7 +236,7 @@ test.describe("touch scrolling", () => {
       el.scrollTop = el.scrollHeight;
     });
     const railBox = await rail.boundingBox();
-    for (const link of [rail.locator("a").last(), rail.getByRole("link", { name: "Receipts" })]) {
+    for (const link of [rail.locator("a").last(), rail.getByRole("link", { name: "Services" })]) {
       const box = await link.boundingBox();
       expect(box && railBox && box.y >= railBox.y - 1 && box.y + box.height <= railBox.y + railBox.height + 1).toBeTruthy();
     }

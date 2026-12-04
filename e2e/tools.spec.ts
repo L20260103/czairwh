@@ -62,7 +62,7 @@ test.describe("tool checkouts", () => {
     await expect(page.getByTestId("tool-row")).toBeVisible();
     expect(await railProblems(page)).toEqual([]);
     await expect(page.locator(".fold-rail").getByRole("link", { name: "Tools" })).toBeVisible();
-    await expect(page.locator(".fold-rail").getByRole("link", { name: "Receipts" })).toBeVisible();
+    await expect(page.locator(".fold-rail").getByRole("link", { name: "Receipts History" })).toHaveCount(0);
   });
 
   test("screenshots", async ({ page }) => {
