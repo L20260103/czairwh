@@ -350,18 +350,29 @@ function tableFrom(url: URL): string {
 }
 
 /** Answers Supabase from memory. Nothing is sent to the live project. */
-export async function mockSupabase(page: Page, options?: { extraMaterials?: number }) {
+export async function mockSupabase(page: Page, options?: { extraMaterials?: number; delayOffsetMs?: number }) {
   const writes: string[] = [];
   const tables = structuredClone(seedTables);
   const extra = options?.extraMaterials ?? 0;
+  const delayOffsetMs = options?.delayOffsetMs ?? 0;
+  if (extra > 0) {
+    (tables.suppliers as Record<string, unknown>[]).push({
+      id: "s-alpha",
+      name: "Alpha Supply",
+      contact: "",
+      notes: "",
+      updated_at: now,
+    });
+  }
   for (let index = 0; index < extra; index += 1) {
     const number = index + 1;
+    const sku = `CZ9${String(number).padStart(4, "0")}`;
     (tables.materials as Record<string, unknown>[]).push({
       id: `mx${number}`,
-      sku: `CZ9${String(number).padStart(4, "0")}`,
-      cz_code: `CZ9${String(number).padStart(4, "0")}`,
+      sku,
+      cz_code: sku,
       name_zh: "",
-      name_en: `Extra product ${number}`,
+      name_en: `Brass Union MFL 1/2 x 3/8 ${number}`,
       category_id: "c1",
       unit: "piece",
       location: "",
@@ -371,6 +382,17 @@ export async function mockSupabase(page: Page, options?: { extraMaterials?: numb
       created_at: now,
       specs: {},
       needs_restock: false,
+    });
+    (tables.supplier_products as Record<string, unknown>[]).push({
+      id: `ox${number}`,
+      material_id: `mx${number}`,
+      supplier_id: "s-alpha",
+      supplier_code: `AS-${number}`,
+      supplier_product_name: "Brass Union",
+      price_ex_gst: 18.5,
+      currency: "AUD",
+      notes: "",
+      updated_at: now,
     });
   }
   await page.route("**://*.supabase.co/**", async (route: Route) => {
@@ -391,6 +413,9 @@ export async function mockSupabase(page: Page, options?: { extraMaterials?: numb
       const limitRaw = url.searchParams.get("limit");
       const limit = paging && limitRaw != null ? Number(limitRaw) : filtered.length;
       const slice = filtered.slice(offset, offset + limit);
+      if (paging && offset > 0 && delayOffsetMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayOffsetMs));
+      }
       const end = slice.length === 0 ? offset : offset + slice.length - 1;
       await route.fulfill({
         status: 200,
