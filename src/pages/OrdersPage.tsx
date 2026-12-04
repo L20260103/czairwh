@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
+import { InitialsAvatar } from "@/components/InitialsAvatar";
 import { OrderSegments } from "@/components/OrderSegments";
 import { EmptyState, FormField, PageHeader } from "@/components/common";
 import { OptionSelect } from "@/components/OptionSelect";
@@ -244,18 +245,6 @@ function groupOrders(rows: SupplierOrder[], now = new Date()): { label: string; 
   return buckets.filter((group) => group.orders.length > 0);
 }
 
-function supplierInitials(name: string): string {
-  const parts = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function avatarColor(name: string): string {
-  const colors = ["#12609e", "#0d7a32", "#8a5a00", "#6b4c9a", "#0e7490"];
-  const index = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % colors.length;
-  return colors[index];
-}
 
 function deliverWhere(order: SupplierOrder): string {
   return order.deliveryAddress.trim() || order.siteAddress.trim() || "No delivery address";
@@ -325,13 +314,7 @@ function OrderCard({
       data-reply-late={isReplyLate(order) ? "true" : "false"}
       onClick={onOpen}
     >
-      <span
-        className="grid size-11 shrink-0 place-items-center rounded-2xl text-sm font-semibold text-white"
-        style={{ background: avatarColor(name) }}
-        aria-hidden
-      >
-        {supplierInitials(name)}
-      </span>
+      <InitialsAvatar name={name} testId="order-avatar" />
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-3">
           <span className="text-[17px] leading-tight font-semibold tracking-tight text-[#1c1c1e]">{order.poNumber}</span>
@@ -381,13 +364,7 @@ function OrderDetail({
       </Button>
       <article className="order-card rounded-[22px] bg-white p-5 ring-1 ring-[#e6eef4]">
         <div className="flex items-start gap-3">
-          <span
-            className="grid size-12 shrink-0 place-items-center rounded-2xl text-base font-semibold text-white"
-            style={{ background: avatarColor(name) }}
-            aria-hidden
-          >
-            {supplierInitials(name)}
-          </span>
+          <InitialsAvatar name={name} size="lg" />
           <div className="min-w-0 flex-1">
             <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{order.poNumber}</h1>
             <p className="mt-1 text-sm font-medium text-[#636366]" data-testid="order-due">

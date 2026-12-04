@@ -32,8 +32,19 @@ test.describe("PO receipts", () => {
     await expect(page.getByTestId("receipt-row").filter({ hasText: "PO14866" })).toContainText("Job JB17028");
     const ventech = page.getByTestId("receipt-row").filter({ hasText: "PO14391" });
     await expect(ventech).toContainText("Job JB11899");
-    await expect(ventech).toContainText("Jack Li");
+    await expect(ventech).toContainText("Ordered by Jack Li");
+    await expect(ventech).toContainText("15 Davis Avenue, Camberwell");
     await expect(ventech).not.toContainText("Ventech");
+    await expect(ventech.getByTestId("receipt-avatar")).toHaveText("JL");
+    await expect(ventech.getByTestId("receipt-orderer")).toHaveText("JL");
+    await expect(ventech.getByTestId("receipt-orderer")).toHaveAttribute("aria-label", "Ordered by Jack Li");
+    await expect(ventech.getByTestId("receipt-orderer")).toHaveCSS("background-color", "rgb(11, 58, 103)");
+    const ideal = page.getByTestId("receipt-row").filter({ hasText: "PO14931" });
+    await expect(ideal.getByTestId("receipt-avatar")).toHaveText("IS");
+    await expect(ideal.getByTestId("receipt-supplier")).toHaveText("Ideal Vent Supply");
+    await expect(ideal.getByTestId("receipt-status")).toHaveText("Received");
+    await expect(ideal.getByTestId("receipt-orderer")).toHaveCount(0);
+    await expect(page.getByTestId("receipt-row").first()).not.toContainText(/reorder/i);
     await expect(page.getByTestId("receipt-date").first()).toHaveText("3 Dec");
     const dateAtEnd = await page.getByTestId("receipt-row").first().evaluate((row) => {
       const date = row.querySelector("[data-testid=receipt-date]");
@@ -81,7 +92,20 @@ test.describe("PO receipts", () => {
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   });
 
-  test("search and supplier filter narrow the log", async ({ page }) => {
+  test("a receipt supplier tile matches Orders Sent", async ({ page }) => {
+  await mockSupabase(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("#/orders?tab=receipts");
+  const receipt = page.getByTestId("receipt-row").filter({ hasText: "PO14931" }).getByTestId("receipt-avatar");
+  await expect(receipt).toHaveText("IS");
+  const receiptColor = await receipt.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page.goto("#/orders?tab=sent");
+  const sent = page.getByTestId("order-row").filter({ hasText: "Ideal Vent Supply" }).first().getByTestId("order-avatar");
+  await expect(sent).toHaveText("IS");
+  expect(await sent.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(receiptColor);
+});
+
+test("search and supplier filter narrow the log", async ({ page }) => {
     await mockSupabase(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("#/receipts");

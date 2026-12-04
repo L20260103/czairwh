@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Receipt } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
+import { InitialsAvatar, OrdererBadge } from "@/components/InitialsAvatar";
 import { EmptyState, FormField, PageHeader } from "@/components/common";
 import { OptionSelect } from "@/components/OptionSelect";
 import { StickySearch } from "@/components/StickyToolbar";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { receiptAvatar, tidyName } from "@/lib/avatars";
 import { formatShortSydneyDate } from "@/lib/format";
 import { supplierName, defaultOperatorName } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
@@ -288,26 +290,40 @@ export function ReceiptsPage({ embedded = false }: { embedded?: boolean }) {
         ) : (
           <div className="grid gap-3">
             {rows.map((row) => {
-              const job = row.jobNumber.trim() ? `Job ${row.jobNumber.trim()}` : row.siteAddress.trim();
-              const meta = [job, row.orderedBy.trim()].filter(Boolean).join(" · ");
+              const supplier = row.supplierId ? tidyName(supplierName(state.suppliers, row.supplierId)) : "";
+              const orderer = tidyName(row.orderedBy);
+              const avatar = receiptAvatar(supplier, orderer);
+              const job = tidyName(row.jobNumber);
+              const address = tidyName(row.siteAddress);
               const date = formatShortSydneyDate(row.receivedOn);
               return (
                 <button
                   key={row.id}
                   type="button"
-                  className="receipt-card flex w-full items-center gap-3 rounded-[22px] bg-white px-4 py-3.5 text-left ring-1 ring-[#e6eef4]"
+                  className="receipt-card flex w-full items-start gap-3 rounded-[22px] bg-white px-4 py-3.5 text-left ring-1 ring-[#e6eef4]"
                   data-testid="receipt-row"
                   data-po={row.poNumber}
                   onClick={() => {
                     window.location.hash = `#/orders?tab=receipts&id=${encodeURIComponent(row.id)}`;
                   }}
                 >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#e7f3fb] text-[#12609e]" aria-hidden>
-                    <Receipt className="size-5" strokeWidth={1.75} />
+                  <span className="relative mt-0.5 shrink-0">
+                    {avatar ? (
+                      <InitialsAvatar name={avatar.name} initials={avatar.initials} testId="receipt-avatar" />
+                    ) : (
+                      <span className="initials-placeholder grid size-11 place-items-center rounded-2xl text-base font-semibold" aria-label="No supplier" data-testid="receipt-avatar">
+                        –
+                      </span>
+                    )}
+                    {orderer ? <OrdererBadge name={orderer} /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] leading-tight font-semibold tracking-tight text-[#1c1c1e]">{row.poNumber}</span>
-                    {meta ? <span className="mt-1 block text-sm leading-5 text-[#636366]" data-testid="receipt-supplier">{meta}</span> : null}
+                    {supplier ? <span className="mt-1 block text-[15px] font-medium text-[#1c1c1e]" data-testid="receipt-supplier">{supplier}</span> : null}
+                    {job ? <span className="mt-1 block text-sm leading-5 text-[#636366]">Job {job}</span> : null}
+                    {address ? <span className="mt-1 block text-sm leading-5 text-[#636366]">{address}</span> : null}
+                    {orderer ? <span className="mt-1 block text-sm leading-5 text-[#636366]">Ordered by {orderer}</span> : null}
+                    <span className="order-status order-status-received mt-2" data-testid="receipt-status">Received</span>
                   </span>
                   <span className="ml-auto flex shrink-0 items-center gap-1 pl-3">
                     <span className="text-sm font-medium whitespace-nowrap text-[#636366]" data-testid="receipt-date" title={isoToAu(row.receivedOn)}>
