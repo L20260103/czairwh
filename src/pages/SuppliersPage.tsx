@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { LoadMore } from "@/components/LoadMore";
 import { EmptyState, PageHeader } from "@/components/common";
 import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { ScanSearchField } from "@/components/ScanSearchField";
@@ -257,11 +258,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
           <ProductTable rows={visible} />
           <ProductCards rows={visible} />
           {phone && visible.length < filtered.length ? (
-            <div className="mt-3 flex justify-center">
-              <button type="button" className="oui-chip" onClick={() => setPage(current + 1)}>
-                Load more
-              </button>
-            </div>
+            <LoadMore label="Load more" onLoad={() => setPage(current + 1)} testId="supplier-more" />
           ) : null}
           <nav className={cn("mt-4 flex flex-wrap items-center justify-center gap-3", phone && "hidden")} aria-label="Pagination">
             <Button

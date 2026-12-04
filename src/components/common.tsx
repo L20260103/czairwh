@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { LoadMore } from "@/components/LoadMore";
 import { Label } from "@/components/ui/label";
 import { Link } from "@/lib/router";
 
@@ -20,13 +20,7 @@ export function useVisibleLimit(resetKey: string, step = VISIBLE_ROW_STEP): [num
 }
 
 export function ShowMore({ onClick }: { onClick: () => void }) {
-  return (
-    <div className="mt-4 flex justify-center">
-      <Button type="button" variant="outline" className="h-11 bg-white px-4" onClick={onClick}>
-        Show more
-      </Button>
-    </div>
-  );
+  return <LoadMore label="Show more" onLoad={onClick} testId="show-more" />;
 }
 
 /** Home / current page, under the title. */

@@ -741,7 +741,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 overflow-x-clip px-4 py-4 pb-[calc(120px+env(safe-area-inset-bottom))] md:pb-20 lg:px-8 lg:py-5 lg:pb-10">
+          <main className="min-w-0 overflow-x-clip px-4 py-4 pb-[calc(168px+env(safe-area-inset-bottom))] md:pb-20 lg:px-8 lg:py-5 lg:pb-10">
             <PullToRefresh
               enabled
               onRefresh={async () => {

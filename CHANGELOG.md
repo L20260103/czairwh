@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- Product cards no longer cover the Load more button. The list scrolls to the end, and the button sits under the last card, clear of the bottom bar. Stock and supplier lists use the same pattern.
 - Receipt rows use the same supplier initials tile as Orders Sent. A small badge shows who ordered the goods, and the row is marked Received. When the tile is already the orderer, the corner badge is left off.
 
 - An iPhone reads the barcode from the rear camera. The extra reader loads only on phones that do not have one built in. Android and desktop keep the built-in reader.

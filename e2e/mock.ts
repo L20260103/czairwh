@@ -350,9 +350,29 @@ function tableFrom(url: URL): string {
 }
 
 /** Answers Supabase from memory. Nothing is sent to the live project. */
-export async function mockSupabase(page: Page) {
+export async function mockSupabase(page: Page, options?: { extraMaterials?: number }) {
   const writes: string[] = [];
   const tables = structuredClone(seedTables);
+  const extra = options?.extraMaterials ?? 0;
+  for (let index = 0; index < extra; index += 1) {
+    const number = index + 1;
+    (tables.materials as Record<string, unknown>[]).push({
+      id: `mx${number}`,
+      sku: `CZ9${String(number).padStart(4, "0")}`,
+      cz_code: `CZ9${String(number).padStart(4, "0")}`,
+      name_zh: "",
+      name_en: `Extra product ${number}`,
+      category_id: "c1",
+      unit: "piece",
+      location: "",
+      min_stock: 0,
+      active: true,
+      note: "",
+      created_at: now,
+      specs: {},
+      needs_restock: false,
+    });
+  }
   await page.route("**://*.supabase.co/**", async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -364,11 +384,22 @@ export async function mockSupabase(page: Page) {
     const method = request.method();
     if (method === "GET" || method === "HEAD") {
       const rows = tables[table] ?? [];
+      const paging = url.searchParams.has("offset");
+      const active = url.searchParams.get("active");
+      const filtered = paging && active === "eq.true" ? rows.filter((row) => (row as { active?: boolean }).active !== false) : rows;
+      const offset = paging ? Number(url.searchParams.get("offset") ?? "0") : 0;
+      const limitRaw = url.searchParams.get("limit");
+      const limit = paging && limitRaw != null ? Number(limitRaw) : filtered.length;
+      const slice = filtered.slice(offset, offset + limit);
+      const end = slice.length === 0 ? offset : offset + slice.length - 1;
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        headers: { "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` },
-        body: JSON.stringify(rows),
+        headers: {
+          "content-range": filtered.length === 0 ? "*/0" : `${offset}-${end}/${filtered.length}`,
+          "access-control-expose-headers": "content-range",
+        },
+        body: JSON.stringify(slice),
       });
       return;
     }
