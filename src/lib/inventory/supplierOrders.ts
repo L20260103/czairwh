@@ -213,19 +213,23 @@ export function orderDueAt(order: SupplierOrder): string {
   return order.requiredDeliveryAt || order.replyBy;
 }
 
-/** Melbourne wall time, for example 7 Dec, 14:00. */
+/** Melbourne wall time, for example 7 Dec, 14:00. Midnight is the date only. */
 export function formatOrderDue(iso: string): string {
   if (!iso) return "No due time";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-AU", {
+  const parts = new Intl.DateTimeFormat("en-AU", {
     timeZone: "Australia/Melbourne",
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).format(date);
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  const day = `${get("day")} ${get("month")}`;
+  if (get("hour") === "00" && get("minute") === "00") return day;
+  return `${day}, ${get("hour")}:${get("minute")}`;
 }
 
 /** The required delivery has passed and the order is still open. A missed reply is not overdue. */

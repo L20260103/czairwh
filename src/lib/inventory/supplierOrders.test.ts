@@ -46,6 +46,7 @@ test("the heading due time is the required delivery in Melbourne", () => {
   });
   assert.equal(orderDueAt(row), "2026-12-07T03:00:00.000Z");
   assert.equal(formatOrderDue(orderDueAt(row)), "7 Dec, 14:00");
+  assert.equal(formatOrderDue("2026-12-06T13:00:00.000Z"), "7 Dec");
   const now = new Date("2026-12-04T05:00:00.000Z");
   assert.equal(isDeliveryOverdue(row, now), false);
   assert.equal(isReplyLate(row, now), true);
