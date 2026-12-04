@@ -228,8 +228,29 @@ export function formatOrderDue(iso: string): string {
   }).format(date);
 }
 
-export function isOverdue(order: SupplierOrder, now = new Date()): boolean {
-  return order.status === "awaiting_reply" && new Date(order.replyBy).getTime() < now.getTime();
+/** The required delivery has passed and the order is still open. A missed reply is not overdue. */
+export function isDeliveryOverdue(order: SupplierOrder, now = new Date()): boolean {
+  if (order.status === "delivered" || order.status === "cancelled") return false;
+  if (!order.requiredDeliveryAt) return false;
+  const due = new Date(order.requiredDeliveryAt).getTime();
+  return !Number.isNaN(due) && due < now.getTime();
+}
+
+/** The supplier has not replied, and the reply deadline has passed, but the delivery is not overdue. */
+export function isReplyLate(order: SupplierOrder, now = new Date()): boolean {
+  if (order.status !== "awaiting_reply" || isDeliveryOverdue(order, now)) return false;
+  const reply = new Date(order.replyBy).getTime();
+  return !Number.isNaN(reply) && reply < now.getTime();
+}
+
+const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000;
+
+export function isDueSoon(order: SupplierOrder, now = new Date()): boolean {
+  if (isDeliveryOverdue(order, now)) return false;
+  if (order.status === "delivered" || order.status === "cancelled") return false;
+  if (!order.requiredDeliveryAt) return false;
+  const due = new Date(order.requiredDeliveryAt).getTime();
+  return !Number.isNaN(due) && due >= now.getTime() && due <= now.getTime() + DUE_SOON_MS;
 }
 
 const STATUS_RANK: Record<SupplierOrderStatus, number> = {

@@ -17,7 +17,9 @@ import {
   draftFromOrder,
   emptySupplierOrderDraft,
   formatOrderDue,
-  isOverdue,
+  isDeliveryOverdue,
+  isDueSoon,
+  isReplyLate,
   orderDueAt,
   statusLabel,
   validateSupplierOrder,
@@ -181,8 +183,6 @@ export function OrdersPage() {
                     onOpen={() => {
                       window.location.hash = `#/orders?id=${encodeURIComponent(order.id)}`;
                     }}
-                    onStatus={(status) => void setStatus(order, status)}
-                    onChase={() => void chase(order)}
                   />
                 ))}
               </div>
@@ -207,13 +207,21 @@ export function OrdersPage() {
   );
 }
 
-function groupOrders(rows: SupplierOrder[]): { label: string; orders: SupplierOrder[] }[] {
-  const overdue = rows.filter((order) => isOverdue(order));
-  const rest = rows.filter((order) => !isOverdue(order));
+function byDue(a: SupplierOrder, b: SupplierOrder): number {
+  return new Date(orderDueAt(a)).getTime() - new Date(orderDueAt(b)).getTime();
+}
+
+function groupOrders(rows: SupplierOrder[], now = new Date()): { label: string; orders: SupplierOrder[] }[] {
+  const overdue = rows.filter((order) => isDeliveryOverdue(order, now)).sort(byDue);
+  const taken = new Set(overdue.map((order) => order.id));
+  const dueSoon = rows.filter((order) => !taken.has(order.id) && isDueSoon(order, now)).sort(byDue);
+  for (const order of dueSoon) taken.add(order.id);
+  const rest = rows.filter((order) => !taken.has(order.id));
   const buckets: { label: string; orders: SupplierOrder[] }[] = [
     { label: "Overdue", orders: overdue },
-    { label: "Awaiting reply", orders: rest.filter((order) => order.status === "awaiting_reply") },
-    { label: "Confirmed", orders: rest.filter((order) => order.status === "confirmed") },
+    { label: "Due soon", orders: dueSoon },
+    { label: "Awaiting reply", orders: rest.filter((order) => order.status === "awaiting_reply").sort(byDue) },
+    { label: "Confirmed", orders: rest.filter((order) => order.status === "confirmed").sort(byDue) },
     { label: "Delivered", orders: rest.filter((order) => order.status === "delivered") },
     { label: "Cancelled", orders: rest.filter((order) => order.status === "cancelled") },
   ];
@@ -238,13 +246,13 @@ function deliverWhere(order: SupplierOrder): string {
 }
 
 function StatusChips({ order }: { order: SupplierOrder }) {
-  const late = isOverdue(order);
   return (
     <span className="flex flex-wrap gap-1.5">
       <span className={cn("order-status", `order-status-${order.status}`)} data-testid="order-status">
         {statusLabel(order.status)}
       </span>
-      {late ? <span className="order-status order-status-overdue">Overdue</span> : null}
+      {isDeliveryOverdue(order) ? <span className="order-status order-status-overdue" data-testid="order-overdue">Overdue</span> : null}
+      {isReplyLate(order) ? <span className="order-status order-status-reply-late" data-testid="order-reply-late">Reply late</span> : null}
     </span>
   );
 }
@@ -285,51 +293,46 @@ function OrderCard({
   order,
   supplier,
   onOpen,
-  onStatus,
-  onChase,
 }: {
   order: SupplierOrder;
   supplier: string;
   onOpen: () => void;
-  onStatus: (status: SupplierOrderStatus) => void;
-  onChase: () => void;
 }) {
-  const late = isOverdue(order);
   const name = supplier || order.supplierEmail || "No supplier";
   return (
-    <article
-      className="order-card flex flex-col gap-3 rounded-[22px] bg-white p-4 ring-1 ring-[#e6eef4]"
+    <button
+      type="button"
+      className="order-card flex w-full items-start gap-3 rounded-[22px] bg-white p-4 text-left ring-1 ring-[#e6eef4]"
       data-testid="order-row"
       data-po={order.poNumber}
-      data-overdue={late ? "true" : "false"}
+      data-overdue={isDeliveryOverdue(order) ? "true" : "false"}
+      data-reply-late={isReplyLate(order) ? "true" : "false"}
+      onClick={onOpen}
     >
-      <button type="button" className="flex w-full items-start gap-3 text-left" onClick={onOpen}>
-        <span
-          className="grid size-11 shrink-0 place-items-center rounded-2xl text-sm font-semibold text-white"
-          style={{ background: avatarColor(name) }}
-          aria-hidden
-        >
-          {supplierInitials(name)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-3">
-            <span className="text-[17px] leading-tight font-semibold tracking-tight text-[#1c1c1e]">{order.poNumber}</span>
-            <span className="shrink-0 text-right text-sm font-medium text-[#636366]" data-testid="order-due">
-              Due {formatOrderDue(orderDueAt(order))}
-            </span>
-          </span>
-          <span className="mt-1 block text-[15px] font-medium text-[#1c1c1e]">{name}</span>
-          <span className="mt-1 block text-sm leading-5 text-[#636366]" data-testid="order-where">{deliverWhere(order)}</span>
-          <span className="mt-2 line-clamp-3 block text-sm leading-5 text-[#1c1c1e]" data-testid="order-items">{order.items || "No items recorded"}</span>
-          <span className="mt-2 block text-sm text-[#636366]" data-testid="order-by">{order.createdBy ? `Ordered by ${order.createdBy}` : "Ordered by unknown"}</span>
-          <span className="mt-3 flex items-center justify-between gap-2">
-            <StatusChips order={order} />
-            <ChevronRight className="size-5 shrink-0 text-[#8e8e93]" aria-hidden />
+      <span
+        className="grid size-11 shrink-0 place-items-center rounded-2xl text-sm font-semibold text-white"
+        style={{ background: avatarColor(name) }}
+        aria-hidden
+      >
+        {supplierInitials(name)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-start justify-between gap-3">
+          <span className="text-[17px] leading-tight font-semibold tracking-tight text-[#1c1c1e]">{order.poNumber}</span>
+          <span className="shrink-0 text-right text-sm font-medium text-[#636366]" data-testid="order-due">
+            Due {formatOrderDue(orderDueAt(order))}
           </span>
         </span>
-      </button>
-      <OrderActions order={order} onStatus={onStatus} onChase={onChase} />
-    </article>
+        <span className="mt-1 block text-[15px] font-medium text-[#1c1c1e]">{name}</span>
+        <span className="mt-1 block text-sm leading-5 text-[#636366]" data-testid="order-where">{deliverWhere(order)}</span>
+        <span className="order-items mt-2 block text-sm leading-5 text-[#1c1c1e]" data-testid="order-items">{order.items || "No items recorded"}</span>
+        <span className="mt-2 block text-sm text-[#636366]" data-testid="order-by">{order.createdBy ? `Ordered by ${order.createdBy}` : "Ordered by unknown"}</span>
+        <span className="mt-3 flex items-center justify-between gap-2">
+          <StatusChips order={order} />
+          <ChevronRight className="size-5 shrink-0 text-[#8e8e93]" aria-hidden />
+        </span>
+      </span>
+    </button>
   );
 }
 

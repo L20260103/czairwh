@@ -348,6 +348,14 @@
 .order-status-delivered { background: #e7f3fb; color: #12609e; }
 .order-status-cancelled { background: #f2f2f4; color: #636366; }
 .order-status-overdue { background: #ffe4df; color: #9f221c; }
+.order-status-reply-late { background: #ffe8c2; color: #8a4b00; }
+.order-items {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
 
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   .app-rise {
@@ -804,6 +812,7 @@ html[data-app-paused] * {
   .order-status-delivered { background: #1a2836 !important; color: #7ec8ef !important; }
   .order-status-cancelled { background: #2a2b31 !important; color: #c7c7cc !important; }
   .order-status-overdue { background: #3a1716 !important; color: #ffb4ab !important; }
+  .order-status-reply-late { background: #3a3018 !important; color: #ffd60a !important; }
   .history-field { background: #2a2b31 !important; color: #f2f2f4 !important; }
   .receipt-form [data-slot="input"],
   .receipt-form textarea,
