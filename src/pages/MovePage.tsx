@@ -43,7 +43,7 @@ function MovePageContent({ initialType, initialMaterialId }: { initialType: Move
       <PageHeader title="Stock" />
       {initialType === "receipt" ? (
         <p className="mb-3 text-sm">
-          <Link href="/receipts?receive=1" className={cn("font-medium text-[#12609e]")} data-testid="po-receipt-link">
+          <Link href="/orders?tab=receipts&receive=1" className={cn("font-medium text-[#12609e]")} data-testid="po-receipt-link">
             PO received, not stock
           </Link>
         </p>

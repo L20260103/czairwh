@@ -59,7 +59,7 @@ function useWideScreen(): boolean {
   return wide;
 }
 
-export function ReceiptsPage() {
+export function ReceiptsPage({ embedded = false }: { embedded?: boolean }) {
   const { state, reload } = useInventory();
   const params = useSearchParams();
   const [query, setQuery] = useState("");
@@ -161,18 +161,20 @@ export function ReceiptsPage() {
     setDraft(emptyPoReceiptDraft(draft.operator, sydneyToday()));
     choosePhoto(null);
     await reload();
-    window.location.hash = `#/receipts?id=${encodeURIComponent(id)}`;
+    window.location.hash = `#/orders?tab=receipts&id=${encodeURIComponent(id)}`;
   }
 
   if (detail) {
-    return <ReceiptDetail receipt={detail} supplier={supplierName(state.suppliers, detail.supplierId)} onBack={() => { window.location.hash = "#/receipts"; }} />;
+    return <ReceiptDetail receipt={detail} supplier={supplierName(state.suppliers, detail.supplierId)} onBack={() => { window.location.hash = "#/orders?tab=receipts"; }} />;
   }
 
   return (
     <div data-testid="po-receipts">
-      <PageHeader title="Receipts History (For Orders)">
-        Goods we ordered have arrived. Nothing is added to stock.
-      </PageHeader>
+      {embedded ? null : (
+        <PageHeader title="Receipts History (For Orders)">
+          Goods we ordered have arrived. Nothing is added to stock.
+        </PageHeader>
+      )}
       <StickySearch
         filtersActive={!!supplierId || !!fromDate || !!toDate}
         search={
@@ -297,7 +299,7 @@ export function ReceiptsPage() {
                   data-testid="receipt-row"
                   data-po={row.poNumber}
                   onClick={() => {
-                    window.location.hash = `#/receipts?id=${encodeURIComponent(row.id)}`;
+                    window.location.hash = `#/orders?tab=receipts&id=${encodeURIComponent(row.id)}`;
                   }}
                 >
                   <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#e7f3fb] text-[#12609e]" aria-hidden>
@@ -371,7 +373,7 @@ function ReceiptDetail({ receipt, supplier, onBack }: { receipt: PoReceipt; supp
   return (
     <div data-testid="receipt-detail" className="mx-auto grid w-full max-w-2xl gap-4">
       <Button type="button" variant="outline" className="h-11 w-fit rounded-full bg-white px-3" onClick={onBack}>
-        All receipts
+        Receipts
       </Button>
       <article className="receipt-card rounded-[28px] bg-white p-5 ring-1 ring-[#e6eef4]">
         <div className="flex flex-wrap items-start justify-between gap-3">
