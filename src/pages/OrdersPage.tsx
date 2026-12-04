@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Mail } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { EmptyState, FormField, PageHeader } from "@/components/common";
@@ -16,7 +16,9 @@ import {
   compareOrders,
   draftFromOrder,
   emptySupplierOrderDraft,
+  formatOrderDue,
   isOverdue,
+  orderDueAt,
   statusLabel,
   validateSupplierOrder,
   type SupplierOrder,
@@ -76,7 +78,7 @@ export function OrdersPage() {
       .filter((order) => {
         if (!needle) return true;
         const supplier = supplierName(state.suppliers, order.supplierId);
-        return [order.poNumber, order.job, order.siteAddress, order.items, order.supplierEmail, supplier].join(" ").toLowerCase().includes(needle);
+        return [order.poNumber, order.job, order.siteAddress, order.deliveryAddress, order.items, order.supplierEmail, order.createdBy, supplier].join(" ").toLowerCase().includes(needle);
       })
       .slice()
       .sort(compareOrders);
@@ -126,6 +128,8 @@ export function OrdersPage() {
     );
   }
 
+  const groups = groupOrders(rows);
+
   return (
     <div data-testid="supplier-orders">
       <PageHeader title="Orders">Supplier orders to follow up. Nothing is added to stock.</PageHeader>
@@ -135,18 +139,18 @@ export function OrdersPage() {
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search PO or job"
+              placeholder="Search PO, supplier, or item"
               aria-label="Search orders"
               data-testid="order-search"
-              className="h-11 w-full min-w-0"
+              className="history-field h-12 w-full min-w-0"
             />
-            <Button type="button" className="h-11" onClick={() => { setEditing(null); setFormOpen(true); }} data-testid="order-new">
+            <Button type="button" className="h-12 rounded-2xl px-4" onClick={() => { setEditing(null); setFormOpen(true); }} data-testid="order-new">
               New order
             </Button>
           </div>
         }
       />
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {(
           [
             ["awaiting_reply", "Awaiting reply"],
@@ -164,34 +168,26 @@ export function OrdersPage() {
       {rows.length === 0 ? (
         <EmptyState title={query.trim() ? "Nothing matches" : "No orders in this list"} />
       ) : (
-        <div>
-          {rows.map((order) => {
-            const late = isOverdue(order);
-            const supplier = order.supplierId ? supplierName(state.suppliers, order.supplierId) : order.supplierEmail;
-            const meta = [supplier, order.job ? `Job ${order.job}` : "", `Reply ${formatMelbourneTime(order.replyBy)}`].filter(Boolean).join(" · ");
-            return (
-              <div key={order.id} className={cn("oui-common flex-wrap", late && "rounded-none bg-[#ffe4df]")} data-testid="order-row" data-po={order.poNumber} data-overdue={late ? "true" : "false"}>
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                  onClick={() => {
-                    window.location.hash = `#/orders?id=${encodeURIComponent(order.id)}`;
-                  }}
-                >
-                  <span className="oui-move-icon" aria-hidden>
-                    <Mail className="size-4" strokeWidth={1.75} />
-                  </span>
-                  <span className="oui-common-name min-w-0">
-                    <span className="oui-name-2">{order.poNumber}</span>
-                    <span className="oui-last block whitespace-normal">{meta}</span>
-                  </span>
-                  <span className={cn("oui-last shrink-0 whitespace-nowrap", late && "font-semibold text-[#9f221c]")}>{late ? "Overdue" : statusLabel(order.status)}</span>
-                  <ChevronRight className="size-4 shrink-0 text-[#8e8e93]" aria-hidden />
-                </button>
-                <OrderActions order={order} onStatus={(status) => void setStatus(order, status)} />
+        <div className="grid gap-6">
+          {groups.map((group) => (
+            <section key={group.label} className="grid gap-3">
+              <h2 className="text-xs font-semibold tracking-[0.08em] text-[#8e8e93] uppercase">{group.label}</h2>
+              <div className="grid gap-3 min-[1100px]:grid-cols-2">
+                {group.orders.map((order) => (
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    supplier={order.supplierId ? supplierName(state.suppliers, order.supplierId) : order.supplierEmail}
+                    onOpen={() => {
+                      window.location.hash = `#/orders?id=${encodeURIComponent(order.id)}`;
+                    }}
+                    onStatus={(status) => void setStatus(order, status)}
+                    onChase={() => void chase(order)}
+                  />
+                ))}
               </div>
-            );
-          })}
+            </section>
+          ))}
         </div>
       )}
       <OrderForm
@@ -211,22 +207,129 @@ export function OrdersPage() {
   );
 }
 
-function OrderActions({ order, onStatus }: { order: SupplierOrder; onStatus: (status: SupplierOrderStatus) => void }) {
+function groupOrders(rows: SupplierOrder[]): { label: string; orders: SupplierOrder[] }[] {
+  const overdue = rows.filter((order) => isOverdue(order));
+  const rest = rows.filter((order) => !isOverdue(order));
+  const buckets: { label: string; orders: SupplierOrder[] }[] = [
+    { label: "Overdue", orders: overdue },
+    { label: "Awaiting reply", orders: rest.filter((order) => order.status === "awaiting_reply") },
+    { label: "Confirmed", orders: rest.filter((order) => order.status === "confirmed") },
+    { label: "Delivered", orders: rest.filter((order) => order.status === "delivered") },
+    { label: "Cancelled", orders: rest.filter((order) => order.status === "cancelled") },
+  ];
+  return buckets.filter((group) => group.orders.length > 0);
+}
+
+function supplierInitials(name: string): string {
+  const parts = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function avatarColor(name: string): string {
+  const colors = ["#12609e", "#0d7a32", "#8a5a00", "#6b4c9a", "#0e7490"];
+  const index = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % colors.length;
+  return colors[index];
+}
+
+function deliverWhere(order: SupplierOrder): string {
+  return order.deliveryAddress.trim() || order.siteAddress.trim() || "No delivery address";
+}
+
+function StatusChips({ order }: { order: SupplierOrder }) {
+  const late = isOverdue(order);
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <span className={cn("order-status", `order-status-${order.status}`)} data-testid="order-status">
+        {statusLabel(order.status)}
+      </span>
+      {late ? <span className="order-status order-status-overdue">Overdue</span> : null}
+    </span>
+  );
+}
+
+function OrderActions({
+  order,
+  onStatus,
+  onChase,
+}: {
+  order: SupplierOrder;
+  onStatus: (status: SupplierOrderStatus) => void;
+  onChase?: () => void;
+}) {
   if (order.status === "delivered" || order.status === "cancelled") return null;
   return (
-    <span className="flex w-full flex-wrap gap-2 pl-9">
+    <div className="flex flex-wrap gap-2">
       {order.status === "awaiting_reply" ? (
-        <button type="button" className="text-sm font-semibold text-[#12609e]" onClick={() => onStatus("confirmed")} data-testid="order-confirm">
+        <Button type="button" className="h-11 rounded-full px-4" onClick={onStatus.bind(null, "confirmed")} data-testid="order-confirm">
           Mark confirmed
-        </button>
+        </Button>
       ) : null}
-      <button type="button" className="text-sm font-semibold text-[#12609e]" onClick={() => onStatus("delivered")} data-testid="order-deliver">
+      <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" onClick={onStatus.bind(null, "delivered")} data-testid="order-deliver">
         Mark delivered
-      </button>
-      <button type="button" className="text-sm font-semibold text-[#9f221c]" onClick={() => onStatus("cancelled")} data-testid="order-cancel">
+      </Button>
+      {onChase ? (
+        <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" onClick={onChase} data-testid="order-chase-now">
+          Record a chase
+        </Button>
+      ) : null}
+      <Button type="button" variant="destructive" className="h-11 rounded-full px-4" onClick={onStatus.bind(null, "cancelled")} data-testid="order-cancel">
         Cancel
+      </Button>
+    </div>
+  );
+}
+
+function OrderCard({
+  order,
+  supplier,
+  onOpen,
+  onStatus,
+  onChase,
+}: {
+  order: SupplierOrder;
+  supplier: string;
+  onOpen: () => void;
+  onStatus: (status: SupplierOrderStatus) => void;
+  onChase: () => void;
+}) {
+  const late = isOverdue(order);
+  const name = supplier || order.supplierEmail || "No supplier";
+  return (
+    <article
+      className="order-card flex flex-col gap-3 rounded-[22px] bg-white p-4 ring-1 ring-[#e6eef4]"
+      data-testid="order-row"
+      data-po={order.poNumber}
+      data-overdue={late ? "true" : "false"}
+    >
+      <button type="button" className="flex w-full items-start gap-3 text-left" onClick={onOpen}>
+        <span
+          className="grid size-11 shrink-0 place-items-center rounded-2xl text-sm font-semibold text-white"
+          style={{ background: avatarColor(name) }}
+          aria-hidden
+        >
+          {supplierInitials(name)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-[17px] leading-tight font-semibold tracking-tight text-[#1c1c1e]">{order.poNumber}</span>
+            <span className="shrink-0 text-right text-sm font-medium text-[#636366]" data-testid="order-due">
+              Due {formatOrderDue(orderDueAt(order))}
+            </span>
+          </span>
+          <span className="mt-1 block text-[15px] font-medium text-[#1c1c1e]">{name}</span>
+          <span className="mt-1 block text-sm leading-5 text-[#636366]" data-testid="order-where">{deliverWhere(order)}</span>
+          <span className="mt-2 line-clamp-3 block text-sm leading-5 text-[#1c1c1e]" data-testid="order-items">{order.items || "No items recorded"}</span>
+          <span className="mt-2 block text-sm text-[#636366]" data-testid="order-by">{order.createdBy ? `Ordered by ${order.createdBy}` : "Ordered by unknown"}</span>
+          <span className="mt-3 flex items-center justify-between gap-2">
+            <StatusChips order={order} />
+            <ChevronRight className="size-5 shrink-0 text-[#8e8e93]" aria-hidden />
+          </span>
+        </span>
       </button>
-    </span>
+      <OrderActions order={order} onStatus={onStatus} onChase={onChase} />
+    </article>
   );
 }
 
@@ -245,45 +348,75 @@ function OrderDetail({
   onStatus: (status: SupplierOrderStatus) => void;
   onChase: () => void;
 }) {
-  const late = isOverdue(order);
+  const [more, setMore] = useState(false);
+  const name = supplier || order.supplierEmail || "No supplier";
+  const chase =
+    order.chaseCount === 0
+      ? "Not chased yet."
+      : `Chased ${order.chaseCount} ${order.chaseCount === 1 ? "time" : "times"}. Last chased ${formatMelbourneTime(order.lastChasedAt)}.`;
   return (
-    <div data-testid="order-detail">
-      <button type="button" className="mb-3 text-sm font-semibold text-[#12609e]" onClick={onBack}>
-        All orders
-      </button>
-      <PageHeader title={order.poNumber}>{late ? "Overdue. Still waiting for a reply." : statusLabel(order.status)}</PageHeader>
-      <dl className="grid gap-2 text-sm">
-        <div><dt className="text-[#8e8e93]">Supplier</dt><dd>{supplier || order.supplierEmail || "No supplier"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Job</dt><dd>{order.job || "—"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Site</dt><dd>{order.siteAddress || "—"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Items</dt><dd className="whitespace-pre-wrap">{order.items || "—"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Ordered</dt><dd>{formatMelbourneTime(order.orderedAt)}</dd></div>
-        <div><dt className="text-[#8e8e93]">Required delivery</dt><dd>{order.requiredDeliveryAt ? formatMelbourneTime(order.requiredDeliveryAt) : "—"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Deliver to</dt><dd>{order.deliveryAddress || "—"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Reply by</dt><dd>{formatMelbourneTime(order.replyBy)}</dd></div>
-        <div><dt className="text-[#8e8e93]">Reply</dt><dd className="whitespace-pre-wrap">{order.supplierReplyNote || "—"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Notes</dt><dd className="whitespace-pre-wrap">{order.notes || "—"}</dd></div>
-        <div><dt className="text-[#8e8e93]">Recorded by</dt><dd>{order.createdBy || "—"}</dd></div>
-      </dl>
-      <section className="mt-4" data-testid="order-chase">
-        <h2 className="text-sm font-semibold">Chase history</h2>
-        <p className="mt-1 text-sm text-[#3d4d5c]">
-          {order.chaseCount === 0
-            ? "Not chased yet."
-            : `Chased ${order.chaseCount} ${order.chaseCount === 1 ? "time" : "times"}. Last chased ${formatMelbourneTime(order.lastChasedAt)}.`}
-        </p>
-      </section>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {order.status === "awaiting_reply" || order.status === "confirmed" ? (
-          <Button type="button" variant="outline" className="h-11 bg-white" onClick={onChase} data-testid="order-chase-now">
-            Record a chase
+    <div data-testid="order-detail" className="mx-auto grid w-full max-w-2xl gap-4">
+      <Button type="button" variant="outline" className="h-11 w-fit rounded-full bg-white px-3" onClick={onBack}>
+        <ChevronLeft className="size-4" />
+        Orders
+      </Button>
+      <article className="order-card rounded-[28px] bg-white p-5 ring-1 ring-[#e6eef4]">
+        <div className="flex items-start gap-3">
+          <span
+            className="grid size-12 shrink-0 place-items-center rounded-2xl text-base font-semibold text-white"
+            style={{ background: avatarColor(name) }}
+            aria-hidden
+          >
+            {supplierInitials(name)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{order.poNumber}</h1>
+            <p className="mt-1 text-sm font-medium text-[#636366]" data-testid="order-due">
+              Due {formatOrderDue(orderDueAt(order))}
+            </p>
+            <p className="mt-2 text-[17px] font-semibold text-[#1c1c1e]">{name}</p>
+            <div className="mt-3">
+              <StatusChips order={order} />
+            </div>
+          </div>
+        </div>
+        <dl className="mt-5 grid gap-4">
+          <div>
+            <dt className="text-xs font-semibold tracking-[0.08em] text-[#8e8e93] uppercase">Delivered where</dt>
+            <dd className="mt-1 text-[15px] leading-6 text-[#1c1c1e]" data-testid="order-where">{deliverWhere(order)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold tracking-[0.08em] text-[#8e8e93] uppercase">What was ordered</dt>
+            <dd className="mt-1 text-[15px] leading-6 whitespace-pre-wrap text-[#1c1c1e]" data-testid="order-items">{order.items || "No items recorded"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold tracking-[0.08em] text-[#8e8e93] uppercase">Who ordered it</dt>
+            <dd className="mt-1 text-[15px] leading-6 text-[#1c1c1e]" data-testid="order-by">{order.createdBy || "Unknown"}</dd>
+          </div>
+        </dl>
+        <div className="mt-5 rounded-2xl bg-[#f3f6f8] px-4 py-3">
+          <Button type="button" variant="outline" className="h-11 w-full rounded-full bg-white" aria-expanded={more} onClick={() => setMore((open) => !open)} data-testid="order-more">
+            {more ? "Hide details" : "More details"}
           </Button>
-        ) : null}
-        <OrderActions order={order} onStatus={onStatus} />
-        <Button type="button" variant="outline" className="h-11 bg-white" onClick={onEdit} data-testid="order-edit">
-          Edit
-        </Button>
-      </div>
+          {more ? <dl className="mt-3 grid gap-3 text-sm">
+            <div><dt className="text-[#8e8e93]">Job</dt><dd>{order.job || "—"}</dd></div>
+            <div><dt className="text-[#8e8e93]">Ordered</dt><dd>{formatMelbourneTime(order.orderedAt)}</dd></div>
+            <div><dt className="text-[#8e8e93]">Reply by</dt><dd>{formatMelbourneTime(order.replyBy)}</dd></div>
+            <div><dt className="text-[#8e8e93]">Reply</dt><dd className="whitespace-pre-wrap">{order.supplierReplyNote || "—"}</dd></div>
+            <div><dt className="text-[#8e8e93]">Notes</dt><dd className="whitespace-pre-wrap">{order.notes || "—"}</dd></div>
+            <div data-testid="order-chase">
+              <dt className="text-[#8e8e93]">Chase history</dt>
+              <dd>{chase}</dd>
+            </div>
+          </dl> : null}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <OrderActions order={order} onStatus={onStatus} onChase={onChase} />
+          <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" onClick={onEdit} data-testid="order-edit">
+            Edit
+          </Button>
+        </div>
+      </article>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { compareOrders, emptySupplierOrderDraft, isOverdue, nextMelbourneMorning, type SupplierOrder } from "./supplierOrders.ts";
+import { compareOrders, emptySupplierOrderDraft, formatOrderDue, isOverdue, nextMelbourneMorning, orderDueAt, type SupplierOrder } from "./supplierOrders.ts";
 
 function order(patch: Partial<SupplierOrder>): SupplierOrder {
   return {
@@ -37,6 +37,16 @@ test("the reply-by field is prefilled with that morning", () => {
   const draft = emptySupplierOrderDraft("Jack Li", new Date("2026-12-02T13:00:00.000Z"));
   assert.equal(draft.replyOn, "04/12/2026");
   assert.equal(draft.replyTime, "09:00");
+});
+
+test("the heading due time is the required delivery in Melbourne", () => {
+  const row = order({
+    requiredDeliveryAt: "2026-12-07T03:00:00.000Z",
+    replyBy: "2026-12-03T22:00:00.000Z",
+  });
+  assert.equal(orderDueAt(row), "2026-12-07T03:00:00.000Z");
+  assert.equal(formatOrderDue(orderDueAt(row)), "7 Dec, 14:00");
+  assert.equal(isOverdue(row, new Date("2026-12-04T05:00:00.000Z")), true);
 });
 
 test("overdue awaiting replies sort ahead of later ones", () => {
