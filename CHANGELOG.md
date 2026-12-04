@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- An order is Overdue only when its required delivery has passed and it is still open. A missed reply on a future delivery is Reply late. List cards open the detail, where the actions stay.
 - Orders cards show where the delivery goes, the supplier, the items, the status, and who ordered it. The heading due time is the required delivery. Job, reply notes, and chase history sit under More details.
 - Receipts History rows keep the same facts, with the date and chevron at the right edge of each card.
 - The sideload APK opens the live site on each launch, and uses the copy packed inside it when that site cannot be reached. One install picks up later UI changes. The emulator checks that launch, then drives the copy packed in the pull request.

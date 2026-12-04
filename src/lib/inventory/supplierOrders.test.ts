@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { compareOrders, emptySupplierOrderDraft, formatOrderDue, isOverdue, nextMelbourneMorning, orderDueAt, type SupplierOrder } from "./supplierOrders.ts";
+import { compareOrders, emptySupplierOrderDraft, formatOrderDue, isDeliveryOverdue, isReplyLate, nextMelbourneMorning, orderDueAt, type SupplierOrder } from "./supplierOrders.ts";
 
 function order(patch: Partial<SupplierOrder>): SupplierOrder {
   return {
@@ -46,13 +46,26 @@ test("the heading due time is the required delivery in Melbourne", () => {
   });
   assert.equal(orderDueAt(row), "2026-12-07T03:00:00.000Z");
   assert.equal(formatOrderDue(orderDueAt(row)), "7 Dec, 14:00");
-  assert.equal(isOverdue(row, new Date("2026-12-04T05:00:00.000Z")), true);
+  const now = new Date("2026-12-04T05:00:00.000Z");
+  assert.equal(isDeliveryOverdue(row, now), false);
+  assert.equal(isReplyLate(row, now), true);
+});
+
+test("overdue means the required delivery has passed and the order is still open", () => {
+  const now = new Date("2026-12-08T00:00:00.000Z");
+  const open = order({ requiredDeliveryAt: "2026-12-07T03:00:00.000Z", status: "confirmed", replyBy: "2026-12-01T22:00:00.000Z" });
+  const done = order({ requiredDeliveryAt: "2026-12-07T03:00:00.000Z", status: "delivered" });
+  const cancelled = order({ requiredDeliveryAt: "2026-12-07T03:00:00.000Z", status: "cancelled" });
+  assert.equal(isDeliveryOverdue(open, now), true);
+  assert.equal(isReplyLate(open, now), false);
+  assert.equal(isDeliveryOverdue(done, now), false);
+  assert.equal(isDeliveryOverdue(cancelled, now), false);
 });
 
 test("overdue awaiting replies sort ahead of later ones", () => {
   const late = order({ id: "late", poNumber: "LATE", replyBy: "2026-12-01T22:00:00.000Z" });
   const soon = order({ id: "soon", poNumber: "SOON", replyBy: "2026-12-20T22:00:00.000Z" });
   const confirmed = order({ id: "ok", poNumber: "OK", status: "confirmed" });
-  assert.equal(isOverdue(late, new Date("2026-12-03T00:00:00.000Z")), true);
+  assert.equal(isReplyLate(late, new Date("2026-12-03T00:00:00.000Z")), true);
   assert.deepEqual([soon, confirmed, late].sort(compareOrders).map((item) => item.poNumber), ["LATE", "SOON", "OK"]);
 });
