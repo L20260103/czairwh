@@ -2,6 +2,22 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
+type Detector = {
+  detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+};
+
+const NATIVE_FORMATS = ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "data_matrix", "pdf417"];
+
+function nativeDetector(): Detector | null {
+  const DetectorCtor = (window as unknown as { BarcodeDetector?: new (options: { formats: string[] }) => Detector }).BarcodeDetector;
+  return DetectorCtor ? new DetectorCtor({ formats: NATIVE_FORMATS }) : null;
+}
+
+function supportsTorch(track: MediaStreamTrack): boolean {
+  const caps = track.getCapabilities?.() as { torch?: boolean } | undefined;
+  return Boolean(caps?.torch);
+}
+
 /** Camera fallback for phones that do not have a PDA scan engine. */
 export function ScanCapture({
   streamRequest,
@@ -13,8 +29,13 @@ export function ScanCapture({
   onClose: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const onCodeRef = useRef(onCode);
+  const trackRef = useRef<MediaStreamTrack | null>(null);
+  onCodeRef.current = onCode;
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState("Point the camera at the code.");
   const [manual, setManual] = useState("");
+  const [torch, setTorch] = useState<boolean | null>(null);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -26,8 +47,8 @@ export function ScanCapture({
     let stopped = false;
     let stream: MediaStream | null = null;
     let frame = 0;
-    const Detector = (window as unknown as { BarcodeDetector?: new (options: { formats: string[] }) => { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>> } }).BarcodeDetector;
-    const detector = Detector ? new Detector({ formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "data_matrix", "pdf417"] }) : null;
+    let timer = 0;
+    const detector = nativeDetector();
 
     async function run() {
       try {
@@ -42,38 +63,101 @@ export function ScanCapture({
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      view.srcObject = stream;
-      await view.play();
-      const tick = async () => {
-        if (stopped || !detector) return;
+      try {
+        view.srcObject = stream;
+        await view.play();
+      } catch {
+        if (!stopped) setError("Camera is not available. Type the code instead.");
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      if (stopped) return;
+
+      if (detector) {
+        const tick = async () => {
+          if (stopped) return;
+          try {
+            const codes = await detector.detect(view);
+            const value = codes[0]?.rawValue?.trim();
+            if (value) {
+              onCodeRef.current(value);
+              return;
+            }
+          } catch {
+            // The next frame retries.
+          }
+          frame = window.requestAnimationFrame(() => void tick());
+        };
+        frame = window.requestAnimationFrame(() => void tick());
+        return;
+      }
+
+      const track = stream.getVideoTracks()[0] ?? null;
+      trackRef.current = track;
+      if (track && supportsTorch(track)) setTorch(false);
+      setStatus("Opening the reader…");
+      let decodeFrame: (source: HTMLVideoElement) => Promise<string | null>;
+      try {
+        ({ decodeVideoFrame: decodeFrame } = await import("@/lib/barcodeReader"));
+      } catch {
+        if (!stopped) setError("The camera is on. The reader did not start. Type the code.");
+        return;
+      }
+      if (stopped) return;
+      setStatus("Point the camera at the code.");
+      const loop = async () => {
+        if (stopped) return;
         try {
-          const codes = await detector.detect(view);
-          const value = codes[0]?.rawValue?.trim();
+          const value = await decodeFrame(view);
           if (value) {
-            onCode(value);
+            onCodeRef.current(value);
             return;
           }
         } catch {
           // The next frame retries.
         }
-        frame = window.requestAnimationFrame(() => void tick());
+        timer = window.setTimeout(() => void loop(), 90);
       };
-      if (detector) frame = window.requestAnimationFrame(() => void tick());
-      else if (!stopped) setError("The camera is on. This phone cannot read the barcode itself. Type the code.");
+      void loop();
     }
     void run();
     return () => {
       stopped = true;
       if (frame) window.cancelAnimationFrame(frame);
+      if (timer) window.clearTimeout(timer);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [onCode, streamRequest]);
+  }, [streamRequest]);
+
+  async function toggleTorch() {
+    const track = trackRef.current;
+    if (!track || torch === null) return;
+    const next = !torch;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] });
+      setTorch(next);
+    } catch {
+      setTorch(null);
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-[80] flex flex-col bg-black pt-[env(safe-area-inset-top)] text-white" data-testid="camera-scan">
       <video ref={videoRef} className="min-h-0 flex-1 object-cover" autoPlay muted playsInline />
       <div className="grid gap-3 bg-black/80 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        {error ? <p className="text-sm">{error}</p> : <p className="text-sm">Point the camera at the code.</p>}
+        <p className="text-sm" data-testid="camera-status">{error ?? status}</p>
+        {torch === null ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 bg-white text-[#1c3144]"
+            aria-pressed={torch}
+            data-testid="torch-toggle"
+            onClick={() => void toggleTorch()}
+          >
+            {torch ? "Light on" : "Light"}
+          </Button>
+        )}
         <form
           className="flex gap-2"
           onSubmit={(event) => {
