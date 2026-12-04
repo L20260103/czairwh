@@ -24,6 +24,16 @@ The N60B is a Blovedream / LECOM PDA (Android 10 or 13, 720×1440, about 360×72
 3. In the device Scan Setting app, set output to Broadcast, action `android.intent.ACTION_DECODE_DATA`, and key `barcode_string`. The side keys and the handle trigger then reach every screen while the app is in front.
 4. Open More, then Scanner, and use Test scan. Keyboard output still works if the device is left in keyboard mode.
 
+## iPhone home screen
+
+There is no App Store build. Safari can put the live site on the home screen.
+
+1. Open https://l20260103.github.io/czairwh/ in Safari.
+2. Tap Share, then Add to Home Screen. The name under the icon is Coolzone WH.
+3. Open it from the home screen. It fills the screen, including the area around the notch, and the page keeps a gap for the status bar and the home indicator.
+4. Camera check: tap the blue scan button and allow the camera. The rear camera opens. iOS cannot read a barcode by itself, so type the code in the box under the picture. Android Chrome can read the barcode from the same button.
+5. The home-screen app does not keep a copy of the pages. The next open loads the current site, so a web update shows up without installing anything again.
+
 ## Screens
 
 The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Products, More, plus a separate Scan button. An opened Fold (about 768–1023px wide) uses a side rail. Desktop at 1024px and wider uses the sidebar and is otherwise unchanged.

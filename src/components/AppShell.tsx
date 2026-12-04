@@ -43,7 +43,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { downloadFile, inventorySnapshotCsv, movementsCsv, reorderCsv } from "@/lib/csv";
 import { countBalanceMismatches } from "@/lib/inventory/inventory";
 import { resolveScan } from "@/lib/inventory/scan";
-import { cameraScanSupported, configureNativeScanner, listenForHardwareScan, nativeScannerStatus, startNativeScan } from "@/lib/scanner";
+import { cameraScanSupported, configureNativeScanner, listenForHardwareScan, nativeScannerStatus, scannerIsNative, startNativeScan } from "@/lib/scanner";
 import { loadScannerSettings } from "@/lib/scannerProfiles";
 import { goBack, Link, replaceHash, usePathname, useSearchParams } from "@/lib/router";
 import { cn } from "@/lib/utils";
@@ -259,6 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [scanOpen, setScanOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraRequest, setCameraRequest] = useState<Promise<MediaStream> | null>(null);
   const [chromeHidden, setChromeHidden] = useState(false);
   const [scrollDeep, setScrollDeep] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -505,7 +506,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => stop();
   }, []);
 
-  async function beginScan() {
+  function beginScan() {
+    // iOS only allows the camera from the tap itself. Do not await anything first.
+    if (!scannerIsNative()) {
+      if (cameraScanSupported()) {
+        const pending = navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" } },
+        });
+        setCameraRequest(pending);
+        setCameraOpen(true);
+        return;
+      }
+      setScanOpen(true);
+      return;
+    }
+    void beginNativeScan();
+  }
+
+  async function beginNativeScan() {
     const status = await nativeScannerStatus();
     if (status?.detected) {
       setScanning(true);
@@ -873,11 +892,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
       {cameraOpen ? (
         <ScanCapture
+          streamRequest={cameraRequest}
           onCode={(code) => {
             setCameraOpen(false);
+            setCameraRequest(null);
             window.dispatchEvent(new CustomEvent("cz-hardware-scan", { detail: code, cancelable: true }));
           }}
-          onClose={() => setCameraOpen(false)}
+          onClose={() => {
+            setCameraOpen(false);
+            setCameraRequest(null);
+          }}
         />
       ) : null}
       <Sheet open={scanOpen} onOpenChange={setScanOpen}>

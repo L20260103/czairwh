@@ -17,7 +17,8 @@ export default defineConfig({
     timeout: 60_000,
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /scroll\.spec\.ts/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /scroll\.spec\.ts|pwa\.spec\.ts/ },
     { name: "touch", use: { ...devices["Pixel 5"] }, testMatch: /scroll\.spec\.ts/ },
+    { name: "webkit-iphone", use: { ...devices["iPhone 15 Pro"], browserName: "webkit" }, testMatch: /pwa\.spec\.ts/ },
   ],
 });

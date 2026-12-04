@@ -10,7 +10,23 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 export default defineConfig({
   // GitHub Pages lives under /czairwh/. The Android app loads the same build from its own folder.
   base: process.env.CAPACITOR ? "./" : "/czairwh/",
-  plugins: [react(), tailwindcss(), viteSingleFile()],
+  plugins: [
+    {
+      name: "dev-public-under-base",
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const url = req.url ?? "";
+          if (url.startsWith("/czairwh/") && /\.(webmanifest|png)(\?|$)/.test(url)) {
+            req.url = url.slice("/czairwh".length);
+          }
+          next();
+        });
+      },
+    },
+    react(),
+    tailwindcss(),
+    viteSingleFile(),
+  ],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
