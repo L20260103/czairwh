@@ -48,6 +48,11 @@ export function personColor(name: string): string {
   return PERSON_PALETTE[hash % PERSON_PALETTE.length];
 }
 
+/** The corner badge repeats the tile when the tile is already the orderer. */
+export function showOrdererBadge(supplier: string, orderedBy: string): boolean {
+  return Boolean(tidyName(supplier) && tidyName(orderedBy));
+}
+
 export function receiptAvatar(supplier: string, orderedBy: string): { name: string; initials: string } | null {
   const supplierName = tidyName(supplier);
   if (supplierName) return { name: supplierName, initials: supplierInitials(supplierName) };

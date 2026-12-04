@@ -4,7 +4,8 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
-- Receipt rows use the same supplier initials tile as Orders Sent. A small badge shows who ordered the goods, and the row is marked Received.
+- Receipt rows use the same supplier initials tile as Orders Sent. A small badge shows who ordered the goods, and the row is marked Received. When the tile is already the orderer, the corner badge is left off.
+
 - An iPhone reads the barcode from the rear camera. The extra reader loads only on phones that do not have one built in. Android and desktop keep the built-in reader.
 - The docs check can see the pull request against main again. The long emulator drive is started by hand, so a dropped page marker does not email a failed pull request.
 - The live site can be added to an iPhone home screen from Safari. The name is Coolzone WH. The rear camera opens from the scan button and reads the barcode.

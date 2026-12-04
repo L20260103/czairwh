@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { receiptAvatar, tidyName } from "@/lib/avatars";
+import { receiptAvatar, showOrdererBadge, tidyName } from "@/lib/avatars";
 import { formatShortSydneyDate } from "@/lib/format";
 import { supplierName, defaultOperatorName } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
@@ -315,7 +315,7 @@ export function ReceiptsPage({ embedded = false }: { embedded?: boolean }) {
                         –
                       </span>
                     )}
-                    {orderer ? <OrdererBadge name={orderer} /> : null}
+                    {showOrdererBadge(supplier, orderer) ? <OrdererBadge name={orderer} /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] leading-tight font-semibold tracking-tight text-[#1c1c1e]">{row.poNumber}</span>
