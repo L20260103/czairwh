@@ -53,8 +53,29 @@ test("order follow-up lists the overdue reply first", async ({ page }) => {
   await page.screenshot({ path: "test-results/screens/orders-form-phone.png", animations: "disabled" });
 });
 
+async function expectSegmentThumb(page: Page) {
+  await page.waitForTimeout(350);
+  const delta = await page.getByTestId("order-segments").evaluate((root) => {
+    const thumb = root.querySelector(".order-segments-thumb");
+    const active = root.querySelector("[aria-selected='true']");
+    if (!(thumb instanceof HTMLElement) || !(active instanceof HTMLElement)) return 99;
+    const pill = thumb.getBoundingClientRect();
+    const text = active.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(active);
+    const ink = range.getBoundingClientRect();
+    return Math.max(Math.abs(pill.left - text.left), Math.abs(pill.right - text.right), Math.abs((ink.left + ink.right) / 2 - (pill.left + pill.right) / 2));
+  });
+  expect(delta).toBeLessThan(2);
+}
+
 test("orders and receipts share one menu entry", async ({ page }) => {
   await mockSupabase(page);
+  await page.setViewportSize({ width: 829, height: 690 });
+  await page.goto("#/orders?tab=receipts");
+  await expectSegmentThumb(page);
+  await page.getByTestId("order-tab-sent").click();
+  await expectSegmentThumb(page);
   for (const [name, width, height] of [
     ["phone", 412, 915],
     ["desktop", 1440, 900],
@@ -62,6 +83,8 @@ test("orders and receipts share one menu entry", async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("#/orders?tab=sent");
     await expect(page.getByTestId("order-tab-sent")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("orders-subtitle")).toHaveText("Orders we sent");
+    await expectSegmentThumb(page);
     await expect(page.getByTestId("supplier-orders")).toBeVisible();
     await expect(page.getByRole("link", { name: "Receipts History (For Orders)" })).toHaveCount(0);
     await page.screenshot({ path: `test-results/screens/orders-sent-${name}.png`, animations: "disabled" });
@@ -72,11 +95,21 @@ test("orders and receipts share one menu entry", async ({ page }) => {
       await expect(page.getByRole("link", { name: "Orders" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Receipts History (For Orders)" })).toHaveCount(0);
       await page.screenshot({ path: "test-results/screens/orders-nav-phone.png", animations: "disabled" });
-      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Close" }).click();
+      await expect(page.getByRole("dialog")).toBeHidden();
     }
+    await page.goto("#/orders?tab=receipts");
+    await expect(page.getByTestId("order-tab-receipts")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("orders-subtitle")).toHaveText("Goods that have arrived. Stock unchanged.");
+    await expectSegmentThumb(page);
+    await page.getByTestId("order-tab-sent").click();
+    await expectSegmentThumb(page);
+    await page.getByTestId("order-tab-receipts").click();
+    await expectSegmentThumb(page);
     await page.goto("#/receipts");
     await expect(page).toHaveURL(/tab=receipts/);
     await expect(page.getByTestId("order-tab-receipts")).toHaveAttribute("aria-selected", "true");
+    await expectSegmentThumb(page);
     await expect(page.getByTestId("receipt-row").first()).toBeVisible();
     await page.screenshot({ path: `test-results/screens/orders-receipts-${name}.png`, animations: "disabled" });
   }
