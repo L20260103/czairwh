@@ -12,7 +12,7 @@ There is no login. Anyone with the address can read and change stock. The publis
 
 1. Download `app-debug.apk`.
 2. Open Settings, then Security and privacy, then Install unknown apps. Allow the app you use to open the file (Chrome, My Files, or the download manager).
-3. Open the APK and install. The name is Coolzone Warehouse, package `com.czair.warehouse`.
+3. Open the APK and install. The name is Coolzone Warehouse, package `com.czair.warehouse`. The launch screen is white with the Coolzone mark.
 4. If Android blocks the install, confirm the file finished downloading and that unknown apps are allowed for that source.
 
 ## Install on the N60B
