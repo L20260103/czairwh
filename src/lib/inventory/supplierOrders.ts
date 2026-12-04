@@ -208,6 +208,26 @@ export function validateSupplierOrder(draft: SupplierOrderDraft): { ok: true; va
   };
 }
 
+/** The date in the heading. A required delivery wins. Otherwise the reply deadline. */
+export function orderDueAt(order: SupplierOrder): string {
+  return order.requiredDeliveryAt || order.replyBy;
+}
+
+/** Melbourne wall time, for example 7 Dec, 14:00. */
+export function formatOrderDue(iso: string): string {
+  if (!iso) return "No due time";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-AU", {
+    timeZone: "Australia/Melbourne",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+}
+
 export function isOverdue(order: SupplierOrder, now = new Date()): boolean {
   return order.status === "awaiting_reply" && new Date(order.replyBy).getTime() < now.getTime();
 }

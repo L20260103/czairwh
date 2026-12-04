@@ -4,6 +4,8 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- Orders cards show where the delivery goes, the supplier, the items, the status, and who ordered it. The heading due time is the required delivery. Job, reply notes, and chase history sit under More details.
+- Receipts History rows keep the same facts, with the date and chevron at the right edge of each card.
 - The sideload APK opens the live site on each launch, and uses the copy packed inside it when that site cannot be reached. One install picks up later UI changes. The emulator checks that launch, then drives the copy packed in the pull request.
 - The opened Fold rail keeps its spacing and scrolls. A more control shows there are further sections, and scrolling brings the last one on screen.
 - Services records spare parts received from manufacturers. A delivery can have several parts, and nothing is added to stock.

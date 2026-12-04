@@ -312,6 +312,7 @@
   box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
+.history-field,
 .receipt-field,
 .receipt-form [data-slot="input"],
 .receipt-form textarea,
@@ -325,10 +326,28 @@
 }
 
 .receipt-field::placeholder,
+.history-field::placeholder,
 .receipt-form [data-slot="input"]::placeholder,
 .receipt-form textarea::placeholder {
   color: #8e8e93;
 }
+
+.order-status {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+.order-status-awaiting_reply { background: #fff4d6; color: #8a5a00; }
+.order-status-confirmed { background: #e5f6ea; color: #0d7a32; }
+.order-status-delivered { background: #e7f3fb; color: #12609e; }
+.order-status-cancelled { background: #f2f2f4; color: #636366; }
+.order-status-overdue { background: #ffe4df; color: #9f221c; }
 
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   .app-rise {
@@ -779,7 +798,13 @@ html[data-app-paused] * {
     border-color: transparent !important;
   }
   [data-slot="input"], textarea, button.bg-white, .oui-icon, .oui-chip { background: #2a2b31 !important; color: #f2f2f4 !important; }
-  .receipt-card, .tool-card { background: #1c1d21 !important; }
+  .receipt-card, .order-card, .tool-card { background: #1c1d21 !important; }
+  .order-status-awaiting_reply { background: #3a3018 !important; color: #ffd60a !important; }
+  .order-status-confirmed { background: #16301f !important; color: #7dffa0 !important; }
+  .order-status-delivered { background: #1a2836 !important; color: #7ec8ef !important; }
+  .order-status-cancelled { background: #2a2b31 !important; color: #c7c7cc !important; }
+  .order-status-overdue { background: #3a1716 !important; color: #ffb4ab !important; }
+  .history-field { background: #2a2b31 !important; color: #f2f2f4 !important; }
   .receipt-form [data-slot="input"],
   .receipt-form textarea,
   .receipt-form [data-slot="select-trigger"],

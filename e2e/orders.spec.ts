@@ -27,7 +27,11 @@ test("order follow-up lists the overdue reply first", async ({ page }) => {
   const rows = page.getByTestId("order-row");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("PO-FOLLOW-1");
-  await expect(rows.first()).toContainText("JB11899");
+  await expect(rows.first()).toContainText("Ideal Vent Supply");
+  await expect(rows.first()).toContainText("Ordered by Jack Li");
+  await expect(rows.first()).toContainText("Awaiting reply");
+  await expect(rows.first()).not.toContainText("JB11899");
+  await expect(rows.first()).not.toContainText("Needs restock");
   await expect(rows.first()).toHaveAttribute("data-overdue", "true");
   await expect(rows.nth(1)).toContainText("PO-FOLLOW-2");
   await page.getByTestId("order-filter-confirmed").click();
@@ -46,7 +50,8 @@ test("order follow-up lists the overdue reply first", async ({ page }) => {
 test("order screenshots", async ({ page }) => {
   await mockSupabase(page);
   for (const [name, width, height] of [
-    ["phone", 390, 844],
+    ["cover", 344, 882],
+    ["phone", 412, 915],
     ["fold", 829, 690],
     ["desktop", 1440, 900],
   ] as const) {
@@ -56,8 +61,19 @@ test("order screenshots", async ({ page }) => {
     if (width === 829) expect(await railProblems(page)).toEqual([]);
     await page.screenshot({ path: `test-results/screens/orders-list-${name}.png`, animations: "disabled" });
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("#/orders?id=so-overdue");
-  await expect(page.getByTestId("order-chase")).toContainText("Chased 1 time");
-  await page.screenshot({ path: "test-results/screens/orders-detail-phone.png", animations: "disabled" });
+  for (const [name, width, height] of [
+    ["cover", 344, 882],
+    ["fold", 829, 690],
+    ["desktop", 1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("#/orders");
+    await page.goto("#/orders?id=so-overdue");
+    await expect(page.getByTestId("order-detail").getByTestId("order-due")).toContainText("9 Dec, 09:00");
+    await expect(page.getByTestId("order-chase")).toHaveCount(0);
+    await page.screenshot({ path: `test-results/screens/orders-detail-${name}.png`, animations: "disabled" });
+    await page.getByTestId("order-more").click();
+    await expect(page.getByTestId("order-chase")).toContainText("Chased 1 time");
+    await expect(page.getByTestId("order-detail")).toContainText("JB11899");
+  }
 });

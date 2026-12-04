@@ -35,6 +35,14 @@ test.describe("PO receipts", () => {
     await expect(ventech).toContainText("Jack Li");
     await expect(ventech).not.toContainText("Ventech");
     await expect(page.getByTestId("receipt-date").first()).toHaveText("3 Dec");
+    const dateAtEnd = await page.getByTestId("receipt-row").first().evaluate((row) => {
+      const date = row.querySelector("[data-testid=receipt-date]");
+      if (!(date instanceof HTMLElement) || !(date.parentElement instanceof HTMLElement)) return false;
+      const rowBox = row.getBoundingClientRect();
+      const trail = date.parentElement.getBoundingClientRect();
+      return rowBox.right - trail.right < 24 && trail.left > rowBox.left + rowBox.width * 0.45;
+    });
+    expect(dateAtEnd).toBe(true);
     const searchFits = await page.getByTestId("receipt-search").evaluate((el) => {
       if (!(el instanceof HTMLInputElement)) return false;
       const style = getComputedStyle(el);

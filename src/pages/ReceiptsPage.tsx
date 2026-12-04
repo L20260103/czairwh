@@ -183,9 +183,9 @@ export function ReceiptsPage() {
               placeholder="Search PO, job, supplier, or address"
               aria-label="Search receipts"
               data-testid="receipt-search"
-              className="h-11 w-full min-w-0"
+              className="history-field h-12 w-full min-w-0"
             />
-            <Button type="button" className="h-11" onClick={() => setFormOpen(true)} data-testid="receipt-record">
+            <Button type="button" className="h-12 rounded-2xl px-4" onClick={() => setFormOpen(true)} data-testid="receipt-record">
               Record PO received
             </Button>
           </div>
@@ -284,7 +284,7 @@ export function ReceiptsPage() {
         {rows.length === 0 ? (
           <EmptyState title={query.trim() || supplierId || fromDate || toDate ? "Nothing matches" : "No purchase orders received yet"} />
         ) : (
-          <div>
+          <div className="grid gap-3">
             {rows.map((row) => {
               const job = row.jobNumber.trim() ? `Job ${row.jobNumber.trim()}` : row.siteAddress.trim();
               const meta = [job, row.orderedBy.trim()].filter(Boolean).join(" · ");
@@ -293,24 +293,26 @@ export function ReceiptsPage() {
                 <button
                   key={row.id}
                   type="button"
-                  className="oui-common"
+                  className="receipt-card flex w-full items-center gap-3 rounded-[22px] bg-white px-4 py-3.5 text-left ring-1 ring-[#e6eef4]"
                   data-testid="receipt-row"
                   data-po={row.poNumber}
                   onClick={() => {
                     window.location.hash = `#/receipts?id=${encodeURIComponent(row.id)}`;
                   }}
                 >
-                  <span className="oui-move-icon" aria-hidden>
-                    <Receipt className="size-4" strokeWidth={1.75} />
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#e7f3fb] text-[#12609e]" aria-hidden>
+                    <Receipt className="size-5" strokeWidth={1.75} />
                   </span>
-                  <span className="oui-common-name min-w-0">
-                    <span className="oui-name-2">{row.poNumber}</span>
-                    {meta ? <span className="oui-last block whitespace-normal" data-testid="receipt-supplier">{meta}</span> : null}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] leading-tight font-semibold tracking-tight text-[#1c1c1e]">{row.poNumber}</span>
+                    {meta ? <span className="mt-1 block text-sm leading-5 text-[#636366]" data-testid="receipt-supplier">{meta}</span> : null}
                   </span>
-                  <span className="oui-last shrink-0 whitespace-nowrap" data-testid="receipt-date" title={isoToAu(row.receivedOn)}>
-                    {date}
+                  <span className="ml-auto flex shrink-0 items-center gap-1 pl-3">
+                    <span className="text-sm font-medium whitespace-nowrap text-[#636366]" data-testid="receipt-date" title={isoToAu(row.receivedOn)}>
+                      {date}
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-[#8e8e93]" aria-hidden />
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-[#8e8e93]" aria-hidden />
                 </button>
               );
             })}
@@ -367,17 +369,20 @@ function AuDateField({
 function ReceiptDetail({ receipt, supplier, onBack }: { receipt: PoReceipt; supplier: string; onBack: () => void }) {
   const photo = packingSlipUrl(receipt.photoPath);
   return (
-    <div data-testid="receipt-detail" className="grid gap-3">
-      <button type="button" className="w-fit text-sm font-medium text-[#12609e]" onClick={onBack}>
+    <div data-testid="receipt-detail" className="mx-auto grid w-full max-w-2xl gap-4">
+      <Button type="button" variant="outline" className="h-11 w-fit rounded-full bg-white px-3" onClick={onBack}>
         All receipts
-      </button>
-      <article className="receipt-card bg-white p-4 ring-1 ring-[#e6eef4]">
-        <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{receipt.poNumber}</h1>
-        <p className="mt-3 text-sm leading-5 text-[#1c1c1e]">{receipt.supplierId ? supplier : "No supplier"}</p>
-        {receipt.jobNumber ? <p className="mt-1 text-[15px] font-semibold text-[#12609e]">Job {receipt.jobNumber}</p> : null}
-        {receipt.orderedBy ? <p className="mt-1 text-sm text-[#1c1c1e]">Ordered by {receipt.orderedBy}</p> : null}
-        {receipt.siteAddress ? <p className="mt-1 text-[15px] font-semibold text-[#1c3144]">Site {receipt.siteAddress}</p> : null}
-        <p className="mt-1 text-sm text-muted-foreground">Received {isoToAu(receipt.receivedOn)} · {receipt.operator}</p>
+      </Button>
+      <article className="receipt-card rounded-[28px] bg-white p-5 ring-1 ring-[#e6eef4]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{receipt.poNumber}</h1>
+          <p className="text-sm font-medium text-[#636366]">Received {isoToAu(receipt.receivedOn)}</p>
+        </div>
+        <p className="mt-4 text-[17px] font-semibold text-[#1c1c1e]">{receipt.supplierId ? supplier : "No supplier"}</p>
+        {receipt.jobNumber ? <p className="mt-2 text-[15px] font-semibold text-[#1c1c1e]">Job {receipt.jobNumber}</p> : null}
+        {receipt.orderedBy ? <p className="mt-1 text-[15px] text-[#1c1c1e]">Ordered by {receipt.orderedBy}</p> : null}
+        {receipt.siteAddress ? <p className="mt-1 text-[15px] text-[#1c1c1e]">Site {receipt.siteAddress}</p> : null}
+        <p className="mt-2 text-sm text-[#636366]">Recorded by {receipt.operator}</p>
         {receipt.items ? (
           <section className="mt-4">
             <h2 className="text-xs font-semibold tracking-wide text-[#8e8e93] uppercase">Items</h2>
