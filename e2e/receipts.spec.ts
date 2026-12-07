@@ -184,6 +184,57 @@ test("search and supplier filter narrow the log", async ({ page }) => {
     await expect(page.getByTestId("catalogue-row").filter({ hasText: "PO15000" })).toHaveCount(0);
   });
 
+  test("a location is stored apart from the packing slip and shown on the card", async ({ page }) => {
+    const mock = await mockSupabase(page);
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto("#/receipts?po=PO14931");
+    await expect(page.getByTestId("receipt-detail")).toBeVisible();
+    await expect(page.getByTestId("receipt-location-section")).toHaveCount(0);
+
+    await page.goto("#/receipts?po=PO14864");
+    const existing = page.getByTestId("receipt-detail");
+    await expect(existing.getByTestId("receipt-slip-section")).toContainText("Doc 10985");
+    await expect(existing.getByTestId("receipt-slip-section")).not.toContainText("L1-3/L2-3");
+    await expect(existing.getByTestId("receipt-location-section")).toContainText("L1-3/L2-3");
+    const headingOrder = await existing.locator("h2").allTextContents();
+    expect(headingOrder.indexOf("Location")).toBe(headingOrder.indexOf("Packing slip") + 1);
+
+    await page.getByTestId("receipt-detail").getByRole("button", { name: "Receipts" }).click();
+    await page.getByLabel("Search receipts").fill("L1-3/L2-3");
+    await expect(page.getByTestId("receipt-row")).toHaveCount(1);
+    await expect(page.getByTestId("receipt-row")).toContainText("PO14864");
+
+    await page.getByLabel("Search receipts").fill("");
+    await page.getByTestId("receipt-record").click();
+    const form = page.getByTestId("receipt-form");
+    await form.getByTestId("receipt-po").fill("PO15010");
+    await form.getByTestId("receipt-job").fill("JB15010");
+    await form.getByRole("button", { name: "Ordered by" }).click();
+    await page.getByRole("option", { name: "Jack Li" }).click();
+    await form.getByTestId("receipt-slip").fill("Doc 22001");
+    await form.getByTestId("receipt-location").fill("A1-1 shelf");
+    await form.getByTestId("receipt-save").click();
+
+    const saved = page.getByTestId("receipt-detail");
+    await expect(saved.getByTestId("receipt-slip-section")).toContainText("Doc 22001");
+    await expect(saved.getByTestId("receipt-slip-section")).not.toContainText("A1-1");
+    await expect(saved.getByTestId("receipt-location-section")).toContainText("A1-1 shelf");
+    await expect.poll(() => mock.writes().some((line) => line.startsWith("POST po_receipts"))).toBe(true);
+    const posted = mock.payloads().find((entry) => entry.method === "POST" && entry.table === "po_receipts");
+    expect(posted?.body).toMatchObject({ location: "A1-1 shelf", slip_note: "Doc 22001" });
+    expect(mock.writes().some((line) => /stock_movements|material_locations|materials/.test(line))).toBe(false);
+
+    await page.getByTestId("receipt-edit").click();
+    await expect(page.getByRole("heading", { name: "Edit receipt" })).toBeVisible();
+    await page.getByTestId("receipt-location").fill("L2-3");
+    await page.getByTestId("receipt-save").click();
+    await expect(page.getByTestId("receipt-location-section")).toContainText("L2-3");
+    await expect(page.getByTestId("receipt-slip-section")).toContainText("Doc 22001");
+    await expect(page.getByTestId("receipt-slip-section")).not.toContainText("L2-3");
+    await expect.poll(() => mock.writes().some((line) => line.startsWith("PATCH po_receipts"))).toBe(true);
+    expect(mock.writes().some((line) => /stock_movements|material_locations/.test(line))).toBe(false);
+  });
+
   test("screenshots", async ({ page }) => {
     await mockSupabase(page);
     const shots: [string, number, number, "light" | "dark"][] = [
@@ -230,7 +281,29 @@ test("search and supplier filter narrow the log", async ({ page }) => {
     await expect(preview.getByAltText("Packing slip preview")).toBeVisible();
     await page.screenshot({ path: "test-results/screens/receipts-form-photo-light.png", animations: "disabled" });
     await page.goto("#/receipts?po=PO14864");
+    const cancel = page.getByTestId("receipt-cancel");
+    if (await cancel.isVisible()) await cancel.click();
     await expect(page.getByTestId("receipt-detail")).toBeVisible();
+    await expect(page.getByTestId("receipt-form")).toBeHidden();
+    await expect(page.getByTestId("receipt-location-section")).toContainText("L1-3/L2-3");
     await page.screenshot({ path: "test-results/screens/receipts-detail-light.png", animations: "disabled" });
+    for (const [name, width, height] of [
+      ["360", 360, 720],
+      ["412", 412, 915],
+      ["760", 760, 900],
+      ["desktop", 1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("#/receipts?po=PO14864");
+      const lingering = page.getByTestId("receipt-cancel");
+      if (await lingering.isVisible()) await lingering.click();
+      const card = page.getByTestId("receipt-detail");
+      await expect(card.getByTestId("receipt-location-section")).toBeVisible();
+      await expect(card.getByTestId("receipt-slip-section")).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+      expect(overflow).toBe(true);
+      await card.getByTestId("receipt-location-section").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `test-results/screens/receipt-location-${name}.png`, animations: "disabled", fullPage: true });
+    }
   });
 });

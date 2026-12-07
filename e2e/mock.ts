@@ -182,6 +182,7 @@ const seedTables: Record<string, unknown[]> = {
       operator: "Jack Li",
       items: "Aluminium Flexible 150mm 6m (carton of 12, AFLEXD1506); 3 x standard WPL 200x200; 3 x standard Cushion box 200x200 D150 (suit 200x200 WPL)",
       slip_note: "Ideal Vent packing slip Doc 10985, INV2611117709, slip dated 1/12/2026",
+      location: "L1-3/L2-3",
       photo_path: "",
       created_at: "2026-12-02T04:55:31.955Z",
     },
@@ -352,6 +353,7 @@ function tableFrom(url: URL): string {
 /** Answers Supabase from memory. Nothing is sent to the live project. */
 export async function mockSupabase(page: Page, options?: { extraMaterials?: number; delayOffsetMs?: number }) {
   const writes: string[] = [];
+  const payloads: { method: string; table: string; body: unknown }[] = [];
   const tables = structuredClone(seedTables);
   const extra = options?.extraMaterials ?? 0;
   const delayOffsetMs = options?.delayOffsetMs ?? 0;
@@ -430,8 +432,14 @@ export async function mockSupabase(page: Page, options?: { extraMaterials?: numb
     }
     writes.push(`${method} ${table}`);
     const body = request.postDataJSON() as Record<string, unknown> | null;
+    payloads.push({ method, table, body });
     if (table === "po_receipts" && method === "POST" && body) {
-      (tables.po_receipts as Record<string, unknown>[]).push({ photo_path: "", slip_note: "", items: "", job_number: "", site_address: "", created_at: new Date().toISOString(), ...body });
+      (tables.po_receipts as Record<string, unknown>[]).push({ photo_path: "", slip_note: "", location: null, items: "", job_number: "", site_address: "", created_at: new Date().toISOString(), ...body });
+    }
+    if (table === "po_receipts" && method === "PATCH" && body) {
+      const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+      const row = (tables.po_receipts as Record<string, unknown>[]).find((item) => item.id === id);
+      if (row) Object.assign(row, body);
     }
     if (table === "tool_checkouts" && method === "POST" && body) {
       (tables.tool_checkouts as Record<string, unknown>[]).push({ returned_at: null, job: "", note: "", created_at: new Date().toISOString(), ...body });
@@ -464,5 +472,6 @@ export async function mockSupabase(page: Page, options?: { extraMaterials?: numb
   });
   return {
     writes: () => writes.slice(),
+    payloads: () => payloads.slice(),
   };
 }

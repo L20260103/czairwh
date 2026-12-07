@@ -10,6 +10,7 @@ export interface PoReceiptDraft {
   operator: string;
   items: string;
   slipNote: string;
+  location: string;
 }
 
 export type PoReceiptErrors = Partial<Record<keyof PoReceiptDraft | "form" | "photo", string>>;
@@ -25,6 +26,22 @@ export function emptyPoReceiptDraft(operator = "", receivedOn = ""): PoReceiptDr
     operator,
     items: "",
     slipNote: "",
+    location: "",
+  };
+}
+
+export function draftFromPoReceipt(receipt: PoReceipt): PoReceiptDraft {
+  return {
+    poNumber: receipt.poNumber,
+    supplierId: receipt.supplierId,
+    jobNumber: receipt.jobNumber,
+    siteAddress: receipt.siteAddress,
+    receivedOn: receipt.receivedOn,
+    orderedBy: receipt.orderedBy,
+    operator: receipt.operator,
+    items: receipt.items,
+    slipNote: receipt.slipNote,
+    location: receipt.location,
   };
 }
 
@@ -47,6 +64,7 @@ export function validatePoReceipt(
   const siteAddress = clean(draft.siteAddress);
   const items = keepLines(draft.items);
   const slipNote = keepLines(draft.slipNote);
+  const location = clean(draft.location);
   if (!poNumber) errors.poNumber = "Enter the PO number.";
   else if (poNumber.length > 40) errors.poNumber = "PO number must be 40 characters or fewer.";
   if (!jobNumber) errors.jobNumber = "Enter the job.";
@@ -56,6 +74,7 @@ export function validatePoReceipt(
   if (siteAddress.length > 160) errors.siteAddress = "Site address must be 160 characters or fewer.";
   if (items.length > 2000) errors.items = "Items must be 2,000 characters or fewer.";
   if (slipNote.length > 500) errors.slipNote = "The packing slip note must be 500 characters or fewer.";
+  if (location.length > 160) errors.location = "Location must be 160 characters or fewer.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.receivedOn)) errors.receivedOn = "Choose the date it was received.";
   if (!operator) errors.operator = "Choose who received it.";
   else if (operator.length > 40) errors.operator = "Name must be 40 characters or fewer.";
@@ -72,12 +91,13 @@ export function validatePoReceipt(
       operator,
       items,
       slipNote,
+      location,
     },
   };
 }
 
 export function poReceiptHaystack(receipt: PoReceipt, supplierName: string): string {
-  return [receipt.poNumber, receipt.jobNumber, receipt.siteAddress, receipt.items, receipt.slipNote, receipt.orderedBy, receipt.operator, supplierName]
+  return [receipt.poNumber, receipt.jobNumber, receipt.siteAddress, receipt.items, receipt.slipNote, receipt.location, receipt.orderedBy, receipt.operator, supplierName]
     .join(" ")
     .toLowerCase();
 }

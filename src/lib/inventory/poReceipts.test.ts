@@ -45,6 +45,7 @@ test("the three live deliveries stay searchable", () => {
       operator: "Jack Li",
       items: "Return Air Box 790L x 440W x 300D, 5mm insulation, 1 x D300 pop-fit (custom)",
       slipNote: "",
+      location: "",
       photoPath: "",
       createdAt: "2026-12-02T03:02:02.687Z",
     },
@@ -59,6 +60,7 @@ test("the three live deliveries stay searchable", () => {
       operator: "Jack Li",
       items: "1000 x 210 RA box, 2 x 250 pop, 100mm deep, with filter (custom)",
       slipNote: "",
+      location: "",
       photoPath: "",
       createdAt: "2026-12-02T03:02:02.687Z",
     },
@@ -73,6 +75,7 @@ test("the three live deliveries stay searchable", () => {
       operator: "Jack Li",
       items: "Aluminium Flexible 150mm 6m",
       slipNote: "Ideal Vent packing slip Doc 10985, INV2611117709, slip dated 1/12/2026",
+      location: "L1-3/L2-3",
       photoPath: "",
       createdAt: "2026-12-02T04:55:31.955Z",
     },
@@ -80,6 +83,44 @@ test("the three live deliveries stay searchable", () => {
   assert.match(poReceiptHaystack(rows[0], "Ideal Vent Supply"), /jb13037/);
   assert.match(poReceiptHaystack(rows[1], "Ideal Vent Supply"), /camberwell/);
   assert.match(poReceiptHaystack(rows[2], "Ideal Vent Supply"), /inv2611117709/);
+  assert.match(poReceiptHaystack(rows[2], "Ideal Vent Supply"), /l1-3\/l2-3/);
+});
+
+test("location is optional and stays out of the packing slip", () => {
+  const blank = validatePoReceipt({
+    ...emptyPoReceiptDraft("Jack Li", "2026-12-02"),
+    poNumber: "PO15001",
+    jobNumber: "JB14001",
+    orderedBy: "Jack Li",
+  });
+  assert.equal(blank.ok, true);
+  if (!blank.ok) return;
+  assert.equal(blank.value.location, "");
+  assert.equal(blank.value.slipNote, "");
+
+  const placed = validatePoReceipt({
+    ...emptyPoReceiptDraft("Jack Li", "2026-12-02"),
+    poNumber: "PO15001",
+    jobNumber: "JB14001",
+    orderedBy: "Jack Li",
+    slipNote: "Doc 10985",
+    location: "  L1-3/L2-3  ",
+  });
+  assert.equal(placed.ok, true);
+  if (!placed.ok) return;
+  assert.equal(placed.value.location, "L1-3/L2-3");
+  assert.equal(placed.value.slipNote, "Doc 10985");
+
+  const tooLong = validatePoReceipt({
+    ...emptyPoReceiptDraft("Jack Li", "2026-12-02"),
+    poNumber: "PO15001",
+    jobNumber: "JB14001",
+    orderedBy: "Jack Li",
+    location: "L".repeat(161),
+  });
+  assert.equal(tooLong.ok, false);
+  if (tooLong.ok) return;
+  assert.equal(tooLong.errors.location, "Location must be 160 characters or fewer.");
 });
 
 test("a packing slip photo has to be a small image", () => {

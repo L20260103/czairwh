@@ -4,6 +4,9 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- A purchase-order receipt has its own Location field. The card shows a LOCATION section after the packing slip, and only when a location was entered. Shelf locations are not written in the packing slip note. Nothing is added to stock.
+- The emulator smoke stays a manual Actions run. Pull request checks are Docs and Phone.
+
 - The opening screen is white with the Coolzone logo on its own. The blue page, the dark box, and the loading bar are gone. The phone app and the iPhone home-screen launch use the same white. The Android launch colour is one the build tools accept.
 - Product cards no longer cover the Load more button. The list scrolls to the end, and the button sits under the last card, clear of the bottom bar. Stock and supplier lists use the same pattern. The check uses tall cards that show a supplier and both GST prices.
 - Receipt rows use the same supplier initials tile as Orders Sent. A small badge shows who ordered the goods, and the row is marked Received. When the tile is already the orderer, the corner badge is left off.
