@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
 
 import { EmployeeNameSelect } from "@/components/EmployeeNameSelect";
 import { InitialsAvatar } from "@/components/InitialsAvatar";
@@ -15,6 +16,8 @@ import { formatMelbourneTime } from "@/lib/format";
 import { defaultOperatorName, supplierName } from "@/lib/inventory/catalog";
 import { createId } from "@/lib/inventory/inventory";
 import {
+  chaseCardLine,
+  chaseSummary,
   compareOrders,
   draftFromOrder,
   emptySupplierOrderDraft,
@@ -23,8 +26,10 @@ import {
   isDueSoon,
   isReplyLate,
   orderDueAt,
+  orderMatchesFilter,
   statusLabel,
   validateSupplierOrder,
+  type OrderListFilter,
   type SupplierOrder,
   type SupplierOrderDraft,
   type SupplierOrderErrors,
@@ -37,7 +42,7 @@ import { ReceiptsPage } from "@/pages/ReceiptsPage";
 import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
-type Filter = "awaiting_reply" | "confirmed" | "delivered" | "all";
+type PendingAction = "" | "chase" | "status";
 
 function useWideScreen(): boolean {
   const [wide, setWide] = useState(false);
@@ -72,10 +77,14 @@ function OrdersSent() {
   const wide = useWideScreen();
   const [orders, setOrders] = useState<SupplierOrder[]>([]);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState<Filter>("awaiting_reply");
+  const [filter, setFilter] = useState<OrderListFilter>("awaiting_reply");
   const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(params.get("new") === "1");
   const [editing, setEditing] = useState<SupplierOrder | null>(null);
+  const [pending, setPending] = useState<PendingAction>("");
+  const ordersRef = useRef(orders);
+  const pendingRef = useRef(false);
+  ordersRef.current = orders;
 
   async function reload() {
     const loaded = await listSupplierOrders();
@@ -84,6 +93,7 @@ function OrdersSent() {
       return;
     }
     setError("");
+    ordersRef.current = loaded.orders;
     setOrders(loaded.orders);
   }
 
@@ -94,7 +104,7 @@ function OrdersSent() {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return orders
-      .filter((order) => filter === "all" || order.status === filter)
+      .filter((order) => orderMatchesFilter(order, filter))
       .filter((order) => {
         if (!needle) return true;
         const supplier = supplierName(state.suppliers, order.supplierId);
@@ -107,44 +117,87 @@ function OrdersSent() {
   const selected = orders.find((order) => order.id === params.get("id")) ?? null;
 
   async function setStatus(order: SupplierOrder, status: SupplierOrderStatus) {
-    const saved = await patchSupplierOrder(order.id, {
-      status,
-      confirmedAt: status === "confirmed" ? order.confirmedAt || new Date().toISOString() : order.confirmedAt,
-    });
-    if (!saved.ok) {
-      setError(saved.error);
-      return;
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending("status");
+    setError("");
+    try {
+      const saved = await patchSupplierOrder(order.id, {
+        status,
+        confirmedAt: status === "confirmed" ? order.confirmedAt || new Date().toISOString() : order.confirmedAt,
+      });
+      if (!saved.ok) {
+        setError(saved.error);
+        toast.error(saved.error);
+        return;
+      }
+      await reload();
+    } finally {
+      pendingRef.current = false;
+      setPending("");
     }
-    await reload();
   }
 
   async function chase(order: SupplierOrder) {
-    const saved = await patchSupplierOrder(order.id, {
-      chaseCount: order.chaseCount + 1,
-      lastChasedAt: new Date().toISOString(),
-    });
-    if (!saved.ok) {
-      setError(saved.error);
-      return;
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending("chase");
+    setError("");
+    try {
+      const current = ordersRef.current.find((item) => item.id === order.id) ?? order;
+      const saved = await patchSupplierOrder(order.id, {
+        chaseCount: current.chaseCount + 1,
+        lastChasedAt: new Date().toISOString(),
+      });
+      if (!saved.ok) {
+        setError(saved.error);
+        toast.error(saved.error);
+        return;
+      }
+      toast.success("Chase recorded");
+      await reload();
+    } finally {
+      pendingRef.current = false;
+      setPending("");
     }
-    await reload();
   }
+
+  const form = (
+    <OrderForm
+      open={formOpen}
+      wide={wide}
+      order={editing}
+      suppliers={state.suppliers.map((supplier) => ({ id: supplier.id, name: supplier.name }))}
+      employees={state.employees}
+      operator={defaultOperatorName(state.employees) || state.lastOperator}
+      onClose={() => setFormOpen(false)}
+      onSaved={async () => {
+        setFormOpen(false);
+        await reload();
+      }}
+    />
+  );
 
   if (selected) {
     return (
-      <OrderDetail
-        order={selected}
-        supplier={supplierName(state.suppliers, selected.supplierId)}
-        onBack={() => {
-          window.location.hash = "#/orders?tab=sent";
-        }}
-        onEdit={() => {
-          setEditing(selected);
-          setFormOpen(true);
-        }}
-        onStatus={(status) => void setStatus(selected, status)}
-        onChase={() => void chase(selected)}
-      />
+      <>
+        <OrderDetail
+          order={selected}
+          supplier={supplierName(state.suppliers, selected.supplierId)}
+          onBack={() => {
+            window.location.hash = "#/orders?tab=sent";
+          }}
+          onEdit={() => {
+            setEditing(selected);
+            setFormOpen(true);
+          }}
+          onStatus={(status) => void setStatus(selected, status)}
+          onChase={() => void chase(selected)}
+          pending={pending}
+          error={error}
+        />
+        {form}
+      </>
     );
   }
 
@@ -175,6 +228,7 @@ function OrdersSent() {
             ["awaiting_reply", "Awaiting reply"],
             ["confirmed", "Confirmed"],
             ["delivered", "Delivered"],
+            ["chased", "Chased"],
             ["all", "All"],
           ] as const
         ).map(([id, label]) => (
@@ -207,19 +261,7 @@ function OrdersSent() {
           ))}
         </div>
       )}
-      <OrderForm
-        open={formOpen}
-        wide={wide}
-        order={editing}
-        suppliers={state.suppliers.map((supplier) => ({ id: supplier.id, name: supplier.name }))}
-        employees={state.employees}
-        operator={defaultOperatorName(state.employees) || state.lastOperator}
-        onClose={() => setFormOpen(false)}
-        onSaved={async () => {
-          setFormOpen(false);
-          await reload();
-        }}
-      />
+      {form}
     </div>
   );
 }
@@ -266,31 +308,34 @@ function OrderActions({
   order,
   onStatus,
   onChase,
+  pending,
 }: {
   order: SupplierOrder;
   onStatus: (status: SupplierOrderStatus) => void;
   onChase?: () => void;
+  pending: PendingAction;
 }) {
   if (order.status === "delivered" || order.status === "cancelled") return null;
+  const locked = pending !== "";
   return (
-    <div className="flex flex-wrap gap-2">
+    <>
       {order.status === "awaiting_reply" ? (
-        <Button type="button" className="h-11 rounded-full px-4" onClick={onStatus.bind(null, "confirmed")} data-testid="order-confirm">
+        <Button type="button" className="h-11 rounded-full px-4" disabled={locked} onClick={onStatus.bind(null, "confirmed")} data-testid="order-confirm">
           Mark confirmed
         </Button>
       ) : null}
-      <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" onClick={onStatus.bind(null, "delivered")} data-testid="order-deliver">
+      <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" disabled={locked} onClick={onStatus.bind(null, "delivered")} data-testid="order-deliver">
         Mark delivered
       </Button>
       {onChase ? (
-        <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" onClick={onChase} data-testid="order-chase-now">
-          Record a chase
+        <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" disabled={locked} onClick={onChase} data-testid="order-chase-now">
+          {pending === "chase" ? "Recording…" : "Record a chase"}
         </Button>
       ) : null}
-      <Button type="button" variant="destructive" className="h-11 rounded-full px-4" onClick={onStatus.bind(null, "cancelled")} data-testid="order-cancel">
+      <Button type="button" variant="destructive" className="h-11 rounded-full px-4" disabled={locked} onClick={onStatus.bind(null, "cancelled")} data-testid="order-cancel">
         Cancel
       </Button>
-    </div>
+    </>
   );
 }
 
@@ -304,6 +349,7 @@ function OrderCard({
   onOpen: () => void;
 }) {
   const name = supplier || order.supplierEmail || "No supplier";
+  const chased = chaseCardLine(order);
   return (
     <button
       type="button"
@@ -326,6 +372,7 @@ function OrderCard({
         <span className="mt-1 block text-sm leading-5 text-[#636366]" data-testid="order-where">{deliverWhere(order)}</span>
         <span className="order-items mt-2 block text-sm leading-5 text-[#1c1c1e]" data-testid="order-items">{order.items || "No items recorded"}</span>
         <span className="mt-2 block text-sm text-[#636366]" data-testid="order-by">{order.createdBy ? `Ordered by ${order.createdBy}` : "Ordered by unknown"}</span>
+        {chased ? <span className="mt-2 block text-sm leading-5 text-[#636366]" data-testid="order-chase-line">{chased}</span> : null}
         <span className="mt-3 flex items-center justify-between gap-2">
           <StatusChips order={order} />
           <ChevronRight className="size-5 shrink-0 text-[#8e8e93]" aria-hidden />
@@ -342,6 +389,8 @@ function OrderDetail({
   onEdit,
   onStatus,
   onChase,
+  pending,
+  error,
 }: {
   order: SupplierOrder;
   supplier: string;
@@ -349,15 +398,13 @@ function OrderDetail({
   onEdit: () => void;
   onStatus: (status: SupplierOrderStatus) => void;
   onChase: () => void;
+  pending: PendingAction;
+  error: string;
 }) {
   const [more, setMore] = useState(false);
   const name = supplier || order.supplierEmail || "No supplier";
-  const chase =
-    order.chaseCount === 0
-      ? "Not chased yet."
-      : `Chased ${order.chaseCount} ${order.chaseCount === 1 ? "time" : "times"}. Last chased ${formatMelbourneTime(order.lastChasedAt)}.`;
   return (
-    <div data-testid="order-detail" className="mx-auto grid w-full max-w-2xl gap-4">
+    <div data-testid="order-detail" className="mx-auto grid w-full max-w-2xl gap-4 max-md:pb-36">
       <Button type="button" variant="outline" className="h-11 w-fit rounded-full bg-white px-3" onClick={onBack}>
         <ChevronLeft className="size-4" />
         Orders
@@ -376,6 +423,9 @@ function OrderDetail({
             </div>
           </div>
         </div>
+        <p className="mt-4 text-sm leading-5 font-medium text-[#1c1c1e]" data-testid="order-chase" aria-live="polite">
+          {chaseSummary(order)}
+        </p>
         <dl className="mt-5 grid gap-4">
           <div>
             <dt className="text-xs font-semibold tracking-[0.08em] text-[#8e8e93] uppercase">Delivered where</dt>
@@ -400,15 +450,19 @@ function OrderDetail({
             <div><dt className="text-[#8e8e93]">Reply by</dt><dd>{formatMelbourneTime(order.replyBy)}</dd></div>
             <div><dt className="text-[#8e8e93]">Reply</dt><dd className="whitespace-pre-wrap">{order.supplierReplyNote || "—"}</dd></div>
             <div><dt className="text-[#8e8e93]">Notes</dt><dd className="whitespace-pre-wrap">{order.notes || "—"}</dd></div>
-            <div data-testid="order-chase">
-              <dt className="text-[#8e8e93]">Chase history</dt>
-              <dd>{chase}</dd>
-            </div>
           </dl> : null}
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <OrderActions order={order} onStatus={onStatus} onChase={onChase} />
-          <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" onClick={onEdit} data-testid="order-edit">
+        <div
+          data-testid="order-action-bar"
+          className="order-action-bar mt-5 flex flex-wrap gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(5.75rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:mt-0 max-md:border-t max-md:border-[#e6eef4] max-md:bg-[#f6f6f8] max-md:px-4 max-md:py-3 max-md:shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.45)]"
+        >
+          {error ? (
+            <p role="alert" className="basis-full text-sm text-destructive" data-testid="order-action-error">
+              {error}
+            </p>
+          ) : null}
+          <OrderActions order={order} onStatus={onStatus} onChase={onChase} pending={pending} />
+          <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" disabled={pending !== ""} onClick={onEdit} data-testid="order-edit">
             Edit
           </Button>
         </div>
