@@ -99,6 +99,8 @@ export interface PoReceipt {
   operator: string;
   items: string;
   slipNote: string;
+  /** Where the received goods were put. Empty when not recorded. Not a stock movement. */
+  location: string;
   photoPath: string;
   createdAt: string;
 }

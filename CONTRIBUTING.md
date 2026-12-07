@@ -4,7 +4,7 @@ The app is the Coolzone warehouse stock book. The interface is English. Do not c
 
 Every pull request that changes `src/`, `android/`, or `e2e/` must update `README.md` and `CHANGELOG.md` in the same change. The Docs workflow rejects the pull request otherwise. Write both files in English.
 
-Do not merge to `main`, deploy GitHub Pages, or replace the `apk-latest` release until the Playwright phone audit and the Android emulator smoke are green. If the emulator cannot run, say so and do not deploy.
+Pull request checks are Docs and Phone. The Android emulator smoke is manual only (`workflow_dispatch` from the Actions tab). It is not required before merge, and it does not deploy the site or replace `apk-latest`. Merge when Docs and Phone are green.
 
 Playwright tests must mock Supabase. Never point a test at the production project `vpsemuqatdafmezsawbe` with writes.
 

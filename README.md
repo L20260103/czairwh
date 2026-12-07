@@ -73,7 +73,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 - Every screen scrolls with a finger, including an open item and its Specs. The page is not locked, and Specs grow to show every row. Pull to refresh runs only when that screen is already at the top and the finger pulls down. It does not cancel a scroll. Lists keep padding under the capsule.
 - On an opened Fold, the list stays fully visible beside the item, the item's hero and specs scroll together above the action pills, and the side rail scrolls so every section can be reached. Item tabs are not sticky, so nothing shows through them.
 - On a computer, the search and filter bar sticks under the top bar with a solid background, and the first line of the page starts below it. Wide tables scroll sideways inside the table.
-- Receipts record that goods we ordered have arrived. The PO number, job, and who ordered it are required. The supplier, note, and photo are optional. Nothing is added to stock. Each row uses the same supplier initials tile as Orders Sent. A small badge shows who ordered it when the tile is the supplier. If there is no supplier, the tile is the orderer and the badge is left off. The row keeps the PO, the job, the address, a Received pill, and a short date.
+- Receipts record that goods we ordered have arrived. The PO number, job, and who ordered it are required. The supplier, location, packing slip note, and photo are optional. Location is where the goods were put. It is not written into the packing slip note. When it is set, the receipt card shows a LOCATION section immediately after the packing slip. Search matches that location. Nothing is added to stock, and the map is unchanged. Each row uses the same supplier initials tile as Orders Sent. A small badge shows who ordered it when the tile is the supplier. If there is no supplier, the tile is the orderer and the badge is left off. The row keeps the PO, the job, the address, a Received pill, and a short date.
 - A return needs who brought the goods back and which job. The PO number is optional. A return adds the quantity back to stock, and it does not store a supplier.
 - Tools records equipment signed out to a person, such as a scissor lift. It is not stock, and marking it returned does not post a movement.
 - Lists clear the capsule: bottom padding is the capsule height plus 16px plus the safe area. Common items on the dashboard are at most four rows, with See all. Material names wrap to two lines in lists and three lines on an item, so the size is not cut off.
@@ -111,7 +111,10 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | `employees` | name, active, sort |
 | `app_settings` | `last_operator`, `common_items` |
 | `storage_locations`, `material_locations` | map cells and what sits in them |
-| `po_receipts` | PO number (unique), supplier, job number, who ordered it, site address, received date, operator, packing-slip items, slip or invoice note, and an optional packing-slip photo in the `packing-slips` bucket. These rows are not materials and do not change stock. |
+| `supplier_orders` | PO number, supplier, job, site address, items, required delivery, reply-by, status, and chase notes. These rows are not materials and do not change stock. |
+| `service_part_receipts` | Spare parts from a manufacturer: PO number, manufacturer, received date, job, who received them, and notes. Not warehouse stock. |
+| `service_part_lines` | Part name, part number, and quantity for one service-part receipt. |
+| `po_receipts` | PO number (unique), supplier, job number, who ordered it, site address, received date, operator, packing-slip items, slip or invoice note, optional `location` (where the goods were put), and an optional packing-slip photo in the `packing-slips` bucket. These rows are not materials and do not change stock. |
 | `tool_checkouts` | tool name, employee, checked out at, optional job, returned at, note, operator. These rows are not materials and do not change stock. |
 
 Row level security is on. `anon` and `authenticated` can read and write these tables. That is the current open policy. `supabase/authenticated-only.sql` is the later lock-down and must not be run until login exists.
@@ -132,14 +135,14 @@ CAPACITOR=1 npm run build && npx cap sync android
 
 Node 22. The phone audit must not write to production. `e2e/mock.ts` answers Supabase in memory.
 
-GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. The APK workflow `.github/workflows/android-apk.yml` also runs on `main` and replaces `apk-latest`. `.github/workflows/android-emulator.yml` boots an API 34 emulator on pull requests, installs the debug APK, and uploads light and dark screencaps for a phone, a fold-sized display, and a 720×1440 PDA.
+GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. The APK workflow `.github/workflows/android-apk.yml` also runs on `main` and replaces `apk-latest`. Pull request checks are Docs and Phone. `.github/workflows/android-emulator.yml` is manual only (`workflow_dispatch`). It boots an API 34 emulator, installs the debug APK, and uploads light and dark screencaps for a phone, a fold-sized display, and a 720×1440 PDA. It does not run on pull requests and does not block a merge.
 
 ## Release checklist
 
 1. Update this file and `CHANGELOG.md`.
 2. `npm test` and `npm run audit:phone` pass.
-3. The emulator workflow is green and its screenshots have been looked at.
-4. Only then merge to `main`. Pages and `apk-latest` follow that merge.
+3. The Docs and Phone checks are green. The emulator smoke is started by hand from the Actions tab and is not a pull request check.
+4. Merge to `main`. Pages and `apk-latest` follow that merge.
 
 ## Design
 

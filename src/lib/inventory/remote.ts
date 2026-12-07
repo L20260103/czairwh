@@ -31,7 +31,7 @@ const OFFER_COLUMNS =
   "id, material_id, supplier_id, supplier_code, supplier_product_name, price_ex_gst, currency, notes, updated_at";
 const EMPLOYEE_COLUMNS = "id, name, active, sort_order, created_at";
 const PO_RECEIPT_COLUMNS =
-  "id, po_number, supplier_id, job_number, ordered_by, site_address, received_on, operator, items, slip_note, photo_path, created_at";
+  "id, po_number, supplier_id, job_number, ordered_by, site_address, received_on, operator, items, slip_note, location, photo_path, created_at";
 const TOOL_CHECKOUT_COLUMNS =
   "id, tool_name, employee_id, checked_out_at, job, returned_at, note, operator, created_at";
 
@@ -217,16 +217,14 @@ function mapPoReceipt(value: unknown): PoReceipt {
     operator: asString(row.operator, "Operator"),
     items: asOptionalString(row.items),
     slipNote: asOptionalString(row.slip_note),
+    location: asOptionalString(row.location),
     photoPath: asOptionalString(row.photo_path),
     createdAt: asString(row.created_at, "Created"),
   };
 }
 
-export async function insertPoReceipt(
-  receipt: Omit<PoReceipt, "createdAt">,
-): Promise<{ ok: true } | RemoteFailure> {
-  const { error } = await supabase.from("po_receipts").insert({
-    id: receipt.id,
+function poReceiptWrite(receipt: Omit<PoReceipt, "id" | "createdAt">) {
+  return {
     po_number: receipt.poNumber,
     supplier_id: receipt.supplierId || null,
     job_number: receipt.jobNumber,
@@ -236,9 +234,30 @@ export async function insertPoReceipt(
     operator: receipt.operator,
     items: receipt.items,
     slip_note: receipt.slipNote,
+    location: receipt.location || null,
     photo_path: receipt.photoPath,
+  };
+}
+
+export async function insertPoReceipt(
+  receipt: Omit<PoReceipt, "createdAt">,
+): Promise<{ ok: true } | RemoteFailure> {
+  const { error } = await supabase.from("po_receipts").insert({
+    id: receipt.id,
+    ...poReceiptWrite(receipt),
   });
   if (error) return failure(error, "Could not save this receipt");
+  return { ok: true };
+}
+
+export async function updatePoReceipt(
+  receipt: Omit<PoReceipt, "createdAt">,
+): Promise<{ ok: true } | RemoteFailure> {
+  const { error } = await supabase
+    .from("po_receipts")
+    .update({ ...poReceiptWrite(receipt), updated_at: new Date().toISOString() })
+    .eq("id", receipt.id);
+  if (error) return failure(error, "Could not update this receipt");
   return { ok: true };
 }
 
