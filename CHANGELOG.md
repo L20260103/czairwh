@@ -4,6 +4,8 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- Record a chase stores the time and adds one to the chase count. The order shows that on the detail and on the card, and a short confirmation appears. On a phone the action buttons sit above the bottom bar, so the tap reaches Record a chase.
+- Orders has a Chased filter next to Awaiting reply, Confirmed, Delivered, and All. It lists orders that have been chased and are not delivered or cancelled. Those orders still show under Awaiting reply or Confirmed.
 - A purchase-order receipt has its own Location field. The card shows a LOCATION section after the packing slip, and only when a location was entered. Shelf locations are not written in the packing slip note. Nothing is added to stock.
 - The emulator smoke stays a manual Actions run. Pull request checks are Docs and Phone.
 

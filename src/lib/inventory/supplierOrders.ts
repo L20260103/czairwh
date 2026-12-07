@@ -257,6 +257,41 @@ export function isDueSoon(order: SupplierOrder, now = new Date()): boolean {
   return !Number.isNaN(due) && due >= now.getTime() && due <= now.getTime() + DUE_SOON_MS;
 }
 
+export type OrderListFilter = SupplierOrderStatus | "chased" | "all";
+
+/**
+ * Chased is a follow-up list, not a status.
+ * An open order with a recorded chase stays under Awaiting reply or Confirmed too.
+ * Delivered and cancelled orders are left out.
+ */
+export function isOpenChased(order: SupplierOrder): boolean {
+  if (order.status === "delivered" || order.status === "cancelled") return false;
+  return order.chaseCount > 0 || order.lastChasedAt.trim() !== "";
+}
+
+export function orderMatchesFilter(order: SupplierOrder, filter: OrderListFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "chased") return isOpenChased(order);
+  return order.status === filter;
+}
+
+export function chaseCardLine(order: SupplierOrder): string {
+  const count = order.chaseCount > 0 ? order.chaseCount : order.lastChasedAt.trim() ? 1 : 0;
+  if (count <= 0) return "";
+  const times = `Chased ${count} ${count === 1 ? "time" : "times"}`;
+  if (!order.lastChasedAt.trim()) return times;
+  const when = formatOrderDue(order.lastChasedAt);
+  return when ? `${times} · ${when}` : times;
+}
+
+export function chaseSummary(order: SupplierOrder): string {
+  const count = order.chaseCount > 0 ? order.chaseCount : order.lastChasedAt.trim() ? 1 : 0;
+  if (count <= 0) return "Not chased yet.";
+  const times = `Chased ${count} ${count === 1 ? "time" : "times"}.`;
+  if (!order.lastChasedAt.trim()) return times;
+  return `${times} Last chased ${formatOrderDue(order.lastChasedAt)}.`;
+}
+
 const STATUS_RANK: Record<SupplierOrderStatus, number> = {
   awaiting_reply: 0,
   confirmed: 1,

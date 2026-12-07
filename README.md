@@ -50,7 +50,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 | Warehouse map | Cells, quantities, and notes. The emergency exit label stays fully visible, including on a phone. Bay M is under Pipe Area and above G. S4 is left of S1. G, H, and M have four levels. K1-2 and K2-2 are one wide cell for 100mm black pipe. K1-3 notes two Daikin FBA85BVMA units. L level 3 is one wide cell for grilles. L1-1 notes the Profix electrical materials. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
 | Inventory | Materials that have had a movement. |
 | History | Movements, with filters. Text fields can be corrected later. The quantity is not rewritten. |
-| Orders | One place for orders sent and receipts. The selected segment is marked by a pill that sits on that half. Orders Sent chases supplier orders. Receipts is the history of goods that arrived. An old receipts address opens the Receipts segment. |
+| Orders | One place for orders sent and receipts. The selected segment is marked by a pill that sits on that half. Orders Sent chases supplier orders. Record a chase stores the time, adds one to the chase count, and says so on the order. Chased lists open orders that have been chased. Awaiting reply and Confirmed still include them. Delivered and cancelled do not. On a phone the action buttons sit above the bottom bar. Receipts is the history of goods that arrived. An old receipts address opens the Receipts segment. |
 | Services | Spare parts received from manufacturers. Not warehouse stock. |
 | Suppliers | Supplier records, their ex-GST prices, and an optional price comparison. |
 | Categories | The category tree. Expanding a branch shows its materials. |
@@ -77,6 +77,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 - A return needs who brought the goods back and which job. The PO number is optional. A return adds the quantity back to stock, and it does not store a supplier.
 - Tools records equipment signed out to a person, such as a scissor lift. It is not stock, and marking it returned does not post a movement.
 - Lists clear the capsule: bottom padding is the capsule height plus 16px plus the safe area. Common items on the dashboard are at most four rows, with See all. Material names wrap to two lines in lists and three lines on an item, so the size is not cut off.
+- On a phone, the order action buttons sit in a bar above the capsule. Record a chase, Mark confirmed, Mark delivered, Cancel, and Edit stay clear of the bar.
 - The Android window has no native title bar. The status bar is transparent and uses the page background in light and dark. An open item shows its name in the hero, and again in the top bar only after you scroll. The opened Fold rail keeps its spacing and scrolls, with a more control when further sections are below, until the last section is on screen. In dark mode it is a tonal step from the page with no light edge.
 - Pull down at the top of a list. The list moves as one block. A disc sits under the top bar and spins only while the refresh runs. Inventory and the map reload.
 - Item screens are portaled to the page, opaque, and cover the list. Sheets and dialogs on the phone are full screen.
@@ -111,7 +112,7 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | `employees` | name, active, sort |
 | `app_settings` | `last_operator`, `common_items` |
 | `storage_locations`, `material_locations` | map cells and what sits in them |
-| `supplier_orders` | PO number, supplier, job, site address, items, required delivery, reply-by, status, and chase notes. These rows are not materials and do not change stock. |
+| `supplier_orders` | PO number, supplier, job, site address, items, required delivery, reply-by, status, chase count, last chased time, and notes. These rows are not materials and do not change stock. |
 | `service_part_receipts` | Spare parts from a manufacturer: PO number, manufacturer, received date, job, who received them, and notes. Not warehouse stock. |
 | `service_part_lines` | Part name, part number, and quantity for one service-part receipt. |
 | `po_receipts` | PO number (unique), supplier, job number, who ordered it, site address, received date, operator, packing-slip items, slip or invoice note, optional `location` (where the goods were put), and an optional packing-slip photo in the `packing-slips` bucket. These rows are not materials and do not change stock. |
