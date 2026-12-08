@@ -1,3 +1,5 @@
+import { searchWords } from "./materialSearch";
+
 /** 目录搜索。规格、名称和 SKU 走同一套 PostgREST or()，尺寸里的 - . / x 互相认。 */
 
 export const CATALOGUE_PAGE_SIZE = 50;
@@ -10,6 +12,7 @@ const SEARCH_COLUMNS = [
   "sku",
   "cz_code",
   "name_en",
+  "name_zh",
   "specs->>size",
   "specs->>description_as_printed",
   "specs->>description",
@@ -40,8 +43,15 @@ export interface CatalogueSearchPlan {
   codePatterns: string[][];
 }
 
+/** `*` and `%` are wildcards. Parentheses, commas, slashes, and `&` stay, and are quoted later. */
 function cleanToken(token: string): string {
-  return token.replace(/[*,()%]/g, "").trim();
+  return token.replace(/[*%]/g, "").trim();
+}
+
+/** PostgREST treats `,` `.` `:` `(` `)` as syntax unless the value is in double quotes. */
+export function postgrestIlike(column: string, pattern: string): string {
+  const quoted = `"${pattern.replaceAll('"', '""')}"`;
+  return `${column}.ilike.${quoted}`;
 }
 
 function dimensionParts(token: string): string[] | null {
@@ -81,16 +91,14 @@ function patternsForToken(token: string): string[] {
 function clausesForPatterns(patterns: string[]): string {
   const clauses: string[] = [];
   for (const pattern of patterns) {
-    for (const column of SEARCH_COLUMNS) clauses.push(`${column}.ilike.${pattern}`);
+    for (const column of SEARCH_COLUMNS) clauses.push(postgrestIlike(column, pattern));
   }
   return clauses.join(",");
 }
 
 /** 空白分成多词，词与词是 AND。空搜索返回空计划。 */
 export function catalogueSearchPlan(raw: string): CatalogueSearchPlan {
-  const tokens = raw
-    .trim()
-    .split(/\s+/)
+  const tokens = searchWords(raw)
     .map(cleanToken)
     .filter((token) => token.length > 0);
   const groups: string[] = [];

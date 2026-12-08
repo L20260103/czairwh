@@ -1,3 +1,4 @@
+import { searchWords, textHasAllWords } from "./materialSearch";
 import type { Material } from "@/lib/inventory/types";
 
 /** Corner between top-wall F and right-wall G. One location, not a rack. */
@@ -39,16 +40,14 @@ export interface MaterialPlacement {
 }
 
 export function materialMatchesQuery(
-  material: Pick<Material, "sku" | "czCode" | "nameEn">,
+  material: Pick<Material, "sku" | "czCode" | "nameEn" | "nameZh">,
   query: string,
   supplierCodes = "",
   specs = "",
 ): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return false;
-  return [material.sku, material.czCode, material.nameEn, supplierCodes, specs].some((value) =>
-    value.toLowerCase().includes(needle),
-  );
+  if (searchWords(query).length === 0) return false;
+  const haystack = [material.sku, material.czCode, material.nameEn, material.nameZh, supplierCodes, specs].join(" ");
+  return textHasAllWords(haystack, query);
 }
 
 export function placementsByCode(placements: MaterialPlacement[]): Map<string, MaterialPlacement[]> {

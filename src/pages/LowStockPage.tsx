@@ -10,15 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatSydneyDate, joinMeta, materialName } from "@/lib/format";
 import { categoryPath } from "@/lib/inventory/catalog";
+import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import type { Material, RestockLog } from "@/lib/inventory/types";
 import { useAppLayout } from "@/lib/layout";
 import { pushSearchParams, useSearchParams } from "@/lib/router";
 import { useInventory } from "@/store/InventoryProvider";
 
 function matches(material: Material, categories: Parameters<typeof categoryPath>[0], needle: string): boolean {
-  if (!needle) return true;
-  const haystack = `${material.sku} ${material.czCode} ${material.nameEn} ${material.nameZh} ${categoryPath(categories, material.categoryId)}`.toLowerCase();
-  return haystack.includes(needle);
+  const haystack = `${material.sku} ${material.czCode} ${material.nameEn} ${material.nameZh} ${categoryPath(categories, material.categoryId)}`;
+  return textHasAllWords(haystack, needle);
 }
 
 /** Manual restock list (#/low-stock). */
