@@ -98,6 +98,7 @@ test.describe("PO receipts", () => {
   await expect(receipt).toHaveText("IS");
   const receiptColor = await receipt.evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.goto("#/orders?tab=sent");
+  await page.getByTestId("order-filter-chased").click();
   const sent = page.getByTestId("order-row").filter({ hasText: "Ideal Vent Supply" }).first().getByTestId("order-avatar");
   await expect(sent).toHaveText("IS");
   expect(await sent.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(receiptColor);

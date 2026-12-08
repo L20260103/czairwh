@@ -25,7 +25,10 @@ test("order follow-up lists the overdue reply first", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("#/orders");
   const rows = page.getByTestId("order-row");
-  await expect(rows).toHaveCount(2);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("PO-FOLLOW-2");
+  await page.getByTestId("order-filter-chased").click();
+  await expect(page.getByTestId("order-row")).toHaveCount(1);
   await expect(rows.first()).toContainText("PO-FOLLOW-1");
   await expect(rows.first()).toContainText("Ideal Vent Supply");
   await expect(rows.first()).toContainText("Ordered by Jack Li");
@@ -37,7 +40,6 @@ test("order follow-up lists the overdue reply first", async ({ page }) => {
   await expect(rows.first()).toHaveAttribute("data-overdue", "false");
   await expect(rows.first()).toHaveAttribute("data-reply-late", "true");
   await expect(page.getByTestId("order-confirm")).toHaveCount(0);
-  await expect(rows.nth(1)).toContainText("PO-FOLLOW-2");
   await page.getByTestId("order-filter-confirmed").click();
   await expect(page.getByTestId("order-row")).toHaveCount(1);
   await expect(page.getByTestId("order-row")).toContainText("PO-FOLLOW-3");
@@ -131,7 +133,7 @@ test("order screenshots", async ({ page }) => {
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("#/orders");
-    await expect(page.getByText("PO-FOLLOW-1")).toBeVisible();
+    await expect(page.getByText("PO-FOLLOW-2")).toBeVisible();
     const radius = await page.getByTestId("order-row").first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
     expect(radius).toBe("22px");
     if (width === 829) expect(await railProblems(page)).toEqual([]);
@@ -201,8 +203,9 @@ test("recording a chase is visible and the chased list keeps open orders", async
     await page.getByTestId("order-row").click();
     await expect(page.getByTestId("order-chase")).toContainText("Chased 1 time");
     await expect(page.getByTestId("order-chase")).toContainText("Last chased");
-    for (const testId of ["order-confirm", "order-deliver", "order-chase-now", "order-cancel", "order-edit"]) {
-      await expect.poll(() => blockedReason(page, testId)).toBe("");
+    for (const testId of ["order-confirm", "order-partial", "order-deliver", "order-chase-now", "order-cancel", "order-edit"]) {
+      if (width >= 768) await page.getByTestId(testId).scrollIntoViewIfNeeded();
+      await expect.poll(() => blockedReason(page, testId), { message: testId }).toBe("");
     }
     if (width < 768) {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -223,33 +226,94 @@ test("recording a chase is visible and the chased list keeps open orders", async
   await page.goto("#/orders?id=so-soon");
   await expect(page.getByTestId("order-chase")).toHaveText("Not chased yet.");
   await expect.poll(() => blockedReason(page, "order-chase-now")).toBe("");
-  await page.getByTestId("order-chase-now").click();
+  const chaseButton = page.getByTestId("order-chase-now");
+  await chaseButton.click();
   await expect(page.getByTestId("order-chase")).toContainText("Chased 1 time");
+  await expect(chaseButton).toBeDisabled();
+  await expect(chaseButton).toHaveText("Chase recorded");
   await expect(page.locator("[data-sonner-toast]").last()).toContainText("Chase recorded");
-  await page.getByTestId("order-chase-now").click();
+  await chaseButton.click({ force: true });
+  const chasePatches = () =>
+    mock.payloads().filter((item) => item.method === "PATCH" && item.table === "supplier_orders" && (item.body as { chase_count?: number }).chase_count != null);
+  await expect.poll(() => chasePatches()).toHaveLength(1);
+  await expect(chaseButton).toBeEnabled({ timeout: 4000 });
+  await chaseButton.click();
   await expect(page.getByTestId("order-chase")).toContainText("Chased 2 times");
-  await expect.poll(() =>
-    mock.payloads().filter((item) => item.method === "PATCH" && item.table === "supplier_orders").map((item) => item.body),
-  ).toEqual([
+  await expect.poll(() => chasePatches().map((item) => item.body)).toEqual([
     expect.objectContaining({ chase_count: 1 }),
     expect.objectContaining({ chase_count: 2 }),
   ]);
-  const chasedAt = mock.payloads().filter((item) => item.method === "PATCH" && item.table === "supplier_orders").map((item) => (item.body as { last_chased_at?: string }).last_chased_at);
+  const chasedAt = chasePatches().map((item) => (item.body as { last_chased_at?: string }).last_chased_at);
   expect(chasedAt.every((value) => typeof value === "string" && value.length > 10)).toBe(true);
   await page.getByTestId("order-detail").getByRole("button", { name: "Orders" }).click();
+  await expect(page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-2" })).toHaveCount(0);
+  await page.getByTestId("order-filter-chased").click();
   const chasedCard = page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-2" });
   await expect(chasedCard.getByTestId("order-chase-line")).toContainText("Chased 2 times");
-  await page.getByTestId("order-filter-chased").click();
   await expect(page.getByTestId("order-row")).toHaveCount(2);
   await expect(page.getByText("PO-FOLLOW-3")).toHaveCount(0);
   await expect(page.getByText("PO-FOLLOW-4")).toHaveCount(0);
-  await page.getByTestId("order-filter-awaiting_reply").click();
-  await expect(page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-2" })).toBeVisible();
+  await expect(page.getByText("PO-FOLLOW-5")).toHaveCount(0);
+  await page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-1" }).click();
+  await page.getByTestId("order-confirm").click();
+  await expect(page.getByTestId("order-status")).toHaveText("Confirmed");
+  await page.getByTestId("order-detail").getByRole("button", { name: "Orders" }).click();
+  await expect(page.getByText("PO-FOLLOW-1")).toHaveCount(0);
   await page.getByTestId("order-filter-confirmed").click();
-  await expect(page.getByTestId("order-row")).toHaveCount(1);
-  await expect(page.getByTestId("order-row")).toContainText("PO-FOLLOW-3");
-  await expect(page.getByTestId("order-row").getByTestId("order-chase-line")).toHaveCount(0);
+  await expect(page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-1" })).toBeVisible();
+  await expect(page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-3" })).toBeVisible();
   await page.getByTestId("order-filter-delivered").click();
-  await expect(page.getByTestId("order-row")).toContainText("PO-FOLLOW-4");
-  await expect(page.getByTestId("order-chase-line")).toContainText("Chased 2 times");
+  await expect(page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-4" })).toContainText("Chased 2 times");
+});
+
+test("partial orders stay on the Partial list", async ({ page }) => {
+  const mock = await mockSupabase(page);
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("#/orders");
+  const filters = page.getByTestId("order-filters");
+  await expect(filters.getByRole("button")).toHaveCount(6);
+  const scroll = await filters.evaluate((el) => {
+    const names = [...el.querySelectorAll("button")].map((button) => (button.textContent || "").trim());
+    return { names, scrolls: el.scrollWidth > el.clientWidth + 1 };
+  });
+  expect(scroll.names).toEqual(["Awaiting reply", "Chased", "Confirmed", "Partial", "Delivered", "All"]);
+  expect(scroll.scrolls).toBe(true);
+  await filters.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expect(page.getByTestId("order-filter-all")).toBeInViewport();
+  await page.screenshot({ path: "test-results/screens/orders-filters-360.png", animations: "disabled" });
+  await page.getByTestId("order-filter-partial").click();
+  await expect(page.getByTestId("order-row")).toHaveCount(1);
+  await expect(page.getByTestId("order-row")).toContainText("PO-FOLLOW-5");
+  await expect(page.getByTestId("order-status")).toHaveText("Partial");
+  await page.screenshot({ path: "test-results/screens/orders-partial-360.png", animations: "disabled" });
+  for (const filter of ["chased", "awaiting_reply", "confirmed"] as const) {
+    await page.getByTestId(`order-filter-${filter}`).click();
+    await expect(page.getByText("PO-FOLLOW-5")).toHaveCount(0);
+  }
+  await page.getByTestId("order-filter-partial").click();
+  await page.getByTestId("order-row").click();
+  await expect(page.getByTestId("order-partial")).toHaveCount(0);
+  await page.getByTestId("order-deliver").click();
+  await expect(page.getByTestId("order-status")).toHaveText("Delivered");
+  await expect.poll(() => mock.payloads().some((item) => item.method === "PATCH" && (item.body as { status?: string }).status === "delivered")).toBe(true);
+  await page.getByTestId("order-detail").getByRole("button", { name: "Orders" }).click();
+  await page.getByTestId("order-filter-partial").click();
+  await expect(page.getByTestId("order-row")).toHaveCount(0);
+  await page.getByTestId("order-filter-delivered").click();
+  await expect(page.getByText("PO-FOLLOW-5")).toBeVisible();
+  await page.getByTestId("order-filter-awaiting_reply").click();
+  await page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-2" }).click();
+  await page.getByTestId("order-partial").click();
+  await expect(page.getByTestId("order-status")).toHaveText("Partial");
+  await page.getByTestId("order-detail").getByRole("button", { name: "Orders" }).click();
+  await expect(page.getByText("PO-FOLLOW-2")).toHaveCount(0);
+  await page.getByTestId("order-filter-partial").click();
+  await expect(page.getByText("PO-FOLLOW-2")).toBeVisible();
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByTestId("order-filter-partial").evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
+  await page.screenshot({ path: "test-results/screens/orders-partial-412.png", animations: "disabled" });
 });
