@@ -223,6 +223,8 @@ test("recording a chase is visible and the chased list keeps open orders", async
 
   await page.setViewportSize({ width: 360, height: 720 });
   await page.emulateMedia({ colorScheme: "dark" });
+  // A hash-only goto can keep the Chased filter from the layouts above. Load a fresh page.
+  await page.goto("about:blank");
   await page.goto("#/orders?id=so-soon");
   await expect(page.getByTestId("order-chase")).toHaveText("Not chased yet.");
   await expect.poll(() => blockedReason(page, "order-chase-now")).toBe("");
@@ -246,6 +248,8 @@ test("recording a chase is visible and the chased list keeps open orders", async
   const chasedAt = chasePatches().map((item) => (item.body as { last_chased_at?: string }).last_chased_at);
   expect(chasedAt.every((value) => typeof value === "string" && value.length > 10)).toBe(true);
   await page.getByTestId("order-detail").getByRole("button", { name: "Orders" }).click();
+  await expect(page.getByTestId("order-detail")).toHaveCount(0);
+  await page.getByTestId("order-filter-awaiting_reply").click();
   await expect(page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-2" })).toHaveCount(0);
   await page.getByTestId("order-filter-chased").click();
   const chasedCard = page.getByTestId("order-row").filter({ hasText: "PO-FOLLOW-2" });
