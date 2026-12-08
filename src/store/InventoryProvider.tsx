@@ -7,7 +7,7 @@ import {
   validateEmployeeName,
   validateSupplier,
 } from "@/lib/inventory/catalog";
-import { createEmptyState, createId, postMovement, removeMaterial, saveMaterial, validateMovementText } from "@/lib/inventory/inventory";
+import { createEmptyState, createId, movementRemoteError, postMovement, removeMaterial, saveMaterial, validateMovementText } from "@/lib/inventory/inventory";
 import {
   deleteCategory,
   deleteMaterial,
@@ -21,7 +21,6 @@ import {
   clearNeedsRestock,
   flagNeedsRestock,
   markRestocked,
-  rememberOperator,
   replaceMaterialOffers,
   saveCommonItems,
   updateCategory,
@@ -30,7 +29,7 @@ import {
   updateMovementText,
   updateSupplier,
 } from "@/lib/inventory/remote";
-import { adjustPlacement, ensureIssueFitsLocation, notifyLocationRefresh, setPlacementRecord } from "@/lib/inventory/locationsRemote";
+import { notifyLocationRefresh } from "@/lib/inventory/locationsRemote";
 import { supabase } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import type {
@@ -247,34 +246,20 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         if (draft.stocktake && (typeof draft.countedQuantity !== "number" || !locationCode)) {
           return { ok: false, errors: { form: "A stocktake needs a cell and a counted quantity." } };
         }
-        if (locationCode && result.movement.type === "issue") {
-          const fit = await ensureIssueFitsLocation(result.movement.materialId, locationCode, result.movement.quantity);
-          if (!fit.ok) return { ok: false, errors: { quantity: fit.error } };
-        }
         const saved = await insertMovement(result.movement);
         if (!saved.ok) {
-          setPersistError(saved.error);
-          return { ok: false, errors: { form: saved.error } };
+          const errors = movementRemoteError(saved.error);
+          setPersistError(errors.quantity ?? errors.supplierCode ?? errors.form ?? saved.error);
+          return { ok: false, errors };
         }
-        if (locationCode && !draft.skipLocationAdjust) {
-          const adjusted = draft.stocktake
-            ? await setPlacementRecord({
-                materialId: result.movement.materialId,
-                locationCode,
-                quantity: draft.countedQuantity ?? 0,
-              })
-            : await adjustPlacement({
-                materialId: result.movement.materialId,
-                locationCode,
-                delta: result.movement.type === "issue" ? -result.movement.quantity : result.movement.quantity,
-              });
-          if (!adjusted.ok) setPersistError(`The movement was saved, but the cell quantity was not. ${adjusted.error}`);
-          notifyLocationRefresh();
-        }
-        const remembered = await rememberOperator(result.state.lastOperator);
-        if (!remembered.ok) setPersistError(`The movement was saved, but the operator was not remembered. ${remembered.error}`);
-        commit(result.state);
-        return { ok: true, movement: result.movement };
+        if (saved.movement.locationCode && saved.movement.placementMode !== "none") notifyLocationRefresh();
+        const current = stateRef.current;
+        commit({
+          ...current,
+          lastOperator: saved.movement.operator,
+          movements: [...current.movements.filter((item) => item.id !== saved.movement.id), saved.movement],
+        });
+        return { ok: true, movement: saved.movement };
       },
       saveMovementText: async (id, draft) => {
         const existing = stateRef.current.movements.find((movement) => movement.id === id);

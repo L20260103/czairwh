@@ -24,7 +24,7 @@ const MATERIAL_COLUMNS_LEGACY =
   "id, sku, cz_code, name_zh, name_en, category_id, unit, location, min_stock, active, note, created_at, specs";
 const RESTOCK_LOG_COLUMNS = "id, material_id, flagged_at, restocked_at";
 const MOVEMENT_COLUMNS =
-  "id, at, type, material_id, quantity, before_qty, after_qty, operator, job_number, recipient, supplier_id, reference, notes, location_code";
+  "id, at, type, material_id, quantity, before_qty, after_qty, operator, job_number, recipient, supplier_id, supplier_code, unit_price_ex_gst, placement_mode, placement_qty, po_number, reference, notes, location_code";
 const CATEGORY_COLUMNS = "id, name_zh, name_en, parent_id, sort_order, created_at";
 const SUPPLIER_COLUMNS = "id, name, contact, notes, updated_at";
 const OFFER_COLUMNS =
@@ -90,6 +90,16 @@ function asBoolean(value: unknown, label: string): boolean {
 function asMovementType(value: unknown): MovementType {
   if (value === "receipt" || value === "issue" || value === "return") return value;
   throw new Error("Shared inventory has a movement type that could not be read.");
+}
+
+function asOptionalNumber(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  return asNumber(value, "Unit price");
+}
+
+function asPlacementMode(value: unknown): "adjust" | "set" | "none" {
+  if (value === "set" || value === "none" || value === "adjust") return value;
+  return "adjust";
 }
 
 function mapCategory(value: unknown): Category {
@@ -198,6 +208,11 @@ function mapMovement(value: unknown): Movement {
     jobNumber: asOptionalString(row.job_number),
     recipient: asOptionalString(row.recipient),
     supplierId: row.supplier_id == null ? "" : asString(row.supplier_id, "Supplier"),
+    supplierCode: asOptionalString(row.supplier_code),
+    unitPriceExGst: asOptionalNumber(row.unit_price_ex_gst),
+    placementMode: asPlacementMode(row.placement_mode),
+    placementQty: asOptionalNumber(row.placement_qty),
+    poNumber: asOptionalString(row.po_number),
     reference: asOptionalString(row.reference),
     notes: asOptionalString(row.notes),
     locationCode: asOptionalString(row.location_code),
@@ -588,25 +603,38 @@ export async function deleteMaterial(id: string): Promise<{ ok: true } | RemoteF
   return { ok: true };
 }
 
-export async function insertMovement(movement: Movement): Promise<{ ok: true } | RemoteFailure> {
-  const { error } = await supabase.from("stock_movements").insert({
-    id: movement.id,
-    at: movement.at,
-    type: movement.type,
-    material_id: movement.materialId,
-    quantity: movement.quantity,
-    before_qty: movement.beforeQty,
-    after_qty: movement.afterQty,
-    operator: movement.operator,
-    job_number: movement.jobNumber,
-    recipient: movement.recipient,
-    supplier_id: movement.supplierId || null,
-    reference: movement.reference,
-    notes: movement.notes,
-    location_code: movement.locationCode || null,
-  });
+export async function insertMovement(movement: Movement): Promise<{ ok: true; movement: Movement } | RemoteFailure> {
+  const { data, error } = await supabase
+    .from("stock_movements")
+    .insert({
+      id: movement.id,
+      at: movement.at,
+      type: movement.type,
+      material_id: movement.materialId,
+      quantity: movement.quantity,
+      before_qty: movement.beforeQty,
+      after_qty: movement.afterQty,
+      operator: movement.operator,
+      job_number: movement.jobNumber,
+      recipient: movement.recipient,
+      supplier_id: movement.supplierId || null,
+      supplier_code: movement.supplierCode.trim() ? movement.supplierCode.trim() : null,
+      unit_price_ex_gst: movement.unitPriceExGst,
+      placement_mode: movement.placementMode,
+      placement_qty: movement.placementMode === "set" ? movement.placementQty : null,
+      po_number: movement.poNumber.trim() ? movement.poNumber.trim() : null,
+      reference: movement.reference,
+      notes: movement.notes,
+      location_code: movement.locationCode || null,
+    })
+    .select(MOVEMENT_COLUMNS)
+    .single();
   if (error) return failure(error, "Could not save this movement");
-  return { ok: true };
+  try {
+    return { ok: true, movement: mapMovement(data) };
+  } catch (caught) {
+    return { ok: false, error: caught instanceof Error ? caught.message : "The saved movement could not be read." };
+  }
 }
 
 /**

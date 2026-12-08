@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/common";
 import { MobileDisclosure } from "@/components/MobileDisclosure";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { displayStoredText, materialName, movementTypeLabel } from "@/lib/format";
 import { formatPricePair } from "@/lib/gst";
-import { defaultOperatorName, defaultRecipientName, preferredSupplierId } from "@/lib/inventory/catalog";
+import { cheapestSupplierOffer, defaultOperatorName, defaultRecipientName, formatOfferPriceInput, preferredSupplierId } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, toCents, validateMovement } from "@/lib/inventory/inventory";
 import type { Material, MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
@@ -45,7 +45,7 @@ export function CatalogueMovementDialog({
   onClose: () => void;
   onRecorded: (materialId: string) => void;
 }) {
-  const { state } = useInventory();
+  const { ready, state } = useInventory();
   const { record, submitting } = useRecordMovement();
   const [quantity, setQuantity] = useState(initialQuantity);
   const [operator, setOperator] = useState(() => defaultOperatorName(state.employees));
@@ -56,11 +56,28 @@ export function CatalogueMovementDialog({
     const preferred = preferredSupplierId(state.supplierProducts, material.id);
     return state.suppliers.some((supplier) => supplier.id === preferred) ? preferred : "none";
   });
+  const [supplierCode, setSupplierCode] = useState("");
+  const [unitPrice, setUnitPrice] = useState("");
   const [reference, setReference] = useState(initialReference);
   const [notes, setNotes] = useState("");
   const [locationCode, setLocationCode] = useState(lockedLocationCode ?? "");
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const offerPrefill = useRef<string | null>(null);
+  const offerKey = `${type}|${material.id}|${supplierId}`;
+
+  useEffect(() => {
+    if (!ready || offerPrefill.current === offerKey) return;
+    offerPrefill.current = offerKey;
+    if (type !== "receipt" || supplierId === "none") {
+      setSupplierCode("");
+      setUnitPrice("");
+      return;
+    }
+    const offer = cheapestSupplierOffer(state.supplierProducts, material.id, supplierId);
+    setSupplierCode(offer?.supplierCode ?? "");
+    setUnitPrice(offer ? formatOfferPriceInput(offer.priceExGst) : "");
+  }, [material.id, offerKey, ready, state.supplierProducts, supplierId, type]);
 
   const draft: MovementDraft = {
     type,
@@ -70,6 +87,8 @@ export function CatalogueMovementDialog({
     jobNumber,
     recipient,
     supplierId: type === "receipt" && supplierId !== "none" ? supplierId : "",
+    supplierCode: type === "receipt" && supplierId !== "none" ? supplierCode : "",
+    unitPrice: type === "receipt" && supplierId !== "none" ? unitPrice : "",
     reference,
     notes,
     locationCode: lockedLocationCode ?? locationCode,
@@ -90,9 +109,7 @@ export function CatalogueMovementDialog({
     return [
       { value: "none", label: suppliers.length === 0 ? "No suppliers yet" : "No supplier" },
       ...suppliers.map((supplier) => {
-        const offer = state.supplierProducts
-          .filter((item) => item.supplierId === supplier.id && item.materialId === material.id)
-          .sort((a, b) => a.priceExGst - b.priceExGst)[0];
+        const offer = cheapestSupplierOffer(state.supplierProducts, material.id, supplier.id);
         const label = offer
           ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatPricePair(offer.priceExGst)}`
           : supplier.name;
@@ -106,7 +123,7 @@ export function CatalogueMovementDialog({
     setSubmitted(true);
     if (submitting) return;
     if (!validation.ok) {
-      setSubmitError(errors.form ?? errors.quantity ?? errors.jobNumber ?? errors.operator ?? errors.recipient ?? null);
+      setSubmitError(errors.form ?? errors.quantity ?? errors.jobNumber ?? errors.operator ?? errors.recipient ?? errors.supplierCode ?? errors.unitPrice ?? null);
       return;
     }
     if (
@@ -120,7 +137,15 @@ export function CatalogueMovementDialog({
     const result = await record(draft);
     if (!result) return;
     if (!result.ok) {
-      setSubmitError(result.errors.form ?? result.errors.quantity ?? result.errors.jobNumber ?? result.errors.recipient ?? null);
+      setSubmitError(
+        result.errors.form ??
+          result.errors.quantity ??
+          result.errors.jobNumber ??
+          result.errors.recipient ??
+          result.errors.supplierCode ??
+          result.errors.unitPrice ??
+          null,
+      );
       return;
     }
     onRecorded(material.id);
@@ -209,6 +234,34 @@ export function CatalogueMovementDialog({
                 options={supplierOptions}
               />
             </FormField>
+          ) : null}
+
+          {type === "receipt" && supplierId !== "none" ? (
+            <>
+              <FormField label="Supplier code (optional)" htmlFor="catalogue-supplier-code" error={fieldError("supplierCode", supplierCode.trim().length > 0)}>
+                <Input
+                  id="catalogue-supplier-code"
+                  value={supplierCode}
+                  onChange={(event) => setSupplierCode(event.target.value)}
+                  placeholder="Supplier's own code"
+                  className="h-11"
+                  autoComplete="off"
+                  data-testid="receipt-supplier-code"
+                />
+              </FormField>
+              <FormField label="Unit price ex GST (optional)" htmlFor="catalogue-unit-price" error={fieldError("unitPrice", unitPrice.trim().length > 0)}>
+                <Input
+                  id="catalogue-unit-price"
+                  inputMode="decimal"
+                  value={unitPrice}
+                  onChange={(event) => setUnitPrice(event.target.value)}
+                  placeholder="e.g. 8.50"
+                  className="h-11 tabular-nums"
+                  autoComplete="off"
+                  data-testid="receipt-unit-price"
+                />
+              </FormField>
+            </>
           ) : null}
 
           {lockedLocationCode ? null : (

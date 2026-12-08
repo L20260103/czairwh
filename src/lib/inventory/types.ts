@@ -78,6 +78,16 @@ export interface Movement {
   notes: string;
   /** 记在仓库地图的哪个货位。空字符串表示没指定。 */
   locationCode: string;
+  /** Supplier's own code, stored on the movement and copied to supplier_products. */
+  supplierCode: string;
+  /** Unit price ex GST sent with a receipt. Null when the form left it blank. */
+  unitPriceExGst: number | null;
+  /** adjust changes the cell by the quantity. set writes placementQty. none leaves the cell alone. */
+  placementMode: "adjust" | "set" | "none";
+  /** Absolute cell quantity when placementMode is set. Null otherwise. */
+  placementQty: number | null;
+  /** Optional PO number. Empty when this movement does not record one. */
+  poNumber: string;
 }
 
 /** 流水 + 根据全部流水重新推算出的前后数量。 */
@@ -167,6 +177,12 @@ export interface MovementDraft {
    * 地图放入时，未上架库存和新增入库要合成一次货位写入，避免加两次。
    */
   skipLocationAdjust?: boolean;
+  /** Receipt only. Blank stays off the offer update. */
+  supplierCode?: string;
+  /** Receipt only. Blank means do not change the saved price. */
+  unitPrice?: string;
+  /** Optional. Empty stays null on the movement. */
+  poNumber?: string;
 }
 
 /** 物料表单的原始输入。 */

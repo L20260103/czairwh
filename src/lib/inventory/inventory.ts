@@ -34,6 +34,8 @@ export const MAX_LENGTH = {
   recipient: 40,
   reference: 80,
   notes: 200,
+  supplierCode: 80,
+  po: 80,
 };
 
 export function createEmptyState(): InventoryState {
@@ -326,6 +328,50 @@ function tooLong(value: string, max: number, label: string): string | null {
   return value.length > max ? `${label} cannot be longer than ${max} characters.` : null;
 }
 
+/** Blank is "do not send a price". A number is ex GST, at most two decimal places. */
+export function parseUnitPrice(input: string): { ok: true; value: number | null } | { ok: false; error: string } {
+  const text = input.trim();
+  if (!text) return { ok: true, value: null };
+  if (text.includes(",") || text.includes("，")) {
+    return { ok: false, error: "Use a decimal point, for example 8.50, not a comma." };
+  }
+  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(text)) {
+    return { ok: false, error: "Enter a unit price ex GST with at most 2 decimal places." };
+  }
+  const value = Number(text);
+  if (!Number.isFinite(value) || value < 0 || value > 999999.99) {
+    return { ok: false, error: "Unit price ex GST must be from 0 to 999999.99." };
+  }
+  return { ok: true, value };
+}
+
+/** How this insert should touch the shelf cell. The database applies it in the same transaction. */
+export function movementPlacement(
+  draft: MovementDraft,
+  locationCode: string,
+): { placementMode: "adjust" | "set" | "none"; placementQty: number | null } {
+  if (draft.skipLocationAdjust || !locationCode) return { placementMode: "none", placementQty: null };
+  if (draft.stocktake) {
+    return {
+      placementMode: "set",
+      placementQty: typeof draft.countedQuantity === "number" ? draft.countedQuantity : null,
+    };
+  }
+  return { placementMode: "adjust", placementQty: null };
+}
+
+/** Maps a database refusal onto the movement form. The database text wins over the browser check. */
+export function movementRemoteError(message: string): MovementErrors {
+  const text = message.trim();
+  const stock = text.match(/CZ_STOCK_SHORT:\s*([^（）\n]*)/);
+  const cell = text.match(/CZ_CELL_SHORT:\s*([^（）\n]*)/);
+  const offer = text.match(/CZ_OFFER:\s*([^（）\n]*)/);
+  if (stock?.[1]?.trim()) return { quantity: stock[1].trim() };
+  if (cell?.[1]?.trim()) return { quantity: cell[1].trim() };
+  if (offer?.[1]?.trim()) return { supplierCode: offer[1].trim() };
+  return { form: text };
+}
+
 interface NormalizedMovement {
   type: MovementType;
   materialId: string;
@@ -334,9 +380,12 @@ interface NormalizedMovement {
   jobNumber: string;
   recipient: string;
   supplierId: string;
+  supplierCode: string;
+  unitPriceExGst: number | null;
   reference: string;
   notes: string;
   locationCode: string;
+  poNumber: string;
 }
 
 /** 用于判断“重复提交”的指纹。 */
@@ -349,6 +398,8 @@ function movementFingerprint(m: NormalizedMovement): string {
     normalizeKey(m.jobNumber),
     m.recipient.toLowerCase(),
     m.supplierId,
+    m.supplierCode.toLowerCase(),
+    m.unitPriceExGst ?? "",
     m.reference.toLowerCase(),
     m.notes.toLowerCase(),
     m.locationCode,
@@ -388,13 +439,25 @@ export function validateMovement(
   const jobNumber = stocktake || type === "receipt" ? "" : normalizeText(draft.jobNumber);
   const recipient = stocktake || type === "receipt" ? "" : normalizeText(draft.recipient);
   const supplierId = type === "receipt" && !stocktake ? draft.supplierId.trim() : "";
+  const supplierCode = supplierId ? normalizeText(draft.supplierCode ?? "") : "";
   const reference = normalizeText(draft.reference);
   const notes = normalizeText(draft.notes);
   const locationCode = normalizeText(draft.locationCode ?? "");
+  const poNumber = normalizeText(draft.poNumber ?? "");
+  let unitPriceExGst: number | null = null;
 
   if (supplierId && !state.suppliers.some((supplier) => supplier.id === supplierId)) {
     errors.supplierId = "Choose a valid supplier.";
   }
+  if (supplierId) {
+    const price = parseUnitPrice(draft.unitPrice ?? "");
+    if (!price.ok) errors.unitPrice = price.error;
+    else unitPriceExGst = price.value;
+  }
+  const supplierCodeTooLong = tooLong(supplierCode, MAX_LENGTH.supplierCode, "Supplier code");
+  if (supplierCodeTooLong) errors.supplierCode = supplierCodeTooLong;
+  const poTooLong = tooLong(poNumber, MAX_LENGTH.po, "PO number");
+  if (poTooLong) errors.poNumber = poTooLong;
 
   if (!operator) errors.operator = "Enter an operator.";
   const operatorTooLong = tooLong(operator, MAX_LENGTH.operator, "Operator");
@@ -449,9 +512,12 @@ export function validateMovement(
     jobNumber,
     recipient,
     supplierId,
+    supplierCode,
+    unitPriceExGst,
     reference,
     notes,
     locationCode,
+    poNumber,
   };
   const atMs = Date.parse(at);
   if (!Number.isFinite(atMs)) return { ok: false, errors: { form: "The posting time is not valid." } };
@@ -527,6 +593,7 @@ export function postMovement(
   const result = validateMovement(state, draft, meta.at);
   if (!result.ok) return result;
   const v = result.value;
+  const placement = movementPlacement(draft, v.locationCode);
   const movement: Movement = {
     id: meta.id,
     at: meta.at,
@@ -539,6 +606,11 @@ export function postMovement(
     jobNumber: v.jobNumber,
     recipient: v.recipient,
     supplierId: v.supplierId,
+    supplierCode: v.supplierCode,
+    unitPriceExGst: v.unitPriceExGst,
+    placementMode: placement.placementMode,
+    placementQty: placement.placementQty,
+    poNumber: v.poNumber,
     reference: v.reference,
     notes: v.notes,
     locationCode: v.locationCode,

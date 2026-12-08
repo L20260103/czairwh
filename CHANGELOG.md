@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- Saving a receipt, issue, or return is one insert. The database sets the quantity before and after, updates the supplier offer and the shelf cell, and remembers the operator. A receipt can record the supplier code and the unit price ex GST, filled in from the current offer. Older stock, names, prices, and movements are left as they are.
 - A chased order that is still awaiting a reply moves to Chased and leaves Awaiting reply. Marking it confirmed, partial, delivered, or cancelled takes it off Chased. One tap records one chase. The button says Chase recorded and ignores another tap for a short moment.
 - Partial is a status for an order that was only partly delivered, such as a backorder. Mark partial sets that status. Mark delivered remains when the rest arrives. Partial has its own filter and is not listed under Awaiting reply, Confirmed, or Chased. The status check now allows `partial`. No existing order rows are changed.
 - Record a chase stores the time and adds one to the chase count. The order shows that on the detail and on the card, and a short confirmation appears. On a phone the action buttons sit above the bottom bar, so the tap reaches Record a chase.
