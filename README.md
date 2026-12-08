@@ -107,7 +107,7 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | `suppliers` | `id`, `name`, `contact`, `notes` |
 | `materials` | `id`, `sku`, `cz_code`, `name_en`, `category_id`, `unit`, `location`, `min_stock`, `active`, `specs`, `needs_restock` |
 | `supplier_products` | supplier code, name, `price_ex_gst`, currency `AUD` |
-| `stock_movements` | type, quantity, before and after, operator, job, recipient, supplier, reference, notes |
+| `stock_movements` | type, quantity, before and after, operator, job, recipient, supplier, supplier code, unit price ex GST, placement mode, placement quantity, PO number, reference, notes, location |
 | `restock_log` | when a material was flagged or restocked |
 | `employees` | name, active, sort |
 | `app_settings` | `last_operator`, `common_items` |
@@ -119,6 +119,10 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | `tool_checkouts` | tool name, employee, checked out at, optional job, returned at, note, operator. These rows are not materials and do not change stock. |
 
 Row level security is on. `anon` and `authenticated` can read and write these tables. That is the current open policy. `supabase/authenticated-only.sql` is the later lock-down and must not be run until login exists.
+
+One insert into `stock_movements` is the stock book. A before-insert trigger locks that material, sets `before_qty` from the latest `after_qty` (0 when the material has no movements), and sets `after_qty` from the quantity. A receipt or a return adds. An issue subtracts, and is refused when the result would be negative. Figures sent by the browser are replaced. An after-insert trigger, in the same transaction, does three more things. A receipt that names a supplier updates `supplier_products` for that material, supplier, and supplier code (or adds one link when no code was entered). When `location_code` is set and `placement_mode` is `adjust`, the shelf cell gains the quantity for a receipt or return and loses it for an issue. `set` writes `placement_qty` onto the cell, which is how a stocktake records the count. `none` leaves the cell alone. A missing `placement_mode` is the same as `none`, so the previous app does not move the cell twice. The current app sends `adjust`, `set`, or `none` on every insert. A stock-count write-down is an issue with an empty job and recipient and the reference `Stocktake out` or `盘点出库`. A cell that lands on 0 is removed. A cell that would go negative refuses the whole insert. The trigger also stores the operator on `app_settings.last_operator`. Supplier code and price stay on `supplier_products`. They are not written into `materials.specs`. `materials.needs_restock` and `restock_log` are not part of this insert. Old movement rows are not rewritten. The new checks on the new columns are `NOT VALID`.
+
+The movement page can record a supplier code and a unit price ex GST on a receipt. Those fields start from the supplier's current offer. The database is what gets stored.
 
 The SKU and the CZ code are the same value, shaped `CZ` plus digits (`CZ00001`). A new material gets the next code from `materials_cz_code_seq`. Search matches that code, the English name, the Chinese name, and a supplier barcode. Several words match in any order, and `-`, `&`, `/`, and parentheses stay part of the word. The inventory list still opens on materials that have had a movement.
 
@@ -154,5 +158,5 @@ Phone and app follow One UI: a large title in the viewing area, filled cards at 
 - The site is empty or shows a load error: the Supabase project is unreachable, or a required column from `supabase/migrations` has not been applied.
 - A scan does nothing on the N60B: Scan Setting is still in keyboard mode, or the broadcast action and key do not match Scanner settings.
 - The install is blocked: unknown apps are not allowed for the app that opened the APK.
-- An issue is refused: the job is blank, the recipient is blank, or the quantity is above the quantity on hand.
+- An issue is refused: the job is blank, the recipient is blank, the quantity is above the quantity on hand, or the chosen cell does not hold that much. The database message is the one shown.
 - Phone screenshots in CI use the in-memory fixture. They are not the live catalogue.

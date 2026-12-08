@@ -9,8 +9,8 @@ type RecordResult = { ok: true; movement: Movement } | { ok: false; errors: Move
 
 /**
  * 出入库页和目录上的入库 / 出库 / 退库共用这一条。
- * 正数数量、出库为负的库存影响、before_qty / after_qty、类型值都在 postMovement 里算好再写入。
- * 这里只负责防连点和成功 / 失败提示，不再写第二套流水。
+ * The database sets before and after, the supplier offer, the shelf cell, and the last operator.
+ * This hook only blocks a double tap and shows the saved row.
  */
 export function useRecordMovement() {
   const { postMovement } = useInventory();

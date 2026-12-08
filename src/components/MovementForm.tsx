@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { FormField } from "@/components/common";
 import { MobileDisclosure } from "@/components/MobileDisclosure";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { displayStoredText, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
 import { formatPricePair } from "@/lib/gst";
-import { defaultOperatorName, defaultRecipientName, supplierCodesByMaterial } from "@/lib/inventory/catalog";
+import { cheapestSupplierOffer, defaultOperatorName, defaultRecipientName, formatOfferPriceInput, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { resolveScan } from "@/lib/inventory/scan";
@@ -40,7 +40,7 @@ export function MovementForm({
   unknownMaterial: boolean;
   onMaterialChange: (materialId: string) => void;
 }) {
-  const { state } = useInventory();
+  const { ready, state } = useInventory();
   const { record, submitting } = useRecordMovement();
   const initialMaterialExists = state.materials.some((m) => m.id === initialMaterialId);
   const [type, setType] = useState<MovementType>(initialType);
@@ -51,11 +51,28 @@ export function MovementForm({
   const [jobNumber, setJobNumber] = useState("");
   const [recipient, setRecipient] = useState(defaultRecipientName);
   const [supplierId, setSupplierId] = useState("none");
+  const [supplierCode, setSupplierCode] = useState("");
+  const [unitPrice, setUnitPrice] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [locationCode, setLocationCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const offerPrefill = useRef<string | null>(null);
+  const offerKey = `${type}|${materialId}|${supplierId}`;
+
+  useEffect(() => {
+    if (!ready || offerPrefill.current === offerKey) return;
+    offerPrefill.current = offerKey;
+    if (type !== "receipt" || supplierId === "none" || !materialId) {
+      setSupplierCode("");
+      setUnitPrice("");
+      return;
+    }
+    const offer = cheapestSupplierOffer(state.supplierProducts, materialId, supplierId);
+    setSupplierCode(offer?.supplierCode ?? "");
+    setUnitPrice(offer ? formatOfferPriceInput(offer.priceExGst) : "");
+  }, [materialId, offerKey, ready, state.supplierProducts, supplierId, type]);
 
   useEffect(() => {
     function onHardware(event: Event) {
@@ -94,6 +111,8 @@ export function MovementForm({
     jobNumber,
     recipient,
     supplierId: type === "receipt" && supplierId !== "none" ? supplierId : "",
+    supplierCode: type === "receipt" && supplierId !== "none" ? supplierCode : "",
+    unitPrice: type === "receipt" && supplierId !== "none" ? unitPrice : "",
     reference,
     notes,
     locationCode,
@@ -130,13 +149,21 @@ export function MovementForm({
     setSubmitted(true);
     if (submitting) return;
     if (!validation.ok) {
-      setSubmitError(errors.form ?? errors.recipient ?? null);
+      setSubmitError(errors.form ?? errors.recipient ?? errors.supplierCode ?? errors.unitPrice ?? null);
       return;
     }
     const result = await record(draft);
     if (!result) return;
     if (!result.ok) {
-      setSubmitError(result.errors.form ?? result.errors.quantity ?? result.errors.jobNumber ?? result.errors.recipient ?? null);
+      setSubmitError(
+        result.errors.form ??
+          result.errors.quantity ??
+          result.errors.jobNumber ??
+          result.errors.recipient ??
+          result.errors.supplierCode ??
+          result.errors.unitPrice ??
+          null,
+      );
       return;
     }
     setSubmitError(null);
@@ -332,7 +359,10 @@ export function MovementForm({
           ) : null}
 
           {type === "receipt" ? (
-            <MobileDisclosure title="Reference and supplier" forceOpen={!!(fieldError("reference") || fieldError("supplierId"))}>
+            <MobileDisclosure
+              title="Reference and supplier"
+              forceOpen={!!(fieldError("reference") || fieldError("supplierId") || fieldError("supplierCode") || fieldError("unitPrice"))}
+            >
               <div className="grid gap-4">
                 <FormField label="Reference (optional)" htmlFor="reference" error={fieldError("reference")}>
                   <Input
@@ -353,9 +383,7 @@ export function MovementForm({
                     options={[
                       { value: "none", label: state.suppliers.length === 0 ? "No suppliers yet" : "No supplier" },
                       ...state.suppliers.map((supplier) => {
-                        const offer = state.supplierProducts
-                          .filter((item) => item.supplierId === supplier.id && item.materialId === materialId)
-                          .sort((a, b) => a.priceExGst - b.priceExGst)[0];
+                        const offer = cheapestSupplierOffer(state.supplierProducts, materialId, supplier.id);
                         const label = offer
                           ? `${supplier.name}${offer.supplierCode ? ` · ${offer.supplierCode}` : ""} · ${formatPricePair(offer.priceExGst)}`
                           : supplier.name;
@@ -364,6 +392,33 @@ export function MovementForm({
                     ]}
                   />
                 </FormField>
+                {supplierId !== "none" ? (
+                  <>
+                    <FormField label="Supplier code (optional)" htmlFor="receipt-supplier-code" error={fieldError("supplierCode", supplierCode.trim().length > 0)}>
+                      <Input
+                        id="receipt-supplier-code"
+                        value={supplierCode}
+                        onChange={(event) => setSupplierCode(event.target.value)}
+                        placeholder="Supplier's own code"
+                        className="h-11"
+                        autoComplete="off"
+                        data-testid="receipt-supplier-code"
+                      />
+                    </FormField>
+                    <FormField label="Unit price ex GST (optional)" htmlFor="receipt-unit-price" error={fieldError("unitPrice", unitPrice.trim().length > 0)}>
+                      <Input
+                        id="receipt-unit-price"
+                        inputMode="decimal"
+                        value={unitPrice}
+                        onChange={(event) => setUnitPrice(event.target.value)}
+                        placeholder="e.g. 8.50"
+                        className="h-11 tabular-nums"
+                        autoComplete="off"
+                        data-testid="receipt-unit-price"
+                      />
+                    </FormField>
+                  </>
+                ) : null}
               </div>
             </MobileDisclosure>
           ) : null}

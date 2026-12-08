@@ -553,6 +553,31 @@ export async function mockSupabase(
       const row = (tables.tool_checkouts as Record<string, unknown>[]).find((item) => item.id === id);
       if (row) Object.assign(row, body);
     }
+    if (table === "stock_movements" && method === "POST" && body) {
+      if (body.notes === "reject-cell") {
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({
+            code: "P0001",
+            message: "CZ_CELL_SHORT: This cell only has 1. That is too much to issue.",
+          }),
+        });
+        return;
+      }
+      const row = { ...body };
+      if (body.notes === "db-balance") {
+        row.before_qty = 70;
+        row.after_qty = 72;
+      }
+      (tables.stock_movements as Record<string, unknown>[]).push(row);
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify(row),
+      });
+      return;
+    }
     await route.fulfill({
       status: 201,
       contentType: "application/json",

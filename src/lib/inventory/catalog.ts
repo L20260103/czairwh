@@ -267,6 +267,35 @@ export function validateOffers(
   return { ok: true, value };
 }
 
+/** Lowest ex-GST offer for this material and supplier. Used to prefill a receipt. */
+export function cheapestSupplierOffer(
+  products: readonly SupplierProduct[],
+  materialId: string,
+  supplierId: string,
+): SupplierProduct | null {
+  const matches = products.filter((product) => product.materialId === materialId && product.supplierId === supplierId);
+  if (matches.length === 0) return null;
+  return (
+    matches
+      .slice()
+      .sort(
+        (a, b) =>
+          a.priceExGst - b.priceExGst || a.supplierCode.localeCompare(b.supplierCode) || a.id.localeCompare(b.id),
+      )[0] ?? null
+  );
+}
+
+/** Price field text. Whole dollars stay without a decimal. */
+export function formatOfferPriceInput(value: number): string {
+  if (!Number.isFinite(value)) return "";
+  const cents = Math.round(Math.abs(value) * 100);
+  const whole = Math.trunc(cents / 100);
+  const frac = cents % 100;
+  if (frac === 0) return String(whole);
+  if (frac % 10 === 0) return `${whole}.${frac / 10}`;
+  return `${whole}.${String(frac).padStart(2, "0")}`;
+}
+
 /** 入库时优先带上的供应商：这条物料最低报价的那一家。没有报价时返回空字符串。 */
 export function preferredSupplierId(products: SupplierProduct[], materialId: string): string {
   return cheapestOffers(products, materialId)[0]?.supplierId ?? "";
