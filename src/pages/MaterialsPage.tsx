@@ -22,6 +22,7 @@ import { joinMeta, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { branchUsesCategories, buildComparison, buildSupplierTree, findSupplierNode } from "@/lib/inventory/supplierTree";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
+import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { queryCatalogue } from "@/lib/inventory/remote";
 import { queueLabels } from "@/pages/LabelsPage";
@@ -274,7 +275,7 @@ export function MaterialsPage() {
     if (!comparison) return [];
     const needle = queryParam.trim().toLowerCase();
     if (!needle) return comparison.rows;
-    return comparison.rows.filter((row) => row.haystack.includes(needle));
+    return comparison.rows.filter((row) => textHasAllWords(row.haystack, needle));
   }, [comparison, queryParam]);
   const pageCount = Math.max(1, Math.ceil(total / CATALOGUE_PAGE_SIZE));
   const start = total === 0 ? 0 : (page - 1) * CATALOGUE_PAGE_SIZE + 1;

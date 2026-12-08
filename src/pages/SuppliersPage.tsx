@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ExGstPrice } from "@/components/ExGstPrice";
 import { joinMeta, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
+import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { Category, Material, Supplier, SupplierProduct } from "@/lib/inventory/types";
 import { useAppLayout } from "@/lib/layout";
@@ -155,7 +156,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
     return rows
       .filter((row) => {
         if (categoryIds && (!row.material || !categoryIds.has(row.material.categoryId))) return false;
-        return q ? row.haystack.includes(q) : true;
+        return textHasAllWords(row.haystack, q);
       })
       .sort((a, b) => {
         const byName = a.productName.localeCompare(b.productName, "zh");
@@ -410,6 +411,7 @@ function buildProductRows(
         material?.sku ?? "",
         material?.czCode ?? "",
         material?.nameEn ?? "",
+        material?.nameZh ?? "",
         material ? specSearchText(material.specs) : "",
       ]
         .join(" ")

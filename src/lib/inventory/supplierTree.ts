@@ -338,7 +338,7 @@ export function buildComparison(
     const signature = specSignature(material);
     const label = comparisonLabel(material);
     const row = rows.get(signature) ?? { id: signature, size: label, haystack: label.toLowerCase(), cells: new Map() };
-    row.haystack = `${row.haystack} ${material.sku} ${material.czCode} ${material.nameEn}`.toLowerCase();
+    row.haystack = `${row.haystack} ${material.sku} ${material.czCode} ${material.nameEn} ${material.nameZh}`.toLowerCase();
     rows.set(signature, row);
     const insulation = typeof material.specs?.insulation === "string" ? material.specs.insulation.trim() : "";
     for (const offer of mine) {

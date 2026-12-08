@@ -394,8 +394,22 @@ function tableFrom(url: URL): string {
   return parts[parts.length - 1] ?? "";
 }
 
+export interface CatalogueFixture {
+  id: string;
+  sku: string;
+  name_en: string;
+  name_zh?: string;
+  /** Defaults to active. Inactive rows stay out of search. */
+  active?: boolean;
+  /** Supplier barcode. No stock movement is added. */
+  supplier_code?: string;
+}
+
 /** Answers Supabase from memory. Nothing is sent to the live project. */
-export async function mockSupabase(page: Page, options?: { extraMaterials?: number; delayOffsetMs?: number }) {
+export async function mockSupabase(
+  page: Page,
+  options?: { extraMaterials?: number; delayOffsetMs?: number; catalogue?: CatalogueFixture[] },
+) {
   const writes: string[] = [];
   const payloads: { method: string; table: string; body: unknown }[] = [];
   const tables = structuredClone(seedTables);
@@ -409,6 +423,37 @@ export async function mockSupabase(page: Page, options?: { extraMaterials?: numb
       notes: "",
       updated_at: now,
     });
+  }
+  for (const item of options?.catalogue ?? []) {
+    (tables.materials as Record<string, unknown>[]).push({
+      id: item.id,
+      sku: item.sku,
+      cz_code: item.sku,
+      name_zh: item.name_zh ?? "",
+      name_en: item.name_en,
+      category_id: "c2",
+      unit: "piece",
+      location: "",
+      min_stock: 0,
+      active: item.active !== false,
+      note: "",
+      created_at: now,
+      specs: {},
+      needs_restock: false,
+    });
+    if (item.supplier_code) {
+      (tables.supplier_products as Record<string, unknown>[]).push({
+        id: `offer-${item.id}`,
+        material_id: item.id,
+        supplier_id: "s1",
+        supplier_code: item.supplier_code,
+        supplier_product_name: item.name_en,
+        price_ex_gst: 1,
+        currency: "AUD",
+        notes: "",
+        updated_at: now,
+      });
+    }
   }
   for (let index = 0; index < extra; index += 1) {
     const number = index + 1;

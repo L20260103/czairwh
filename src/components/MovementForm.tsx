@@ -13,6 +13,7 @@ import { displayStoredText, joinMeta, locationText, materialName, movementTypeLa
 import { formatPricePair } from "@/lib/gst";
 import { cheapestSupplierOffer, defaultOperatorName, defaultRecipientName, formatOfferPriceInput, supplierCodesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
+import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { resolveScan } from "@/lib/inventory/scan";
 import { specSearchText } from "@/lib/inventory/specs";
 import type { MovementDraft, MovementErrors, MovementType } from "@/lib/inventory/types";
@@ -135,11 +136,10 @@ export function MovementForm({
     return state.materials
       .filter((m) => m.active || m.id === materialId)
       .filter((m) =>
-        q
-          ? `${m.sku} ${m.czCode} ${m.nameEn} ${locationText(m.location)} ${specSearchText(m.specs)} ${supplierCodes.get(m.id) ?? ""}`
-              .toLowerCase()
-              .includes(q)
-          : true,
+        textHasAllWords(
+          [m.sku, m.czCode, m.nameEn, m.nameZh, locationText(m.location), specSearchText(m.specs), supplierCodes.get(m.id) ?? ""].join(" "),
+          q,
+        ),
       )
       .slice(0, 12);
   }, [materialId, materialQuery, state.materials, supplierCodes]);

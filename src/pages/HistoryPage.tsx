@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { locationText, materialName } from "@/lib/format";
 import { categoryPath, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
+import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { specSearchText } from "@/lib/inventory/specs";
 import { movementsNewestFirst } from "@/lib/inventory/inventory";
 import type { MovementType } from "@/lib/inventory/types";
@@ -50,24 +51,25 @@ export function HistoryPage() {
         return false;
       if (!q) return true;
       const material = materialById.get(row.materialId);
-      return [
-        material?.sku,
-        material?.czCode,
-        material?.nameEn,
-        material ? locationText(material.location) : "",
-        material ? categoryPath(state.categories, material.categoryId) : "",
-        material ? specSearchText(material.specs) : "",
-        material ? supplierCodes.get(material.id) ?? "" : "",
-        row.supplierId ? supplierName(state.suppliers, row.supplierId) : "",
-        row.operator,
-        row.jobNumber,
-        row.recipient,
-        row.reference,
-        row.notes,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
+      return textHasAllWords(
+        [
+          material?.sku,
+          material?.czCode,
+          material?.nameEn,
+          material?.nameZh,
+          material ? locationText(material.location) : "",
+          material ? categoryPath(state.categories, material.categoryId) : "",
+          material ? specSearchText(material.specs) : "",
+          material ? supplierCodes.get(material.id) ?? "" : "",
+          row.supplierId ? supplierName(state.suppliers, row.supplierId) : "",
+          row.operator,
+          row.jobNumber,
+          row.recipient,
+          row.reference,
+          row.notes,
+        ].join(" "),
+        query,
+      );
     });
   }, [job, materialId, query, state, supplierCodes, type]);
 

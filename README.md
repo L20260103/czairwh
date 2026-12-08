@@ -48,7 +48,7 @@ The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Pr
 | Low stock | Materials flagged Needs restock, with history of the flag. |
 | Reorder | Suggested reorder for consumables that are under the minimum. |
 | Warehouse map | Cells, quantities, and notes. The emergency exit label stays fully visible, including on a phone. Bay M is under Pipe Area and above G. S4 is left of S1. G, H, and M have four levels. K1-2 and K2-2 are one wide cell for 100mm black pipe. K1-3 notes two Daikin FBA85BVMA units. L level 3 is one wide cell for grilles. L1-1 notes the Profix electrical materials. I1-1 stays the recycling bin. A receipt from a cell can set the supplier. |
-| Inventory | Materials that have had a movement. |
+| Inventory | Materials that have had a movement. The search box, and the search in the top bar, also find any active material that has never been stocked. |
 | History | Movements, with filters. Text fields can be corrected later. The quantity is not rewritten. |
 | Orders | One place for orders sent and receipts. The selected segment is marked by a pill that sits on that half. Orders Sent follows supplier orders. Record a chase stores the time, adds one to the chase count, and the button says so. A second tap in the next moment does not record another chase. Chased lists orders that have been chased and are still awaiting a reply. They leave Awaiting reply. Marking an order confirmed, partial, delivered, or cancelled takes it off Chased. Partial is an order that was only partly delivered. It has its own list, and Mark delivered is there when the rest arrives. Partial orders are not listed under Awaiting reply, Confirmed, or Chased. On a phone the filter chips scroll in one row, and the action buttons sit above the bottom bar. Receipts is the history of goods that arrived. An old receipts address opens the Receipts segment. |
 | Services | Spare parts received from manufacturers. Not warehouse stock. |
@@ -124,7 +124,7 @@ One insert into `stock_movements` is the stock book. A before-insert trigger loc
 
 The movement page can record a supplier code and a unit price ex GST on a receipt. Those fields start from the supplier's current offer. The database is what gets stored.
 
-The SKU and the CZ code are the same value, shaped `CZ` plus digits (`CZ00001`). A new material gets the next code from `materials_cz_code_seq`. Search matches that code and a supplier's own code.
+The SKU and the CZ code are the same value, shaped `CZ` plus digits (`CZ00001`). A new material gets the next code from `materials_cz_code_seq`. Search matches that code, the English name, the Chinese name, and a supplier barcode. Several words match in any order, and `-`, `&`, `/`, and parentheses stay part of the word. The inventory list still opens on materials that have had a movement.
 
 ## Develop
 

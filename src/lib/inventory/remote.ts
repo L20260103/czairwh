@@ -1,4 +1,4 @@
-import { catalogueSearchPlan, CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
+import { catalogueSearchPlan, CATALOGUE_PAGE_SIZE, postgrestIlike } from "@/lib/inventory/catalogueSearch";
 import { createId, MAX_LENGTH } from "@/lib/inventory/inventory";
 import type {
   Category,
@@ -867,7 +867,7 @@ function compareSkuId(a: { sku: string; id: string }, b: { sku: string; id: stri
 
 async function supplierCodeMaterialIds(patterns: string[]): Promise<string[]> {
   if (patterns.length === 0) return [];
-  const filter = patterns.map((pattern) => `supplier_code.ilike.${pattern}`).join(",");
+  const filter = patterns.map((pattern) => postgrestIlike("supplier_code", pattern)).join(",");
   const { data, error } = await supabase.from("supplier_products").select("material_id").or(filter).limit(80);
   if (error || !data) return [];
   const ids = new Set<string>();
