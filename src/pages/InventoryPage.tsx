@@ -14,6 +14,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { displayLocation, displayStoredText, joinMeta, locationText, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds, supplierCodesByMaterial } from "@/lib/inventory/catalog";
+import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { specSearchText, specSummary } from "@/lib/inventory/specs";
 import {
   consumableCategoryIds,
@@ -51,11 +52,13 @@ export function InventoryPage() {
   const onHand = useMemo(() => onHandCentsByMaterial(state), [state]);
   const stockedIds = useMemo(() => stockedMaterialIds(state), [state]);
   const consumableIds = useMemo(() => consumableCategoryIds(state.categories), [state.categories]);
-  // 默认只看仓库里真正入过库的物料。库存用到 0 的仍留下；纯目录货要打开「显示全部物料」才出现。
-  const universe = useMemo(
-    () => (showAll ? state.materials : state.materials.filter((material) => stockedIds.has(material.id))),
-    [showAll, state.materials, stockedIds],
-  );
+  const q = query.trim().toLowerCase();
+  // 默认只看入过库的物料。搜索时包含全部在用物料，没入过库的也能被名字、SKU 或条码找到。
+  const universe = useMemo(() => {
+    if (showAll) return state.materials;
+    if (q) return state.materials.filter((material) => material.active || stockedIds.has(material.id));
+    return state.materials.filter((material) => stockedIds.has(material.id));
+  }, [q, showAll, state.materials, stockedIds]);
   const locations = useMemo(
     () => ["all", ...new Set(universe.map((m) => locationText(m.location)))],
     [universe],
@@ -75,13 +78,21 @@ export function InventoryPage() {
         stocked: stockedIds.has(material.id),
         consumable: consumableIds.has(material.categoryId),
         qty: fromCents(onHand.get(material.id) ?? 0),
-        haystack:
-          `${material.sku} ${material.czCode} ${material.nameEn} ${supplierCodes.get(material.id) ?? ""} ${categoryPath(state.categories, material.categoryId)} ${locationText(material.location)} ${material.note} ${specSearchText(material.specs)}`.toLowerCase(),
+        haystack: [
+          material.sku,
+          material.czCode,
+          material.nameEn,
+          material.nameZh,
+          supplierCodes.get(material.id) ?? "",
+          categoryPath(state.categories, material.categoryId),
+          locationText(material.location),
+          material.note,
+          specSearchText(material.specs),
+        ].join(" "),
       })),
     [consumableIds, onHand, state.categories, stockedIds, supplierCodes, universe],
   );
 
-  const q = query.trim().toLowerCase();
   const rows = useMemo(
     () =>
       indexed
@@ -92,7 +103,7 @@ export function InventoryPage() {
             (lowOnly && reorderShortfall(material.minStock, qty, stocked, consumable) <= 0)
           )
             return false;
-          return q ? haystack.includes(q) : true;
+          return textHasAllWords(haystack, query);
         })
         .sort((a, b) => {
           // 需要补货的安装耗材排前面，其余按 SKU。非耗材和没入过库的不按缺货排。
@@ -101,7 +112,7 @@ export function InventoryPage() {
           if (rankA !== rankB) return rankA - rankB;
           return a.material.sku.localeCompare(b.material.sku);
         }),
-    [categoryIds, indexed, location, lowOnly, q],
+    [categoryIds, indexed, location, lowOnly, query],
   );
   const [visibleLimit, showMore] = useVisibleLimit(`${q}|${category}|${location}|${lowOnly}|${showAll}`);
   const visibleRows = rows.length > visibleLimit ? rows.slice(0, visibleLimit) : rows;

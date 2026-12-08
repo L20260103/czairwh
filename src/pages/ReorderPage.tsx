@@ -10,6 +10,7 @@ import { ExGstPrice } from "@/components/ExGstPrice";
 import { displayStoredText, joinMeta, locationText, materialName } from "@/lib/format";
 import { categoryPath, cheapestOffers, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getReorderSuggestions } from "@/lib/inventory/inventory";
+import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { specSearchText } from "@/lib/inventory/specs";
 import { getUnit } from "@/lib/inventory/units";
 import { Link } from "@/lib/router";
@@ -37,9 +38,17 @@ export function ReorderPage() {
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? suggestions.filter((item) =>
-        `${item.material.sku} ${item.material.czCode} ${item.material.nameEn} ${supplierCodes.get(item.material.id) ?? ""} ${specSearchText(item.material.specs)}`
-          .toLowerCase()
-          .includes(needle),
+        textHasAllWords(
+          [
+            item.material.sku,
+            item.material.czCode,
+            item.material.nameEn,
+            item.material.nameZh,
+            supplierCodes.get(item.material.id) ?? "",
+            specSearchText(item.material.specs),
+          ].join(" "),
+          needle,
+        ),
       )
     : suggestions;
 
