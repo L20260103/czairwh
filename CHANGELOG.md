@@ -4,8 +4,10 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- A chased order that is still awaiting a reply moves to Chased and leaves Awaiting reply. Marking it confirmed, partial, delivered, or cancelled takes it off Chased. One tap records one chase. The button says Chase recorded and ignores another tap for a short moment.
+- Partial is a status for an order that was only partly delivered, such as a backorder. Mark partial sets that status. Mark delivered remains when the rest arrives. Partial has its own filter and is not listed under Awaiting reply, Confirmed, or Chased. The status check now allows `partial`. No existing order rows are changed.
 - Record a chase stores the time and adds one to the chase count. The order shows that on the detail and on the card, and a short confirmation appears. On a phone the action buttons sit above the bottom bar, so the tap reaches Record a chase.
-- Orders has a Chased filter next to Awaiting reply, Confirmed, Delivered, and All. It lists orders that have been chased and are not delivered or cancelled. Those orders still show under Awaiting reply or Confirmed.
+- Orders has a Chased filter. Recording a chase stores the time and the count on the order, and the phone action buttons sit above the bottom bar.
 - A purchase-order receipt has its own Location field. The card shows a LOCATION section after the packing slip, and only when a location was entered. Shelf locations are not written in the packing slip note. Nothing is added to stock.
 - The emulator smoke stays a manual Actions run. Pull request checks are Docs and Phone.
 

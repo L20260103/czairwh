@@ -1,4 +1,4 @@
-export type SupplierOrderStatus = "awaiting_reply" | "confirmed" | "delivered" | "cancelled";
+export type SupplierOrderStatus = "awaiting_reply" | "confirmed" | "partial" | "delivered" | "cancelled";
 
 export interface SupplierOrder {
   id: string;
@@ -52,7 +52,7 @@ export interface SupplierOrderErrors {
   createdBy?: string;
 }
 
-const STATUSES: SupplierOrderStatus[] = ["awaiting_reply", "confirmed", "delivered", "cancelled"];
+const STATUSES: SupplierOrderStatus[] = ["awaiting_reply", "confirmed", "partial", "delivered", "cancelled"];
 
 export function isSupplierOrderStatus(value: string): value is SupplierOrderStatus {
   return STATUSES.includes(value as SupplierOrderStatus);
@@ -61,6 +61,7 @@ export function isSupplierOrderStatus(value: string): value is SupplierOrderStat
 export function statusLabel(status: SupplierOrderStatus): string {
   if (status === "awaiting_reply") return "Awaiting reply";
   if (status === "confirmed") return "Confirmed";
+  if (status === "partial") return "Partial";
   if (status === "delivered") return "Delivered";
   return "Cancelled";
 }
@@ -260,18 +261,18 @@ export function isDueSoon(order: SupplierOrder, now = new Date()): boolean {
 export type OrderListFilter = SupplierOrderStatus | "chased" | "all";
 
 /**
- * Chased is a follow-up list, not a status.
- * An open order with a recorded chase stays under Awaiting reply or Confirmed too.
- * Delivered and cancelled orders are left out.
+ * Chased is only for an order that was chased and is still awaiting a reply.
+ * Marking it confirmed, partial, delivered, or cancelled takes it off this list.
  */
 export function isOpenChased(order: SupplierOrder): boolean {
-  if (order.status === "delivered" || order.status === "cancelled") return false;
+  if (order.status !== "awaiting_reply") return false;
   return order.chaseCount > 0 || order.lastChasedAt.trim() !== "";
 }
 
 export function orderMatchesFilter(order: SupplierOrder, filter: OrderListFilter): boolean {
   if (filter === "all") return true;
   if (filter === "chased") return isOpenChased(order);
+  if (filter === "awaiting_reply") return order.status === "awaiting_reply" && !isOpenChased(order);
   return order.status === filter;
 }
 
@@ -295,8 +296,9 @@ export function chaseSummary(order: SupplierOrder): string {
 const STATUS_RANK: Record<SupplierOrderStatus, number> = {
   awaiting_reply: 0,
   confirmed: 1,
-  delivered: 2,
-  cancelled: 3,
+  partial: 2,
+  delivered: 3,
+  cancelled: 4,
 };
 
 export function compareOrders(a: SupplierOrder, b: SupplierOrder): number {

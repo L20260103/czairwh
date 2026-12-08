@@ -44,6 +44,8 @@ import { useInventory } from "@/store/InventoryProvider";
 
 type PendingAction = "" | "chase" | "status";
 
+const CHASE_COOLDOWN_MS = 1600;
+
 function useWideScreen(): boolean {
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -82,9 +84,14 @@ function OrdersSent() {
   const [formOpen, setFormOpen] = useState(params.get("new") === "1");
   const [editing, setEditing] = useState<SupplierOrder | null>(null);
   const [pending, setPending] = useState<PendingAction>("");
+  const [chaseSaved, setChaseSaved] = useState(false);
   const ordersRef = useRef(orders);
   const pendingRef = useRef(false);
+  const chaseLockedUntil = useRef(0);
+  const chaseTimer = useRef(0);
   ordersRef.current = orders;
+
+  useEffect(() => () => window.clearTimeout(chaseTimer.current), []);
 
   async function reload() {
     const loaded = await listSupplierOrders();
@@ -138,10 +145,27 @@ function OrdersSent() {
     }
   }
 
+  function releaseChaseLock() {
+    window.clearTimeout(chaseTimer.current);
+    const remaining = chaseLockedUntil.current - Date.now();
+    if (remaining <= 0) {
+      if (!pendingRef.current) setPending("");
+      setChaseSaved(false);
+      return;
+    }
+    chaseTimer.current = window.setTimeout(() => {
+      chaseLockedUntil.current = 0;
+      if (!pendingRef.current) setPending("");
+      setChaseSaved(false);
+    }, remaining);
+  }
+
   async function chase(order: SupplierOrder) {
-    if (pendingRef.current) return;
+    if (pendingRef.current || Date.now() < chaseLockedUntil.current) return;
     pendingRef.current = true;
+    chaseLockedUntil.current = Date.now() + CHASE_COOLDOWN_MS;
     setPending("chase");
+    setChaseSaved(false);
     setError("");
     try {
       const current = ordersRef.current.find((item) => item.id === order.id) ?? order;
@@ -150,15 +174,17 @@ function OrdersSent() {
         lastChasedAt: new Date().toISOString(),
       });
       if (!saved.ok) {
+        chaseLockedUntil.current = 0;
         setError(saved.error);
         toast.error(saved.error);
         return;
       }
+      setChaseSaved(true);
       toast.success("Chase recorded");
       await reload();
     } finally {
       pendingRef.current = false;
-      setPending("");
+      releaseChaseLock();
     }
   }
 
@@ -192,9 +218,10 @@ function OrdersSent() {
             setFormOpen(true);
           }}
           onStatus={(status) => void setStatus(selected, status)}
-          onChase={() => void chase(selected)}
-          pending={pending}
-          error={error}
+        onChase={() => void chase(selected)}
+        pending={pending}
+        chaseSaved={chaseSaved}
+        error={error}
         />
         {form}
       </>
@@ -222,13 +249,14 @@ function OrdersSent() {
           </div>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="order-filters mb-4" data-testid="order-filters">
         {(
           [
             ["awaiting_reply", "Awaiting reply"],
-            ["confirmed", "Confirmed"],
-            ["delivered", "Delivered"],
             ["chased", "Chased"],
+            ["confirmed", "Confirmed"],
+            ["partial", "Partial"],
+            ["delivered", "Delivered"],
             ["all", "All"],
           ] as const
         ).map(([id, label]) => (
@@ -281,6 +309,7 @@ function groupOrders(rows: SupplierOrder[], now = new Date()): { label: string; 
     { label: "Due soon", orders: dueSoon },
     { label: "Awaiting reply", orders: rest.filter((order) => order.status === "awaiting_reply").sort(byDue) },
     { label: "Confirmed", orders: rest.filter((order) => order.status === "confirmed").sort(byDue) },
+    { label: "Partial", orders: rest.filter((order) => order.status === "partial").sort(byDue) },
     { label: "Delivered", orders: rest.filter((order) => order.status === "delivered") },
     { label: "Cancelled", orders: rest.filter((order) => order.status === "cancelled") },
   ];
@@ -309,14 +338,17 @@ function OrderActions({
   onStatus,
   onChase,
   pending,
+  chaseSaved,
 }: {
   order: SupplierOrder;
   onStatus: (status: SupplierOrderStatus) => void;
   onChase?: () => void;
   pending: PendingAction;
+  chaseSaved: boolean;
 }) {
   if (order.status === "delivered" || order.status === "cancelled") return null;
   const locked = pending !== "";
+  const openForPartial = order.status === "awaiting_reply" || order.status === "confirmed";
   return (
     <>
       {order.status === "awaiting_reply" ? (
@@ -324,12 +356,17 @@ function OrderActions({
           Mark confirmed
         </Button>
       ) : null}
+      {openForPartial ? (
+        <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" disabled={locked} onClick={onStatus.bind(null, "partial")} data-testid="order-partial">
+          Mark partial
+        </Button>
+      ) : null}
       <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" disabled={locked} onClick={onStatus.bind(null, "delivered")} data-testid="order-deliver">
         Mark delivered
       </Button>
       {onChase ? (
         <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" disabled={locked} onClick={onChase} data-testid="order-chase-now">
-          {pending === "chase" ? "Recording…" : "Record a chase"}
+          {pending === "chase" ? (chaseSaved ? "Chase recorded" : "Recording…") : "Record a chase"}
         </Button>
       ) : null}
       <Button type="button" variant="destructive" className="h-11 rounded-full px-4" disabled={locked} onClick={onStatus.bind(null, "cancelled")} data-testid="order-cancel">
@@ -390,6 +427,7 @@ function OrderDetail({
   onStatus,
   onChase,
   pending,
+  chaseSaved,
   error,
 }: {
   order: SupplierOrder;
@@ -399,12 +437,13 @@ function OrderDetail({
   onStatus: (status: SupplierOrderStatus) => void;
   onChase: () => void;
   pending: PendingAction;
+  chaseSaved: boolean;
   error: string;
 }) {
   const [more, setMore] = useState(false);
   const name = supplier || order.supplierEmail || "No supplier";
   return (
-    <div data-testid="order-detail" className="mx-auto grid w-full max-w-2xl gap-4 max-md:pb-36">
+    <div data-testid="order-detail" className="mx-auto grid w-full max-w-2xl gap-4 max-md:pb-48">
       <Button type="button" variant="outline" className="h-11 w-fit rounded-full bg-white px-3" onClick={onBack}>
         <ChevronLeft className="size-4" />
         Orders
@@ -461,7 +500,7 @@ function OrderDetail({
               {error}
             </p>
           ) : null}
-          <OrderActions order={order} onStatus={onStatus} onChase={onChase} pending={pending} />
+          <OrderActions order={order} onStatus={onStatus} onChase={onChase} pending={pending} chaseSaved={chaseSaved} />
           <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-4" disabled={pending !== ""} onClick={onEdit} data-testid="order-edit">
             Edit
           </Button>

@@ -63,23 +63,31 @@ test("overdue means the required delivery has passed and the order is still open
   assert.equal(isDeliveryOverdue(cancelled, now), false);
 });
 
-test("a recorded chase stays on the chased list until the order is closed", () => {
+test("a chased order moves to Chased until it is confirmed, partial, delivered, or cancelled", () => {
   const chased = order({ chaseCount: 2, lastChasedAt: "2026-12-02T00:00:00.000Z", status: "awaiting_reply" });
   const confirmed = order({ chaseCount: 1, lastChasedAt: "2026-12-03T00:00:00.000Z", status: "confirmed" });
   const fresh = order({ chaseCount: 0, lastChasedAt: "", status: "awaiting_reply" });
+  const partial = order({ chaseCount: 3, lastChasedAt: "2026-12-04T00:00:00.000Z", status: "partial" });
   const delivered = order({ chaseCount: 4, lastChasedAt: "2026-12-02T00:00:00.000Z", status: "delivered" });
   const cancelled = order({ chaseCount: 1, lastChasedAt: "2026-12-02T00:00:00.000Z", status: "cancelled" });
   assert.equal(isOpenChased(chased), true);
-  assert.equal(isOpenChased(confirmed), true);
+  assert.equal(isOpenChased(confirmed), false);
   assert.equal(isOpenChased(fresh), false);
+  assert.equal(isOpenChased(partial), false);
   assert.equal(isOpenChased(delivered), false);
   assert.equal(isOpenChased(cancelled), false);
   assert.equal(orderMatchesFilter(chased, "chased"), true);
-  assert.equal(orderMatchesFilter(chased, "awaiting_reply"), true);
-  assert.equal(orderMatchesFilter(confirmed, "chased"), true);
+  assert.equal(orderMatchesFilter(chased, "awaiting_reply"), false);
+  assert.equal(orderMatchesFilter(chased, "confirmed"), false);
+  assert.equal(orderMatchesFilter(confirmed, "chased"), false);
   assert.equal(orderMatchesFilter(confirmed, "confirmed"), true);
   assert.equal(orderMatchesFilter(fresh, "chased"), false);
   assert.equal(orderMatchesFilter(fresh, "awaiting_reply"), true);
+  assert.equal(orderMatchesFilter(partial, "partial"), true);
+  assert.equal(orderMatchesFilter(partial, "chased"), false);
+  assert.equal(orderMatchesFilter(partial, "awaiting_reply"), false);
+  assert.equal(orderMatchesFilter(partial, "confirmed"), false);
+  assert.equal(orderMatchesFilter(partial, "all"), true);
   assert.equal(orderMatchesFilter(delivered, "chased"), false);
   assert.equal(orderMatchesFilter(delivered, "delivered"), true);
   assert.equal(orderMatchesFilter(cancelled, "all"), true);
@@ -88,6 +96,8 @@ test("a recorded chase stays on the chased list until the order is closed", () =
   assert.equal(chaseCardLine(chased), "Chased 2 times · 2 Dec, 11:00");
   assert.equal(chaseSummary(chased), "Chased 2 times. Last chased 2 Dec, 11:00.");
   assert.equal(chaseCardLine(delivered), "Chased 4 times · 2 Dec, 11:00");
+  const now = new Date("2026-12-08T00:00:00.000Z");
+  assert.equal(isDeliveryOverdue(order({ status: "partial", requiredDeliveryAt: "2026-12-07T03:00:00.000Z" }), now), true);
 });
 
 test("overdue awaiting replies sort ahead of later ones", () => {
