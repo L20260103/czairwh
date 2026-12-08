@@ -2,11 +2,13 @@
 -- Does not drop tables or columns, does not remove specs keys, and does not update existing
 -- stock, names, SKUs, prices, movements, shelf rows, offers, or app_settings.
 -- materials.needs_restock and restock_log are left alone.
--- Existing stock_movements checks (job length, fields by type, return recipient) are not changed.
--- New checks are NOT VALID, so old rows are not scanned.
--- Apply this only when the app that posts movements no longer calls the shelf and operator writes
--- itself. The previous app still does those writes after insert, and placement_mode defaults to
--- adjust, so applying it earlier counts the shelf quantity twice.
+-- job length and the return-recipient check are not changed.
+-- stock_movements_fields_by_type is replaced NOT VALID with the same rules, plus Stocktake out
+-- as well as 盘点出库 for a stock-count write-down. Existing rows are not scanned or rewritten.
+-- New checks are NOT VALID.
+-- placement_mode defaults to null. Null means do not change the shelf cell, so the previous app
+-- can keep posting movements while this is live. The new app sends adjust, set, or none.
+-- last_operator is still written. A second write from the previous app is the same value.
 
 -- Confirmed empty before the index is created. Stops rather than merging or deleting rows.
 do $$
@@ -32,7 +34,7 @@ alter table public.stock_movements
   add column if not exists po_number text;
 
 alter table public.stock_movements
-  alter column placement_mode set default 'adjust';
+  alter column placement_mode drop default;
 
 do $$
 begin
@@ -104,12 +106,57 @@ begin
   end if;
 end $$;
 
+-- Same rules as the live check, and a stock-count write-down may say Stocktake out or 盘点出库.
+-- NOT VALID skips the rows already stored. Replacing the check does not update those rows.
+do $$
+declare
+  v_def text;
+begin
+  select pg_get_constraintdef(oid)
+  into v_def
+  from pg_constraint
+  where conname = 'stock_movements_fields_by_type'
+    and conrelid = 'public.stock_movements'::regclass;
+
+  if v_def is null or position('Stocktake out' in v_def) = 0 then
+    alter table public.stock_movements drop constraint if exists stock_movements_fields_by_type;
+    alter table public.stock_movements
+      add constraint stock_movements_fields_by_type
+      check (
+        (
+          type = 'receipt'
+          and job_number = ''
+          and recipient = ''
+        )
+        or (
+          type = 'issue'
+          and reference in ('盘点出库', 'Stocktake out')
+          and job_number = ''
+          and recipient = ''
+        )
+        or (
+          type = 'issue'
+          and char_length(btrim(job_number)) > 0
+          and char_length(btrim(recipient)) > 0
+        )
+        or (
+          type = 'return'
+          and char_length(btrim(job_number)) > 0
+        )
+      )
+      not valid;
+  end if;
+end $$;
+
+comment on constraint stock_movements_fields_by_type on public.stock_movements is
+  'A receipt has no job or recipient. An issue needs a job and a recipient, unless it is a stock-count write-down (盘点出库 or Stocktake out) with both empty. A return needs a job. NOT VALID so existing rows stay as stored.';
+
 comment on column public.stock_movements.supplier_code is
   'Supplier code typed on a receipt. Null when none was entered. Older rows stay null. Not stored on materials.specs.';
 comment on column public.stock_movements.unit_price_ex_gst is
   'Unit price ex GST typed on a receipt. Null when none was entered. Offer prices stay on supplier_products.';
 comment on column public.stock_movements.placement_mode is
-  'adjust changes the shelf cell by the movement quantity. set writes placement_qty onto the cell. none leaves the cell alone. Default adjust applies only to new inserts that omit it.';
+  'Null and none leave the shelf cell alone. adjust changes it by the movement quantity. set writes placement_qty onto the cell. The column has no default, so an insert that omits it does not move the cell.';
 comment on column public.stock_movements.placement_qty is
   'Absolute shelf quantity for placement_mode set, including 0. The movement quantity stays the stock delta. Null on older rows.';
 comment on column public.stock_movements.po_number is
@@ -138,9 +185,6 @@ begin
   end if;
   if new.po_number is not null then
     new.po_number := nullif(btrim(new.po_number), '');
-  end if;
-  if new.placement_mode is null then
-    new.placement_mode := 'adjust';
   end if;
 
   select movement.after_qty
@@ -288,7 +332,7 @@ begin
 
   if new.location_code is not null
     and btrim(new.location_code) <> ''
-    and new.placement_mode is distinct from 'none'
+    and new.placement_mode in ('adjust', 'set')
   then
     select placement.id, placement.quantity
     into v_id, v_qty

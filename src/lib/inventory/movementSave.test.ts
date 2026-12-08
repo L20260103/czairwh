@@ -144,6 +144,36 @@ test("a stocktake still stores the stock delta and sets the cell to the count", 
   assert.equal(posted.movement.supplierId, "");
 });
 
+test("a stocktake write-down keeps an empty job and recipient and the Stocktake out reference", () => {
+  const state = { ...createEmptyState(), materials: [material], movements: [receipt(5)] };
+  const posted = postMovement(
+    state,
+    {
+      type: "issue",
+      materialId: "m1",
+      quantity: "2",
+      operator: "Jack Li",
+      jobNumber: "should-be-cleared",
+      recipient: "should-be-cleared",
+      supplierId: "s1",
+      reference: "Stocktake out",
+      notes: "",
+      locationCode: "A1-1",
+      stocktake: true,
+      countedQuantity: 3,
+    },
+    { id: "mv-write-down", at: "2026-12-08T02:00:00.000Z" },
+  );
+  assert.equal(posted.ok, true);
+  if (!posted.ok) return;
+  assert.equal(posted.movement.type, "issue");
+  assert.equal(posted.movement.reference, "Stocktake out");
+  assert.equal(posted.movement.jobNumber, "");
+  assert.equal(posted.movement.recipient, "");
+  assert.equal(posted.movement.supplierId, "");
+  assert.equal(posted.movement.afterQty, 3);
+});
+
 test("skipping the shelf leaves placement_mode none", () => {
   assert.deepEqual(movementPlacement({ type: "receipt", materialId: "m1", quantity: "1", operator: "", jobNumber: "", recipient: "", supplierId: "", reference: "", notes: "", locationCode: "A1-1", skipLocationAdjust: true }, "A1-1"), {
     placementMode: "none",

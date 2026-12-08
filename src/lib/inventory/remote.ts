@@ -99,7 +99,7 @@ function asOptionalNumber(value: unknown): number | null {
 
 function asPlacementMode(value: unknown): "adjust" | "set" | "none" {
   if (value === "set" || value === "none" || value === "adjust") return value;
-  return "adjust";
+  return "none";
 }
 
 function mapCategory(value: unknown): Category {
