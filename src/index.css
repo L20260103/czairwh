@@ -139,6 +139,9 @@
   }
   body {
     @apply text-foreground;
+  }
+  body,
+  .app-frame-mask {
     background-color: #e8f4fb;
     background-image:
       linear-gradient(118deg, transparent 0%, transparent 40%, rgba(255, 255, 255, 0.72) 49%, transparent 58%, transparent 100%),
@@ -149,6 +152,22 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Desktop card is inset from the viewport. The sticky header starts at that inset,
+   so without this mask a scrolled row paints in the gap above the search bar. */
+.app-frame-mask {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .app-frame-mask {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--app-frame-inset);
+    margin-top: calc(-1 * var(--app-frame-inset));
   }
 }
 

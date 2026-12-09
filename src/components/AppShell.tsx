@@ -653,9 +653,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className={cn("min-w-0 lg:rounded-r-[24px] lg:rounded-l-none", drilled || compactTitle ? "max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))]" : "max-lg:pt-[env(safe-area-inset-top)]")}>
+          {/* Covers the desktop frame above the sticky header so scrolled rows cannot sit in that gap. */}
+          <div aria-hidden className="app-frame-mask" />
           <header
             ref={headerRef}
-            className="sticky z-30 border-b border-[#eef3f7] bg-white/95 backdrop-blur-md max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-blur-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
+            className="sticky z-30 border-b border-[#eef3f7] bg-white max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-blur-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
           >
             <div className={cn("flex h-14 items-center gap-1 px-2 lg:hidden", !drilled && !compactTitle && "max-lg:hidden")}>
               {drilled ? (
