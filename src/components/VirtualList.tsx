@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import { cn } from "@/lib/utils";
 
-const GAP = 12;
+const GAP = 0;
 
 /**
  * Windowed list for the phone and the opened fold.

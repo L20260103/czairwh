@@ -332,8 +332,9 @@ export function MaterialsPage() {
                   onScan={openDetail}
                   clearOnScan
                   ariaLabel="Scan or search products"
+                  placeholder="Search SKU, name or barcode"
                   testId="catalogue-search"
-                  className="min-w-0 flex-1"
+                  className="min-w-0 flex-1 lg:max-w-sm"
                 />
                 <Button type="button" className="size-11 shrink-0 px-0" aria-label="Add material" onClick={() => setEditing("new")}>
                   <Plus className="size-5" />
@@ -345,14 +346,20 @@ export function MaterialsPage() {
               </div>
             }
             mobileActions={(openFilters) => (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={cn("oui-chip min-w-0 max-w-full", (selectedNode || selectedCategory) && "oui-chip-on")} onClick={() => setTreeOpen(true)}>
-                  <span className="truncate">
-                    {selectedNode ? selectedNode.label : selectedCategory ? categoryPath(state.categories, selectedCategory.id) : "All suppliers"}
-                  </span>
-                </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex h-12 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5" role="group" aria-label="Catalogue filters">
+                  <button type="button" className={cn("h-11 min-w-11 rounded-[8px] px-3 text-[13px] font-medium", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
+                    All
+                  </button>
+                  <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")}>
+                    In stock
+                  </FilterToggle>
+                  <FilterToggle pressed={consumableOnly} onClick={() => setParam("consumable", consumableOnly ? "" : "1")}>
+                    Consumables
+                  </FilterToggle>
+                </div>
                 <button type="button" className={cn("oui-chip", filtersActive && "oui-chip-on")} onClick={openFilters}>
-                  Filters{filtersActive ? " · On" : ""}
+                  Filters
                 </button>
               </div>
             )}
@@ -370,16 +377,21 @@ export function MaterialsPage() {
                   <FilterToggle pressed={compareOn} onClick={() => setParam("compare", compareOn ? "" : "1")} testId="compare-prices">
                     Compare prices
                   </FilterToggle>
+                  <div className="inline-flex h-12 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5">
+                  <button type="button" className={cn("h-11 min-w-11 rounded-[8px] px-3 text-[13px]", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
+                    All
+                  </button>
                   <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")} testId="filter-stock">
-                    In stock only
+                    In stock
                   </FilterToggle>
                   <FilterToggle
                     pressed={consumableOnly}
                     onClick={() => setParam("consumable", consumableOnly ? "" : "1")}
                     testId="filter-consumable"
                   >
-                    Consumables only
+                    Consumables
                   </FilterToggle>
+                  </div>
                   {filtersActive ? (
                     <button
                       type="button"
@@ -613,7 +625,7 @@ function FilterToggle({
 }: {
   pressed: boolean;
   onClick: () => void;
-  testId: string;
+  testId?: string;
   children: string;
 }) {
   return (
@@ -623,8 +635,8 @@ function FilterToggle({
       data-testid={testId}
       onClick={onClick}
       className={cn(
-        "h-11 rounded-lg border px-3 text-sm",
-        pressed ? "border-transparent bg-white font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "border-transparent bg-transparent text-[#1d1d1f]",
+        "h-11 min-w-11 rounded-[7px] px-3 text-[13px] font-medium",
+        pressed ? "bg-white font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-[#1d1d1f]",
       )}
     >
       {children}

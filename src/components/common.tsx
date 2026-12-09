@@ -57,9 +57,6 @@ export function PageHeader({
   return (
     <div className="mb-5 max-lg:mb-0">
       <h1 className="text-[32px] font-bold tracking-[-0.03em] text-[#1d1d1f] max-lg:sr-only">{title}</h1>
-      <div className="max-lg:hidden">
-        <PageBreadcrumb current={title} />
-      </div>
       {children ? (
         <div className={`mt-2 max-w-3xl text-sm leading-6 text-muted-foreground ${descriptionClassName ?? ""}`}>
           {children}
