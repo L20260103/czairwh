@@ -3,16 +3,16 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The wrapper stays overflow: visible. overflow-x: auto makes it a scrollport in
- * this browser even with overflow-y: clip, and the sticky header then uses that
- * box as its offset, which paints the column titles over the first rows.
+ * Sideways scroll stays on the table. overflow-y is clip so the column titles
+ * still stick to the page, not to this box. Do not set overflow on the document:
+ * overflow-x clip makes this browser clip vertical scrolling too.
  */
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
       data-sticky-scroll="unclipped"
-      className="relative w-full min-w-0 touch-pan-y overflow-visible"
+      className="relative w-full min-w-0 touch-pan-y overflow-x-auto overflow-y-clip"
     >
       <table data-slot="table" className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>

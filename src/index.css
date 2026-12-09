@@ -159,10 +159,6 @@
   inside main, so the toolbar and the column titles sat on the first rows and the
   gap under the real top bar showed the rows. Cards with overflow: hidden do the same.
 */
-html {
-  overflow-x: clip;
-  overflow-y: visible;
-}
 .app-shell,
 .app-frame,
 .app-column,
@@ -197,7 +193,7 @@ html {
 }
 .app-sticky-head {
   position: sticky;
-  top: calc(var(--app-header-offset, 0px) + var(--sticky-toolbar-height, 0px) - 2px);
+  top: calc(var(--app-header-offset, 0px) + var(--sticky-toolbar-height, 0px));
   z-index: 10;
   background-color: #fff;
 }
@@ -245,7 +241,7 @@ html {
     min-height: 100dvh;
     max-width: 100%;
     overflow-x: clip;
-    overflow-y: visible;
+    overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;

@@ -287,12 +287,130 @@ export function MaterialsPage() {
         subtitle={`${countFormat.format(comparison ? comparisonRows.length : total)} ${(comparison ? comparisonRows.length : total) === 1 ? "product" : "products"}`}
       />
 
+      <StickySearch
+        filtersActive={filtersActive}
+        search={
+          <div className="relative min-w-0 lg:hidden">
+            <Search className="pointer-events-none absolute top-3.5 left-3 z-10 size-4 text-[#86868b]" aria-hidden />
+            <ScanSearchField
+              id="catalogue-search"
+              value={searchInput}
+              onChange={setSearchInput}
+              materials={state.materials}
+              offers={state.supplierProducts}
+              onScan={openDetail}
+              clearOnScan
+              ariaLabel="Scan or search products"
+              placeholder="Search SKU, name or barcode"
+              testId="catalogue-search"
+              className="min-w-0"
+              inputClassName="h-11 rounded-xl border-transparent bg-[rgba(118,118,128,0.12)] pr-12 pl-9 shadow-none"
+            />
+            <button
+              type="button"
+              className="absolute top-0 right-0 z-10 grid size-11 place-items-center text-[#6e6e73]"
+              aria-label="Scan"
+              onClick={() => window.dispatchEvent(new Event("cz-open-scan"))}
+            >
+              <ScanLine className="size-5" strokeWidth={1.75} />
+            </button>
+          </div>
+        }
+        mobileActions={(openFilters) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex h-12 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5" role="group" aria-label="Catalogue filters">
+              <button type="button" className={cn("h-11 min-w-11 rounded-[8px] px-3 text-[13px] font-medium", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
+                All
+              </button>
+              <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")}>
+                In stock
+              </FilterToggle>
+              <FilterToggle pressed={consumableOnly} onClick={() => setParam("consumable", consumableOnly ? "" : "1")}>
+                Consumables
+              </FilterToggle>
+            </div>
+            <button type="button" className="h-11 px-2 text-[13px] font-medium text-[#0071e3]" onClick={openFilters}>
+              Filters
+            </button>
+          </div>
+        )}
+        filters={() => (
+          <div className="grid min-w-0 gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex h-12 items-center rounded-[9px] bg-[rgba(0,0,0,0.06)] p-0.5 lg:h-8">
+              <button type="button" className={cn("h-11 min-w-11 rounded-[7px] px-3 text-[13px] lg:h-7 lg:min-w-0", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
+                All
+              </button>
+              <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")} testId="filter-stock" className="lg:h-7 lg:min-w-0">
+                In stock
+              </FilterToggle>
+              <FilterToggle
+                pressed={consumableOnly}
+                onClick={() => setParam("consumable", consumableOnly ? "" : "1")}
+                testId="filter-consumable"
+                className="lg:h-7 lg:min-w-0"
+              >
+                Consumables
+              </FilterToggle>
+              </div>
+              <FilterToggle
+                pressed={compareOn}
+                onClick={() => setParam("compare", compareOn ? "" : "1")}
+                testId="compare-prices"
+                className="h-11 rounded-full bg-white px-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:h-8"
+              >
+                Compare prices
+              </FilterToggle>
+              <div className="w-full sm:w-56 xl:hidden">
+                <OptionSelect
+                  label="Supplier"
+                  value={supplierOptions.some((option) => option.value === (supplierId || "all")) ? supplierId || "all" : "all"}
+                  onChange={(value) => setParam("supplier", value === "all" ? "" : value)}
+                  options={supplierOptions}
+                />
+              </div>
+              <span className="hidden min-w-2 flex-1 lg:block" />
+              <Button type="button" variant="outline" className="hidden size-8 shrink-0 rounded-full bg-white px-0 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:inline-flex" aria-label="Print labels" onClick={printLabels}>
+                <Printer className="size-4" />
+              </Button>
+              <Button type="button" className="hidden h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold lg:inline-flex" aria-label="Add material" onClick={() => setEditing("new")}>
+                <Plus className="size-3.5" />
+                Add
+              </Button>
+              {filtersActive ? (
+                <button
+                  type="button"
+                  className="h-11 px-1 text-sm text-[#0071e3]"
+                  onClick={() => {
+                    writtenQuery.current = "";
+                    setSearchInput("");
+                    replaceSearchParams((nextParams) => {
+                      nextParams.delete("q");
+                      nextParams.delete("category");
+                      nextParams.delete("branch");
+                      nextParams.delete("type");
+                      nextParams.delete("supplier");
+                      nextParams.delete("stock");
+                      nextParams.delete("consumable");
+                      nextParams.delete("compare");
+                      nextParams.delete("page");
+                    });
+                  }}
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+          </div>
+        )}
+      />
+
       <div className="xl:grid xl:grid-cols-[212px_minmax(0,1fr)] xl:items-start xl:gap-3.5">
         <aside
           className="mb-4 hidden min-w-0 overflow-x-hidden overflow-y-auto rounded-2xl bg-white p-2 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] xl:sticky xl:z-20 xl:mb-0 xl:block"
           style={{
-            top: "calc(var(--app-header-offset, 0px) + 0.75rem)",
-            maxHeight: "calc(100dvh - var(--app-header-offset, 0px) - 1.5rem)",
+            top: "calc(var(--app-header-offset, 0px) + var(--sticky-toolbar-height, 0px) + 0.75rem)",
+            maxHeight: "calc(100dvh - var(--app-header-offset, 0px) - var(--sticky-toolbar-height, 0px) - 1.5rem)",
           }}
         >
           <p className="mt-1 mb-1 px-2 text-[11px] font-semibold tracking-[0.06em] text-[#86868b] uppercase">Suppliers</p>
@@ -319,123 +437,6 @@ export function MaterialsPage() {
               </div>
             </SheetContent>
           </Sheet>
-          <StickySearch
-            filtersActive={filtersActive}
-            search={
-              <div className="relative min-w-0 lg:hidden">
-                <Search className="pointer-events-none absolute top-3.5 left-3 z-10 size-4 text-[#86868b]" aria-hidden />
-                <ScanSearchField
-                  id="catalogue-search"
-                  value={searchInput}
-                  onChange={setSearchInput}
-                  materials={state.materials}
-                  offers={state.supplierProducts}
-                  onScan={openDetail}
-                  clearOnScan
-                  ariaLabel="Scan or search products"
-                  placeholder="Search SKU, name or barcode"
-                  testId="catalogue-search"
-                  className="min-w-0"
-                  inputClassName="h-11 rounded-xl border-transparent bg-[rgba(118,118,128,0.12)] pr-12 pl-9 shadow-none"
-                />
-                <button
-                  type="button"
-                  className="absolute top-0 right-0 z-10 grid size-11 place-items-center text-[#6e6e73]"
-                  aria-label="Scan"
-                  onClick={() => window.dispatchEvent(new Event("cz-open-scan"))}
-                >
-                  <ScanLine className="size-5" strokeWidth={1.75} />
-                </button>
-              </div>
-            }
-            mobileActions={(openFilters) => (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex h-12 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5" role="group" aria-label="Catalogue filters">
-                  <button type="button" className={cn("h-11 min-w-11 rounded-[8px] px-3 text-[13px] font-medium", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
-                    All
-                  </button>
-                  <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")}>
-                    In stock
-                  </FilterToggle>
-                  <FilterToggle pressed={consumableOnly} onClick={() => setParam("consumable", consumableOnly ? "" : "1")}>
-                    Consumables
-                  </FilterToggle>
-                </div>
-                <button type="button" className="h-11 px-2 text-[13px] font-medium text-[#0071e3]" onClick={openFilters}>
-                  Filters
-                </button>
-              </div>
-            )}
-            filters={() => (
-              <div className="grid min-w-0 gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex h-12 items-center rounded-[9px] bg-[rgba(0,0,0,0.06)] p-0.5 lg:h-8">
-                  <button type="button" className={cn("h-11 min-w-11 rounded-[7px] px-3 text-[13px] lg:h-7 lg:min-w-0", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
-                    All
-                  </button>
-                  <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")} testId="filter-stock" className="lg:h-7 lg:min-w-0">
-                    In stock
-                  </FilterToggle>
-                  <FilterToggle
-                    pressed={consumableOnly}
-                    onClick={() => setParam("consumable", consumableOnly ? "" : "1")}
-                    testId="filter-consumable"
-                    className="lg:h-7 lg:min-w-0"
-                  >
-                    Consumables
-                  </FilterToggle>
-                  </div>
-                  <FilterToggle
-                    pressed={compareOn}
-                    onClick={() => setParam("compare", compareOn ? "" : "1")}
-                    testId="compare-prices"
-                    className="h-11 rounded-full bg-white px-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:h-8"
-                  >
-                    Compare prices
-                  </FilterToggle>
-                  <div className="w-full sm:w-56 xl:hidden">
-                    <OptionSelect
-                      label="Supplier"
-                      value={supplierOptions.some((option) => option.value === (supplierId || "all")) ? supplierId || "all" : "all"}
-                      onChange={(value) => setParam("supplier", value === "all" ? "" : value)}
-                      options={supplierOptions}
-                    />
-                  </div>
-                  <span className="hidden min-w-2 flex-1 lg:block" />
-                  <Button type="button" variant="outline" className="hidden size-8 shrink-0 rounded-full bg-white px-0 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:inline-flex" aria-label="Print labels" onClick={printLabels}>
-                    <Printer className="size-4" />
-                  </Button>
-                  <Button type="button" className="hidden h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold lg:inline-flex" aria-label="Add material" onClick={() => setEditing("new")}>
-                    <Plus className="size-3.5" />
-                    Add
-                  </Button>
-                  {filtersActive ? (
-                    <button
-                      type="button"
-                      className="h-11 px-1 text-sm text-[#0071e3]"
-                      onClick={() => {
-                        writtenQuery.current = "";
-                        setSearchInput("");
-                        replaceSearchParams((nextParams) => {
-                          nextParams.delete("q");
-                          nextParams.delete("category");
-                          nextParams.delete("branch");
-                          nextParams.delete("type");
-                          nextParams.delete("supplier");
-                          nextParams.delete("stock");
-                          nextParams.delete("consumable");
-                          nextParams.delete("compare");
-                          nextParams.delete("page");
-                        });
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            )}
-          />
 
           {layout === "desktop" || error ? (
             <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
