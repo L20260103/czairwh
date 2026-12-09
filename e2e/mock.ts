@@ -416,6 +416,8 @@ export interface CatalogueFixture {
   active?: boolean;
   /** Supplier barcode. No stock movement is added. */
   supplier_code?: string;
+  /** Stored unit. Defaults to piece. An unknown value must still load. */
+  unit?: string;
 }
 
 /** Answers Supabase from memory. Nothing is sent to the live project. */
@@ -457,7 +459,7 @@ export async function mockSupabase(
       name_zh: item.name_zh ?? "",
       name_en: item.name_en,
       category_id: "c2",
-      unit: "piece",
+      unit: item.unit ?? "piece",
       location: "",
       min_stock: 0,
       active: item.active !== false,

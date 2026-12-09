@@ -16,7 +16,7 @@ import type {
   StockStatus,
 } from "./types";
 import { normalizeSpecs } from "./specs";
-import { getUnit, isUnitCode, type UnitCode } from "./units";
+import { getUnit, isUnitCode } from "./units";
 
 /** 数量内部按 1/100 存成整数计算，避免浮点误差。 */
 export const QTY_SCALE = 100;
@@ -794,10 +794,11 @@ export function validateMaterial(
   const noteTooLong = tooLong(note, MAX_LENGTH.notes, "Notes");
   if (noteTooLong) errors.note = noteTooLong;
 
-  if (!isUnitCode(draft.unit)) errors.unit = "Choose a unit.";
+  const keptUnknown = !!existing && draft.unit === existing.unit && !isUnitCode(draft.unit);
+  if (!isUnitCode(draft.unit) && !keptUnknown) errors.unit = "Choose a unit.";
 
   let minStock = 0;
-  if (isUnitCode(draft.unit)) {
+  if (draft.unit.trim()) {
     const parsed = parseQuantity(draft.minStock, draft.unit, "minimum");
     if (parsed.ok) minStock = parsed.value;
     else errors.minStock = parsed.error;
@@ -805,12 +806,7 @@ export function validateMaterial(
     errors.minStock = "Enter a minimum. Use 0 to stop watching it.";
   }
 
-  if (
-    existing &&
-    isUnitCode(draft.unit) &&
-    existing.unit !== draft.unit &&
-    hasMovements(state, existing.id)
-  ) {
+  if (existing && existing.unit !== draft.unit && hasMovements(state, existing.id)) {
     errors.unit = "This material has movements, so the unit cannot change.";
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -821,7 +817,7 @@ export function validateMaterial(
       nameZh,
       nameEn,
       categoryId,
-      unit: draft.unit as UnitCode,
+      unit: draft.unit,
       minStock,
       active: draft.active,
       note,

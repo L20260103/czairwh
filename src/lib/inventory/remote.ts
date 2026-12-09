@@ -15,7 +15,7 @@ import type {
   SupplierProduct,
 } from "@/lib/inventory/types";
 import { normalizeSpecs } from "@/lib/inventory/specs";
-import { isUnitCode } from "@/lib/inventory/units";
+import { acceptSharedUnit } from "@/lib/inventory/units";
 import { supabase } from "@/lib/supabase/client";
 
 const MATERIAL_COLUMNS =
@@ -106,8 +106,7 @@ function mapCategory(value: unknown): Category {
 
 function mapMaterial(value: unknown): Material {
   const row = asRecord(value, "Material");
-  const unit = asString(row.unit, "Unit");
-  if (!isUnitCode(unit)) throw new Error(`Shared inventory has an unknown unit "${unit}".`);
+  const unit = acceptSharedUnit(asString(row.unit, "Unit"));
   const nameZh = asText(row.name_zh, "Material Chinese name");
   const nameEn = asText(row.name_en, "Material English name");
   if (!nameZh.trim() && !nameEn.trim()) throw new Error("Shared inventory has a material with no name.");
