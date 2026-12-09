@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coolzone — hero preview</title>
+<script>
+  document.documentElement.dataset.screen = new URLSearchParams(location.search).get("page") || "products";
+</script>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --text: #1d1d1f;
+    --secondary: #6e6e73;
+    --tertiary: #86868b;
+    --blue: #0071e3;
+    --hairline: rgba(0, 0, 0, 0.08);
+    --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03), 0 16px 36px -22px rgba(0, 0, 0, 0.28);
+    --font: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    --sidebar: 228px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+  body {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.35;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  button, input, a { font-family: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; }
+  a { text-decoration: none; }
+  img { display: block; }
+  .ico { width: 16px; height: 16px; display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .ico.dots, .ico.fill { fill: currentColor; stroke: none; }
+  .shell { height: 100%; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+  .sidebar {
+    height: 100%;
+    padding: 16px 10px 12px;
+    background: rgba(245, 245, 247, 0.86);
+    border-right: 0.5px solid rgba(0, 0, 0, 0.08);
+    backdrop-filter: saturate(180%) blur(22px);
+  }
+  .logo { height: 32px; width: auto; margin: 2px 8px 12px; }
+  .nav-label { margin: 12px 10px 3px; color: var(--tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .nav-label:first-of-type { margin-top: 0; }
+  .nav-item { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+  .nav-item .ico { color: #6e6e73; }
+  .nav-item.active { background: rgba(0, 0, 0, 0.06); font-weight: 600; }
+  .nav-item.active .ico { color: var(--blue); }
+  .main { min-width: 0; height: 100%; display: flex; flex-direction: column; }
+  .topbar {
+    display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 28px;
+    background: rgba(245, 245, 247, 0.8);
+    border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+    backdrop-filter: saturate(180%) blur(22px);
+  }
+  .search { display: flex; align-items: center; gap: 8px; width: min(400px, 42vw); height: 32px; padding: 0 10px 0 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.05); color: var(--tertiary); }
+  .search input { width: 100%; border: 0; outline: none; background: transparent; color: var(--text); font-size: 13px; }
+  .search input::placeholder { color: #8e8e93; }
+  .top-spacer { flex: 1; }
+  .tradify { display: inline-flex; align-items: center; gap: 4px; color: var(--blue); font-size: 13px; font-weight: 500; }
+  .tradify .ico { width: 12px; height: 12px; stroke-width: 2; }
+  .export { height: 32px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.08); font-size: 13px; font-weight: 500; }
+  .content { padding: 22px 28px 20px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .screen { display: none; min-height: 0; flex: 1; flex-direction: column; }
+  html[data-screen="products"] #screen-products,
+  html[data-screen="suppliers"] #screen-suppliers,
+  html[data-screen="categories"] #screen-categories,
+  html[data-screen="employees"] #screen-employees { display: flex; }
+  h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+  .sub { margin: 4px 0 0; color: var(--secondary); font-size: 15px; }
+  .title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .segment { display: inline-flex; height: 32px; padding: 2px; border-radius: 9px; background: rgba(0,0,0,0.06); }
+  .segment button { height: 28px; padding: 0 12px; border-radius: 7px; font-size: 13px; font-weight: 500; }
+  .segment button.on { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 0 0 0.5px rgba(0,0,0,0.04); }
+  .quiet { height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,0.72); box-shadow: 0 0 0 0.5px rgba(0,0,0,0.08); font-size: 13px; font-weight: 500; }
+  .icon-btn, .add { height: 32px; border-radius: 999px; }
+  .icon-btn { width: 32px; display: grid; place-items: center; background: #fff; color: #3a3a3c; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.08); }
+  .add { padding: 0 14px 0 10px; display: inline-flex; align-items: center; gap: 4px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; }
+  .add .ico { width: 14px; height: 14px; stroke-width: 2.25; }
+  .spacer { flex: 1; }
+  .card { background: #fff; border-radius: 16px; box-shadow: var(--shadow); }
+  .split { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 14px; margin-top: 14px; min-height: 0; }
+  .supplier-pane { padding: 8px 8px 10px; }
+  .supplier-pane h2, .kicker { margin: 8px 8px 4px; color: var(--tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .tree-row { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: 8px; text-align: left; font-size: 13px; font-weight: 500; }
+  .tree-row.selected { background: rgba(0,0,0,0.05); font-weight: 600; }
+  .count { margin-left: auto; color: var(--tertiary); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .grid, .prow {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1.7fr) 168px 92px minmax(168px, 0.95fr) 28px;
+    column-gap: 10px; align-items: center; padding: 0 12px 0 10px;
+  }
+  .grid { height: 34px; color: var(--tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; border-bottom: 0.5px solid var(--hairline); }
+  .prow { min-height: 58px; padding-top: 8px; padding-bottom: 8px; border-bottom: 0.5px solid rgba(0,0,0,0.05); }
+  .prow:last-child { border-bottom: 0; }
+  .star { width: 26px; height: 26px; display: grid; place-items: center; color: #c7c7cc; }
+  .star.on { color: #ff9f0a; }
+  .name { font-size: 14px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+  .sku { margin-top: 2px; color: var(--tertiary); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .cat { font-size: 13px; font-weight: 500; line-height: 1.25; }
+  .cat span { display: block; margin-top: 2px; color: var(--tertiary); font-size: 12px; font-weight: 400; }
+  .qty b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .qty span { margin-left: 3px; color: var(--tertiary); font-size: 12px; font-weight: 500; }
+  .who { color: var(--tertiary); font-size: 12px; line-height: 1.25; }
+  .ex { margin-top: 1px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .ex em, .inc { font-style: normal; color: var(--tertiary); font-weight: 500; font-size: 12px; }
+  .ex em { margin-left: 4px; }
+  .offer + .offer { margin-top: 6px; }
+  .more { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #6e6e73; }
+  .dash { color: var(--tertiary); }
+
+  .sup-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+  .sup-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 12px; border-radius: 12px; text-align: left; }
+  .sup-row.selected { background: rgba(0, 0, 0, 0.05); }
+  .sup-row strong { font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
+  .sup-row .meta { grid-column: 1 / -1; color: var(--tertiary); font-size: 12px; }
+  .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 18px 12px; }
+  .detail-head h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; }
+  .detail-head p { margin: 4px 0 0; color: var(--secondary); font-size: 13px; }
+  .sgrid, .srow {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1.5fr) 88px minmax(140px, 0.7fr);
+    column-gap: 12px; align-items: center; padding: 0 18px;
+  }
+  .sgrid { height: 32px; color: var(--tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; border-top: 0.5px solid var(--hairline); }
+  .srow { min-height: 54px; border-top: 0.5px solid rgba(0,0,0,0.05); }
+  .code { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+  .tree { margin-top: 14px; padding: 6px; }
+  .crow { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px 4px 8px; border-radius: 10px; }
+  .crow .chev { width: 14px; height: 14px; color: #8e8e93; }
+  .crow .chev.open { transform: rotate(90deg); }
+  .crow .nm { font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
+  .crow.child .nm { font-weight: 500; }
+  .crow .subline { color: var(--tertiary); font-size: 12px; margin-top: 1px; }
+  .col { min-width: 0; flex: 1; }
+
+  .narrow { width: min(720px, 100%); margin-top: 16px; display: grid; gap: 14px; }
+  .add-card { padding: 16px 18px 18px; }
+  .add-card h2, .list-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-top: 12px; }
+  label.field { display: grid; gap: 6px; font-size: 13px; font-weight: 500; }
+  label.field input { height: 36px; border: 0; border-radius: 10px; background: rgba(0,0,0,0.05); padding: 0 12px; font-size: 14px; outline: none; }
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px 6px; }
+  .list-head span { color: var(--tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .person { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 28px; gap: 12px; align-items: center; margin: 0 8px; padding: 10px 8px; border-top: 0.5px solid rgba(0,0,0,0.06); }
+  .person:first-of-type { border-top: 0; }
+  .avatar { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #ececee; color: #1d1d1f; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+  .avatar.sample { color: var(--tertiary); background: #f2f2f4; }
+  .person .nm { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .person .meta { margin-top: 2px; color: var(--tertiary); font-size: 12px; }
+  .badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.on { background: #e7f7ee; color: #1d7a38; }
+  .badge.off { background: rgba(0,0,0,0.05); color: #6e6e73; }
+  .sample-kicker { margin: 4px 16px 0; padding-top: 8px; border-top: 0.5px solid rgba(0,0,0,0.06); color: var(--tertiary); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .note { margin: 0; padding: 4px 16px 14px; color: var(--tertiary); font-size: 12px; }
+
+  .tabbar, .phone { display: none; }
+
+  @media (max-width: 760px) {
+    html, body { overflow: hidden; }
+    .shell { display: block; }
+    .sidebar, .topbar, .desk { display: none !important; }
+    .content { padding: 14px 16px 80px; }
+    .phone { display: block; }
+    h1 { font-size: 32px; }
+    #screen-products .phone-search { height: 36px; margin-top: 8px; }
+    #screen-products .phone-tools { margin-top: 8px; }
+    #screen-products .inset { margin-top: 8px; }
+    #screen-products .phone-row { padding-top: 6px; padding-bottom: 6px; }
+    .phone-search { width: 100%; height: 40px; margin-top: 12px; border-radius: 12px; background: rgba(118,118,128,0.12); }
+    .phone-search input { font-size: 16px; }
+    .phone-tools { margin-top: 10px; }
+    .inset { margin-top: 12px; background: #fff; border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+    .phone-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 8px 10px 8px 6px; border-top: 0.5px solid rgba(0,0,0,0.06); }
+    .phone-row:first-child { border-top: 0; }
+    .phone-row .name { font-size: 14.5px; line-height: 1.22; }
+    .phone-row .sku { font-size: 12px; }
+    .phone-qty { text-align: right; font-variant-numeric: tabular-nums; }
+    .phone-qty b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+    .phone-qty span { color: var(--tertiary); font-size: 11px; font-weight: 500; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip { height: 30px; padding: 0 10px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.06); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .chip.on { background: #1d1d1f; color: #fff; }
+    .chip span { font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
+    .detail-phone { margin-top: 12px; padding-bottom: 4px; }
+    .detail-phone h2 { margin: 0; font-size: 20px; letter-spacing: -0.025em; }
+    .detail-phone p { margin: 3px 0 0; color: var(--secondary); font-size: 13px; }
+    .s-phone { padding: 11px 14px; border-top: 0.5px solid rgba(0,0,0,0.06); }
+    .s-phone:first-child { border-top: 0; }
+    .tabbar {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; height: 74px; padding: 6px 4px 14px;
+      background: rgba(255,255,255,0.9); border-top: 0.5px solid rgba(0,0,0,0.1);
+      backdrop-filter: saturate(180%) blur(22px);
+    }
+    .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #8e8e93; font-size: 10px; font-weight: 500; }
+    .tab .ico { width: 22px; height: 22px; stroke-width: 1.7; }
+    .tab.active { color: var(--blue); }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <img class="logo" src="czair-logo.png" alt="Coolzone Heating & Cooling">
+    <nav aria-label="Main">
+      <div class="nav-label">Workspace</div>
+      <a class="nav-item" data-nav="dashboard"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.4"/><rect x="14" y="3" width="7" height="5" rx="1.4"/><rect x="14" y="12" width="7" height="9" rx="1.4"/><rect x="3" y="16" width="7" height="5" rx="1.4"/></svg>Dashboard</a>
+      <a class="nav-item" data-nav="common"><svg class="ico" viewBox="0 0 24 24"><path d="m12 3.2 2.2 5.1 5.5.6-4.1 3.6 1.2 5.4L12 15.4 7.2 18l1.2-5.4L4.3 9l5.5-.6L12 3.2Z"/></svg>Common</a>
+      <div class="nav-label">Warehouse</div>
+      <a class="nav-item" data-nav="inventory"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.8V20h14V9.8"/><path d="M9 20v-6h6v6"/></svg>Inventory</a>
+      <a class="nav-item" data-nav="map"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>Warehouse map</a>
+      <a class="nav-item" data-nav="stock"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7H3l4-4 4 4"/><path d="M7 3v13"/><path d="M17 17h4l-4 4-4-4"/><path d="M17 21V8"/></svg>Stock</a>
+      <a class="nav-item" data-nav="history"><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h9a2 2 0 0 1 2 2v13a1.5 1.5 0 0 1-1.5 1.5H8"/><path d="M8 4v13"/><path d="M8 4a2 2 0 0 0-2 2v13.5A1.5 1.5 0 0 0 7.5 21H17"/></svg>History</a>
+      <a class="nav-item" data-nav="reorder"><svg class="ico" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>Reorder</a>
+      <a class="nav-item" data-nav="low"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Low stock</a>
+      <div class="nav-label">Catalogue</div>
+      <a class="nav-item" data-nav="products"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Products</a>
+      <a class="nav-item" data-nav="suppliers"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10h18"/><path d="M5 10V20h14V10"/><path d="M4 10 6 4h12l2 6"/><path d="M9 20v-5h6v5"/></svg>Suppliers</a>
+      <a class="nav-item" data-nav="categories"><svg class="ico" viewBox="0 0 24 24"><path d="M20 13.2 12.8 20a2 2 0 0 1-2.8 0L3 13.9V4h9.9l7.1 7.1a2 2 0 0 1 0 2.1Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>Categories</a>
+      <div class="nav-label">People</div>
+      <a class="nav-item" data-nav="employees"><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.2"/><path d="M16 19a4.5 4.5 0 0 1 4.5-3.2"/></svg>Employees</a>
+      <a class="nav-item" data-nav="scanner"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>Scanner</a>
+      <a class="nav-item" data-nav="orders"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Orders</a>
+      <a class="nav-item" data-nav="services"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Services</a>
+      <a class="nav-item" data-nav="tools"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.6 5.1L4 16.5 7.5 20l4.9-4.9a4 4 0 0 0 5.1-5.6l-2.4 2.4-2.1-2.1 2.5-2.3Z"/></svg>Tools</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="global-search" aria-label="Search SKU, name or scan barcode" placeholder="Search">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>
+      </label>
+      <div class="top-spacer"></div>
+      <a class="tradify" href="https://go.tradifyhq.com/">Tradify<svg class="ico" viewBox="0 0 24 24"><path d="M14 5h5v5"/><path d="M19 5 10 14"/><path d="M17 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5"/></svg></a>
+      <button class="export" type="button">Export</button>
+    </header>
+    <div class="content">
+      <section class="screen" id="screen-products">
+        <div class="desk">
+          <h1>Products</h1>
+          <p class="sub">4,466 products</p>
+          <div class="toolbar">
+            <div class="segment" role="radiogroup" aria-label="Catalogue filters">
+              <button class="on" type="button">All</button>
+              <button type="button">In stock</button>
+              <button type="button">Consumables</button>
+            </div>
+            <button class="quiet" type="button">Compare prices</button>
+            <div class="spacer"></div>
+            <button class="icon-btn" type="button" aria-label="Print labels"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>
+            <button class="add" type="button" aria-label="Add material"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+          </div>
+          <div class="split">
+            <div class="card supplier-pane">
+              <h2>Suppliers</h2>
+              <div id="supplier-tree"></div>
+            </div>
+            <div class="card" style="overflow:hidden">
+              <div class="grid"><span></span><span>SKU / Name</span><span>Category</span><span>On hand</span><span>Price (ex GST)</span><span></span></div>
+              <div id="product-rows" role="table" aria-label="Products"></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone">
+          <h1>Products</h1>
+          <p class="sub">4,466 products</p>
+          <label class="search phone-search">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input aria-label="Scan or search products" placeholder="Search SKU, name or barcode">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>
+          </label>
+          <div class="phone-tools"><div class="segment"><button class="on" type="button">All</button><button type="button">In stock</button><button type="button">Consumables</button></div></div>
+          <div class="inset" id="product-phone"></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-suppliers">
+        <div class="desk">
+          <div class="title-row">
+            <div><h1>Suppliers</h1><p class="sub">7 suppliers</p></div>
+            <button class="add" type="button">Add supplier</button>
+          </div>
+          <div class="sup-split">
+            <div class="card" style="padding:6px" id="supplier-list"></div>
+            <div class="card">
+              <div class="detail-head">
+                <div>
+                  <h2>Ideal Vent Supply</h2>
+                  <p>No contact details</p>
+                  <p>29 prices · Updated 2 Dec 2026</p>
+                </div>
+                <button class="quiet" type="button">Edit</button>
+              </div>
+              <div class="sgrid"><span>Code</span><span>Product</span><span>CZ</span><span>Price (ex GST)</span></div>
+              <div id="ideal-rows" role="table" aria-label="Supplier products"></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone">
+          <h1>Suppliers</h1>
+          <p class="sub">7 suppliers</p>
+          <div class="chips" id="supplier-chips"></div>
+          <div class="detail-phone">
+            <h2>Ideal Vent Supply</h2>
+            <p>No contact details</p>
+            <p>29 prices · Updated 2 Dec 2026</p>
+          </div>
+          <div class="inset" id="ideal-phone" style="margin-top:10px"></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-categories">
+        <div class="desk">
+          <div class="title-row">
+            <div><h1>Categories</h1><p class="sub">Catalogue</p></div>
+            <div style="display:flex;gap:8px">
+              <button class="quiet" type="button">Expand all</button>
+              <button class="quiet" type="button">Collapse all</button>
+              <button class="add" type="button">Add</button>
+            </div>
+          </div>
+          <div class="card tree" id="category-tree"></div>
+        </div>
+        <div class="phone">
+          <div class="title-row"><div><h1>Categories</h1><p class="sub">Catalogue</p></div></div>
+          <div class="inset" id="category-phone" style="padding:4px 0"></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-employees">
+        <div class="desk">
+          <h1>Employees</h1>
+          <p class="sub">Active 5 · Inactive 2</p>
+          <div class="narrow">
+            <div class="card add-card">
+              <h2>Add staff</h2>
+              <div class="add-row">
+                <label class="field">Name<input aria-label="Name" placeholder=""></label>
+                <button class="add" type="button">Add</button>
+              </div>
+            </div>
+            <div class="card" id="staff-desk"></div>
+          </div>
+        </div>
+        <div class="phone">
+          <h1>Employees</h1>
+          <p class="sub">Active 5 · Inactive 2</p>
+          <div class="inset" style="margin-top:14px;padding:14px">
+            <div class="name">Add staff</div>
+            <label class="field" style="margin-top:10px">Name<input aria-label="Name" placeholder=""></label>
+            <button class="add" type="button" style="margin-top:10px">Add</button>
+          </div>
+          <div class="inset" id="staff-phone"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<nav class="tabbar" aria-label="Mobile">
+  <a class="tab" data-tab="dashboard"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+  <a class="tab" data-tab="common"><svg class="ico fill" viewBox="0 0 24 24"><path d="m12 3 2.4 5.6L20.5 9.4l-4.2 3.8 1.2 6-5.5-3.2L6.5 19.2l1.2-6L3.5 9.4l6.1-.8L12 3Z"/></svg>Common</a>
+  <a class="tab" data-tab="stock"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7H3l4-4 4 4"/><path d="M7 3v13"/><path d="M17 17h4l-4 4-4-4"/><path d="M17 21V8"/></svg>Stock</a>
+  <a class="tab" data-tab="products"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Products</a>
+  <a class="tab" data-tab="more"><svg class="ico dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>More</a>
+</nav>
+<script>
+const fmt = new Intl.NumberFormat("en-US");
+const star = (on) => on
+  ? '<span class="star on" aria-label="Remove from Common"><svg class="ico fill" viewBox="0 0 24 24"><path d="m12 3.2 2.2 5.1 5.5.6-4.1 3.6 1.2 5.4L12 15.4 7.2 18l1.2-5.4L4.3 9l5.5-.6L12 3.2Z"/></svg></span>'
+  : '<span class="star" aria-label="Add to Common"><svg class="ico" viewBox="0 0 24 24"><path d="m12 3.2 2.2 5.1 5.5.6-4.1 3.6 1.2 5.4L12 15.4 7.2 18l1.2-5.4L4.3 9l5.5-.6L12 3.2Z"/></svg></span>';
+const more = '<button class="more" type="button" aria-label="Actions"><svg class="ico dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg></button>';
+function money(supplier, ex, inc) {
+  return `<div class="offer"><div class="who">${supplier}</div><div class="ex">$${ex}<em>ex GST</em></div><div class="inc">$${inc} inc GST</div></div>`;
+}
+
+const suppliers = [
+  ["All", 4466, true],
+  ["Airsmart", 61, false],
+  ["Alpha Supply", 3071, false],
+  ["Daikin Australia", 450, false],
+  ["Fantech", 43, false],
+  ["Ideal Vent Supply", 29, false],
+  ["Polyaire", 820, false],
+  ["Vic Air Supply", 78, false],
+];
+document.getElementById("supplier-tree").innerHTML = suppliers.map(([name, count, on]) =>
+  `<button class="tree-row${on ? " selected" : ""}" type="button"><span>${name}</span><span class="count">${fmt.format(count)}</span></button>`
+).join("");
+
+const products = [
+  { sku: "CZ00001", name: "Condenser Rubber Block Black 1000mm (Pair)", parent: "Installation Consumables", cat: "Condenser Brackets", qty: "10", unit: "pair", star: true, offers: [["Ideal Vent Supply", "95.00", "104.50"]] },
+  { sku: "CZ00003", name: "Condenser Rubber Block Black 500mm (Pair) H98mm", parent: "Installation Consumables", cat: "Condenser Brackets", qty: "10", unit: "pair", star: false, offers: [["Ideal Vent Supply", "49.00", "53.90"]] },
+  { sku: "CZ00002", name: "Condenser Rubber Block Black 500mm (Pair) H60mm", parent: "Installation Consumables", cat: "Condenser Brackets", qty: "0", unit: "pair", star: false, offers: [["Ideal Vent Supply", "39.00", "42.90"]] },
+  { sku: "CZ00004", name: "Firebreak Flex Duct R0.6 6m x 150mm", parent: "Ducting", cat: "Flex Duct", qty: "1", unit: "length", star: false, offers: [["Polyaire", "15.19", "16.71"]] },
+  { sku: "CZ00005", name: "Firebreak Flex Duct R1.0 6m x 150mm", parent: "Ducting", cat: "Flex Duct", qty: "2", unit: "length", star: false, offers: [["Polyaire", "18.74", "20.61"]] },
+  { sku: "CZ02178", name: "AC&R PVC Drain Pipe (3.9m)-15mm", parent: "Installation Consumables", cat: "Condensate Removal", qty: "105", unit: "length", star: false, offers: [["Alpha Supply", "6.14", "6.75"]] },
+  { sku: "CZ02179", name: "AC&R PVC Drain Pipe (3.9m)-20mm", parent: "Installation Consumables", cat: "Condensate Removal", qty: "70", unit: "length", star: false, offers: [["Alpha Supply", "6.85", "7.54"]] },
+  { sku: "CZ04309", name: "Waffle Pad 450x450x7mm", parent: "Installation Consumables", cat: "Anti-Vibration", qty: null, unit: "", star: false, offers: [["Ideal Vent Supply", "14.90", "16.39"], ["Polyaire", "16.65", "18.32"]] },
+  { sku: "CZ04464", name: "Rubber Feet (Set 4) 61mm H", parent: "Installation Consumables", cat: "Condenser Brackets", qty: "0", unit: "set", star: false, offers: [["Ideal Vent Supply", "8.90", "9.79"]] },
+];
+const deskRows = document.getElementById("product-rows");
+const phoneRows = document.getElementById("product-phone");
+for (const p of products) {
+  const qty = p.qty == null ? '<span class="dash">—</span>' : `<b>${p.qty}</b><span>${p.unit}</span>`;
+  const row = document.createElement("div");
+  row.className = "prow";
+  row.innerHTML = `${star(p.star)}<div><div class="name">${p.name}</div><div class="sku">${p.sku}</div></div><div class="cat">${p.cat}<span>${p.parent}</span></div><div class="qty">${qty}</div><div>${p.offers.map((o) => money(...o)).join("")}</div>${more}`;
+  deskRows.appendChild(row);
+  const card = document.createElement("div");
+  card.className = "phone-row";
+  const price = p.offers.map(([s, ex, inc]) => `${s.replace(" Supply", "").replace(" Australia", "")} $${ex} ex GST · $${inc} inc GST`).join("<br>");
+  const q = p.qty == null ? "<b>—</b>" : `<b>${p.qty}</b><span>${p.unit}</span>`;
+  card.innerHTML = `${star(p.star)}<div><div class="name">${p.name}</div><div class="sku">${p.sku} · ${p.cat}</div><div class="sku">${price}</div></div><div class="phone-qty">${q}</div>`;
+  phoneRows.appendChild(card);
+}
+
+const directory = [
+  ["Airsmart", 61, "28 Nov 2026"],
+  ["Alpha Supply", 3071, "8 Dec 2026"],
+  ["Daikin Australia", 450, "19 Nov 2026"],
+  ["Fantech", 43, "3 Dec 2026"],
+  ["Ideal Vent Supply", 29, "2 Dec 2026"],
+  ["Polyaire", 820, "9 Dec 2026"],
+  ["Vic Air Supply", 78, "21 Nov 2026"],
+];
+document.getElementById("supplier-list").innerHTML = directory.map(([name, count, when]) =>
+  `<button class="sup-row${name === "Ideal Vent Supply" ? " selected" : ""}" type="button"><strong>${name}</strong><span class="count">${fmt.format(count)}</span><span class="meta">No contact details · Updated ${when}</span></button>`
+).join("");
+const chipName = {
+  "Airsmart": "Airsmart",
+  "Alpha Supply": "Alpha",
+  "Daikin Australia": "Daikin",
+  "Fantech": "Fantech",
+  "Ideal Vent Supply": "Ideal",
+  "Polyaire": "Polyaire",
+  "Vic Air Supply": "Vic Air",
+};
+document.getElementById("supplier-chips").innerHTML = directory.map(([name, count]) =>
+  `<span class="chip${name === "Ideal Vent Supply" ? " on" : ""}">${chipName[name] || name}<span>${fmt.format(count)}</span></span>`
+).join("");
+
+const ideal = [
+  ["CFRBB1000", "Condenser Rubber Block Black 1000mm (Pair)", "CZ00001", "95.00", "104.50"],
+  ["CFRB50098", "Condenser Rubber Block Black 500mm (Pair) H98mm", "CZ00003", "49.00", "53.90"],
+  ["CFRB50060", "Condenser Rubber Block Black 500mm (Pair) H60mm", "CZ00002", "39.00", "42.90"],
+  ["CFRRE", "Rubber Feet (Set 4) 61mm H", "CZ04464", "8.90", "9.79"],
+  ["CFRROUND", "", "", "10.50", "11.55"],
+  ["CFRSTRUT", "", "", "12.90", "14.19"],
+  ["CFWP450", "Waffle Pad 450x450x7mm", "CZ04309", "14.90", "16.39"],
+];
+const idealHost = document.getElementById("ideal-rows");
+const idealPhone = document.getElementById("ideal-phone");
+for (const [code, name, cz, ex, inc] of ideal) {
+  const row = document.createElement("div");
+  row.className = "srow";
+  row.innerHTML = `<div class="code">${code}</div><div><div class="name">${name || "—"}</div></div><div class="sku">${cz || "—"}</div><div><div class="ex">$${ex}<em>ex GST</em></div><div class="inc">$${inc} inc GST</div></div>`;
+  idealHost.appendChild(row);
+  const card = document.createElement("div");
+  card.className = "s-phone";
+  card.innerHTML = `<div class="code">${code}</div><div class="name" style="margin-top:2px">${name || "—"}</div><div class="sku">${cz ? cz + " · " : ""}$${ex} ex GST · $${inc} inc GST</div>`;
+  idealPhone.appendChild(card);
+}
+
+const chev = (open) => `<svg class="ico chev${open ? " open" : ""}" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>`;
+const dot = '<span class="chev" style="width:14px"></span>';
+function catRow(depth, name, detail, count, open) {
+  const pad = 8 + depth * 22;
+  return `<div class="crow${depth ? " child" : ""}" style="padding-left:${pad}px">${open == null ? dot : chev(open)}<div class="col"><div class="nm">${name}</div>${detail ? `<div class="subline">${detail}</div>` : ""}</div>${count != null ? `<span class="count">${fmt.format(count)}</span>` : ""}</div>`;
+}
+const tree = [
+  [0, "Installation Consumables", "5 subcategories", 643, true],
+  [1, "Condenser Brackets", "", 62, null],
+  [1, "Anti-Vibration", "", 22, null],
+  [1, "Condensate Removal", "", 121, null],
+  [1, "Copper Tube & Fittings", "", 142, null],
+  [1, "Pipe Supports", "", 296, null],
+  [0, "Fittings", "3 subcategories", null, true],
+  [1, "Branch Take Off Insulated (BTO)", "2 subcategories", null, true],
+  [2, "Multi BTOs", "", null, null],
+  [2, "Size Specific BTOs", "", null, null],
+  [1, "Double Branch Take Off Insulated (DBTO)", "", null, null],
+  [1, "Y Branch Insulated", "", null, null],
+  [0, "Ducting", "1 subcategory", null, true],
+  [1, "Flex Duct", "", null, null],
+].map(([d, n, detail, count, open]) => catRow(d, n, detail, count, open)).join("");
+document.getElementById("category-tree").innerHTML = tree;
+document.getElementById("category-phone").innerHTML = tree;
+
+function initials(name) {
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+const staff = [
+  ["Jack Li", 1, true],
+  ["Lawrence", 2, true],
+  ["Ping", 3, true],
+  ["Dillon", 4, true],
+  ["Peyman Sami", 5, true],
+];
+const samples = [
+  ["Sample 1", 6],
+  ["Sample 2", 7],
+];
+function personRow(name, sort, active, sample) {
+  const badge = active ? '<span class="badge on">Active</span>' : '<span class="badge off">Inactive</span>';
+  return `<div class="person"><span class="avatar${sample ? " sample" : ""}" aria-hidden="true">${sample ? "S" : initials(name)}</span><div><div class="nm">${name}</div><div class="meta">Sort ${sort}</div></div>${badge}${more}</div>`;
+}
+const staffHtml = `<div class="list-head"><h2>Staff list</h2><span>Active 5 · Inactive 2</span></div>`
+  + staff.map(([n, s, a]) => personRow(n, s, a, false)).join("")
+  + `<div class="sample-kicker">Sample</div>`
+  + samples.map(([n, s]) => personRow(n, s, false, true)).join("")
+  + `<p class="note">Sample rows are placeholders, not staff.</p>`;
+document.getElementById("staff-desk").innerHTML = staffHtml;
+document.getElementById("staff-phone").innerHTML = staffHtml;
+
+const screen = document.documentElement.dataset.screen;
+document.querySelectorAll("[data-nav]").forEach((el) => {
+  const on = el.dataset.nav === screen;
+  el.classList.toggle("active", on);
+  if (on) el.setAttribute("aria-current", "page");
+});
+const tab = screen === "products" ? "products" : "more";
+document.querySelectorAll("[data-tab]").forEach((el) => {
+  const on = el.dataset.tab === tab;
+  el.classList.toggle("active", on);
+  if (on) el.setAttribute("aria-current", "page");
+});
+const placeholders = {
+  products: "Search SKU, name or barcode",
+  suppliers: "Search suppliers",
+  categories: "Search categories",
+  employees: "Search",
+};
+document.getElementById("global-search").placeholder = placeholders[screen] || "Search";
+document.documentElement.dataset.ready = "1";
+</script>
+</body>
+</html>
