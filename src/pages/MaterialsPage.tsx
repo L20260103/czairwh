@@ -258,7 +258,6 @@ export function MaterialsPage() {
   }
 
   const detail = findMaterial(layout === "desktop" ? detailId : params.get("item"));
-  const selectedCategory = state.categories.find((category) => category.id === categoryId);
   const filtersActive = !!(queryParam || categoryId || branchId || typeParam || supplierId || stockOnly || consumableOnly || compareOn);
   const comparison = useMemo(() => {
     if (!comparing || !selectedNode) return null;
