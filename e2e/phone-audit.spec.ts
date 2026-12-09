@@ -137,17 +137,13 @@ test.describe("phone layout and functions", () => {
     await expect(chrome).toHaveAttribute("data-chrome", "shown");
     const box = await chrome.boundingBox();
     expect(box).not.toBeNull();
-    expect(box!.width).toBeLessThanOrEqual(300 + 60 + 12 + 2);
-    expect(box!.width).toBeLessThan(402 - 24);
-    expect(box!.height).toBeGreaterThanOrEqual(56);
-    expect(box!.height).toBeLessThanOrEqual(64);
-    expect(box!.x).toBeGreaterThan(8);
-    expect(box!.x + box!.width).toBeLessThan(402 - 8);
+    expect(box!.width).toBeGreaterThanOrEqual(402 - 2);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.x).toBeLessThanOrEqual(1);
     const nav = page.getByRole("navigation", { name: "Mobile" });
     const navBox = await nav.boundingBox();
     expect(navBox).not.toBeNull();
-    expect(navBox!.width).toBeLessThanOrEqual(300);
-    expect(navBox!.width).toBeLessThanOrEqual(402 - 32);
+    expect(navBox!.width).toBeGreaterThan(240);
     for (const name of ["Dashboard", "Common", "Stock", "Products", "More"]) {
       await expect(nav.getByRole("link", { name, exact: true }).or(nav.getByRole("button", { name, exact: true }))).toBeVisible();
     }
@@ -155,7 +151,8 @@ test.describe("phone layout and functions", () => {
     const scanBox = await scan.boundingBox();
     expect(scanBox).not.toBeNull();
     expect(scanBox!.x).toBeGreaterThan((navBox?.x ?? 0) + (navBox?.width ?? 0) - 4);
-    expect(Math.abs((scanBox?.height ?? 0) - (navBox?.height ?? 0))).toBeLessThanOrEqual(6);
+    expect(scanBox!.height).toBeGreaterThanOrEqual(44);
+    expect(scanBox!.width).toBeGreaterThanOrEqual(44);
 
     await page.evaluate(() => {
       const spacer = document.createElement("div");

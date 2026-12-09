@@ -746,7 +746,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <TradifyLink />
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="outline" className="h-8 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)]" />}>
-                    Export CSV
+                    Export
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
                     <DropdownMenuItem onClick={() => exportCsv("inventory")}>Inventory snapshot</DropdownMenuItem>
@@ -794,7 +794,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           type="button"
           data-testid="scroll-top"
           className="phone-top fixed left-1/2 z-40 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-white text-[#0071e3] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] md:hidden"
-          style={{ bottom: "calc(env(safe-area-inset-bottom) + 16px + 60px + 12px)" }}
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 86px)" }}
           aria-label="Scroll to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         >
@@ -806,70 +806,52 @@ export function AppShell({ children }: { children: ReactNode }) {
         data-testid="phone-chrome"
         data-chrome={chromeHidden || keyboardOpen || overlayOpen || moreOpen || scanOpen || cameraOpen || scanning ? "hidden" : "shown"}
         className={cn(
-          "phone-dock pointer-events-none fixed inset-x-4 z-40 flex items-center justify-center gap-3 md:hidden",
+          "phone-dock pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden",
           (chromeHidden || keyboardOpen || overlayOpen || moreOpen || scanOpen || cameraOpen || scanning) && "phone-dock-hidden",
         )}
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
       >
-        <nav className="phone-capsule pointer-events-auto" aria-label="Mobile">
-          <span
-            aria-hidden
-            className="phone-capsule-thumb"
-            style={{ transform: `translate3d(calc(${Math.max(activeTab, 0)} * 100%), -50%, 0)`, opacity: activeTab < 0 ? 0 : 1 }}
-          />
-          {PHONE_TABS.map((item) => {
-            const active = isActive(pathname, item.href) && !moreOpen;
-            const Icon = item.icon;
-            return (
-              <a
-                key={item.href}
-                href={`#${item.href}`}
-                aria-label={item.label}
-                aria-current={active ? "page" : undefined}
-                title={item.label}
-                className={cn("phone-tab", active && "phone-tab-active")}
-                onPointerDown={() => armTip(item.label)}
-                onPointerUp={clearTip}
-                onPointerLeave={clearTip}
-                onPointerCancel={clearTip}
-                onClick={(event) => {
-                  event.preventDefault();
-                  clearTip();
-                  replaceHash(item.href);
-                }}
-              >
-                <Icon className="size-6" strokeWidth={1.75} />
-                {tabTip === item.label ? <span className="phone-tab-tip">{item.label}</span> : null}
-              </a>
-            );
-          })}
+        <div className="pointer-events-auto flex items-stretch border-t border-[rgba(0,0,0,0.1)] bg-[rgba(255,255,255,0.94)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+          <nav className="grid min-w-0 flex-1 grid-cols-5" aria-label="Mobile">
+            {PHONE_TABS.map((item) => {
+              const active = isActive(pathname, item.href) && !moreOpen;
+              const Icon = item.icon;
+              return (
+                <a
+                  key={item.href}
+                  href={`#${item.href}`}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={cn("phone-tab flex min-h-11 flex-col items-center justify-center gap-0.5", active && "phone-tab-active")}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    replaceHash(item.href);
+                  }}
+                >
+                  <Icon className="size-6" strokeWidth={1.75} />
+                  <span className="text-[10px] font-medium leading-none">{item.label}</span>
+                </a>
+              );
+            })}
+            <button
+              type="button"
+              className={cn("phone-tab flex min-h-11 flex-col items-center justify-center gap-0.5", moreOpen && "phone-tab-active")}
+              aria-label="More"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(true)}
+            >
+              <MoreHorizontal className="size-6" strokeWidth={1.75} />
+              <span className="text-[10px] font-medium leading-none">More</span>
+            </button>
+          </nav>
           <button
             type="button"
-            className={cn("phone-tab", moreOpen && "phone-tab-active")}
-            aria-label="More"
-            aria-expanded={moreOpen}
-            title="More"
-            onPointerDown={() => armTip("More")}
-            onPointerUp={clearTip}
-            onPointerLeave={clearTip}
-            onPointerCancel={clearTip}
-            onClick={() => {
-              clearTip();
-              setMoreOpen(true);
-            }}
+            className="grid size-11 shrink-0 place-items-center self-center rounded-full bg-primary text-white"
+            aria-label="Scan"
+            onClick={() => void beginScan()}
           >
-            <MoreHorizontal className="size-6" strokeWidth={1.75} />
-            {tabTip === "More" ? <span className="phone-tab-tip">More</span> : null}
+            <ScanLine className="size-6" strokeWidth={1.75} />
           </button>
-        </nav>
-        <button
-          type="button"
-          className="pointer-events-auto grid size-[60px] shrink-0 place-items-center rounded-full bg-primary text-white shadow-[0_10px_24px_-12px_rgba(18,96,158,0.9)]"
-          aria-label="Scan"
-          onClick={() => void beginScan()}
-        >
-          <ScanLine className="size-7" strokeWidth={1.75} />
-        </button>
+        </div>
       </div>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
