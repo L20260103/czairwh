@@ -66,7 +66,7 @@ export function LabelsPage() {
         }
       `}</style>
       <div className="no-print mb-4 flex flex-wrap items-center gap-2">
-        <Link href="/materials" className="text-sm text-[#1f5f78]">Back to Products</Link>
+        <Link href="/materials" className="text-sm text-[#0071e3]">Back to Products</Link>
         <Button type="button" variant={request.layout === "label" ? "default" : "outline"} className="h-10" onClick={() => choose("label")}>
           50 × 25 mm
         </Button>

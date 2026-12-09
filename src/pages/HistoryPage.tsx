@@ -130,7 +130,7 @@ export function HistoryPage() {
             {selectedMaterial ? (
               <p className="text-sm break-words text-muted-foreground">
                 Showing only {materialName(selectedMaterial)} ({selectedMaterial.sku}).
-                <button type="button" className="ml-2 text-[#1f5f78]" onClick={() => setMaterialId("")}>
+                <button type="button" className="ml-2 text-[#0071e3]" onClick={() => setMaterialId("")}>
                   Show all materials
                 </button>
               </p>

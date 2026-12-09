@@ -84,7 +84,7 @@ export function SwipeRow({ actions, children, className }: { actions: SwipeActio
             type="button"
             className={cn(
               "h-full text-sm font-semibold text-white",
-              action.tone === "neutral" ? "bg-[#5c6d7a]" : "bg-[#12609e]",
+              action.tone === "neutral" ? "bg-[#5c6d7a]" : "bg-[#0071e3]",
             )}
             style={{ width: ACTION_WIDTH }}
             onClick={() => {

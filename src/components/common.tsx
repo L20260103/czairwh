@@ -29,14 +29,14 @@ export function PageBreadcrumb({ current }: { current: string }) {
     <nav aria-label="Breadcrumb" className="mt-1 text-sm text-[#6d7b86]">
       <ol className="flex flex-wrap items-center gap-1.5">
         <li>
-          <Link href="/" className="hover:text-[#12609e]">
+          <Link href="/" className="hover:text-[#0071e3]">
             Home
           </Link>
         </li>
         <li aria-hidden className="text-[#c5d0d8]">
           /
         </li>
-        <li className="font-medium text-[#12609e]" aria-current="page">
+        <li className="font-medium text-[#0071e3]" aria-current="page">
           {current}
         </li>
       </ol>
@@ -56,7 +56,7 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-5 max-lg:mb-0">
-      <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b] max-lg:sr-only">{title}</h1>
+      <h1 className="text-[32px] font-bold tracking-[-0.03em] text-[#1d1d1f] max-lg:sr-only">{title}</h1>
       <div className="max-lg:hidden">
         <PageBreadcrumb current={title} />
       </div>

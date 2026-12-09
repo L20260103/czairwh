@@ -178,7 +178,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
       <div>
         <BackLink />
         <EmptyState title="Supplier not found">
-          <Link href="/suppliers" className="text-[#1f5f78]">
+          <Link href="/suppliers" className="text-[#0071e3]">
             Back to suppliers
           </Link>
         </EmptyState>
@@ -245,7 +245,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
         <EmptyState title="No products match these filters">
           <button
             type="button"
-            className="text-[#1f5f78]"
+            className="text-[#0071e3]"
             onClick={() => {
               setQuery("");
               setCategory("all");
@@ -293,7 +293,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
 
 function BackLink() {
   return (
-    <Link href="/suppliers" className="mb-3 inline-block text-sm text-[#1f5f78]">
+    <Link href="/suppliers" className="mb-3 inline-block text-sm text-[#0071e3]">
       Back to suppliers
     </Link>
   );

@@ -201,7 +201,7 @@ export function MaterialDetailDialog({
                 aria-selected={tab === id}
                 className={cn(
                   "h-9 rounded-lg text-sm font-semibold",
-                  tab === id ? "bg-white text-[#12609e] shadow-sm" : "text-[#3d4d5c]",
+                  tab === id ? "bg-white text-[#0071e3] shadow-sm" : "text-[#3d4d5c]",
                 )}
                 onClick={() => setTab(id)}
               >

@@ -136,7 +136,7 @@ export function ScanSearchField({
           <li>
             <button
               type="button"
-              className="h-10 px-1 text-sm text-[#1f5f78]"
+              className="h-10 px-1 text-sm text-[#0071e3]"
               onClick={() => {
                 setOptions([]);
                 setMessage(null);

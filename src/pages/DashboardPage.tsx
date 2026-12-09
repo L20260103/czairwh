@@ -112,7 +112,7 @@ export function DashboardPage() {
           <Link href="/history" className="oui-panel oui-span">
             <div className="flex items-baseline justify-between">
               <p className="oui-kicker">Today</p>
-              <p className="text-sm font-semibold text-[#12609e]">All history</p>
+              <p className="text-sm font-semibold text-[#0071e3]">All history</p>
             </div>
             <p className="oui-side-num">{todayCount}</p>
             <p className="oui-hero-caption">Movements recorded today</p>
@@ -144,7 +144,7 @@ export function DashboardPage() {
           <section className="oui-panel oui-span" data-testid="common-preview">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-[15px] font-semibold text-[#1c1c1e]">Common items</h2>
-              <Link href="/common" className="shrink-0 text-sm font-semibold text-[#12609e]">
+              <Link href="/common" className="shrink-0 text-sm font-semibold text-[#0071e3]">
                 See all
               </Link>
             </div>
@@ -193,7 +193,7 @@ export function DashboardPage() {
             >
               <div className="flex min-h-8 items-start justify-between gap-3">
                 <p className="text-xs font-medium text-[#5c6d7a]">{stat.label}</p>
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#e7f4fb] text-[#12609e]">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#e7f4fb] text-[#0071e3]">
                   <Icon className="size-4" strokeWidth={1.75} />
                 </span>
               </div>
@@ -213,7 +213,7 @@ export function DashboardPage() {
                 <button
                   key={action.type}
                   type="button"
-                  className="flex h-full min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-[#f3f8fc] px-2 text-sm font-semibold text-[#2b2b2b] ring-1 ring-[#d5e6f2] transition hover:bg-[#e7f4fb] hover:ring-[#2a93d0] active:translate-y-px active:bg-[#dcedf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12609e] md:min-h-20 md:gap-1.5"
+                  className="flex h-full min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-[#f3f8fc] px-2 text-sm font-semibold text-[#2b2b2b] ring-1 ring-[#d5e6f2] transition hover:bg-[#e7f4fb] hover:ring-[#0071e3] active:translate-y-px active:bg-[#dcedf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] md:min-h-20 md:gap-1.5"
                   onClick={() => {
                     if (window.innerWidth < 1024) {
                       window.location.hash = `#/move?type=${action.type}`;
@@ -222,7 +222,7 @@ export function DashboardPage() {
                     setMoveType(action.type);
                   }}
                 >
-                  <Icon className="size-5 text-[#12609e]" strokeWidth={1.75} />
+                  <Icon className="size-5 text-[#0071e3]" strokeWidth={1.75} />
                   {action.label}
                 </button>
               );
@@ -235,7 +235,7 @@ export function DashboardPage() {
         <section className={cn(panelClass, "mt-3 md:mt-5")}>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="font-semibold text-[#2b2b2b]">Recent movements</h2>
-            <Link href="/history" className="text-sm font-medium text-[#12609e]">
+            <Link href="/history" className="text-sm font-medium text-[#0071e3]">
               All history
             </Link>
           </div>

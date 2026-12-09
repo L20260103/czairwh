@@ -202,7 +202,7 @@ export function CategoriesPage() {
                     </div>
                   </div>
                   <details className="pl-10 lg:hidden">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#12609e] [&::-webkit-details-marker]:hidden">Actions</summary>
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#0071e3] [&::-webkit-details-marker]:hidden">Actions</summary>
                     <div className="flex gap-1.5 pb-1">
                       <Button
                         type="button"

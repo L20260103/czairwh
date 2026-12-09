@@ -199,7 +199,7 @@ function TreeButton({
       style={depth > 0 ? { paddingLeft: depth * 12 } : undefined}
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[13px]",
-        selected ? "bg-[#e7f2f6] font-medium text-[#1f5f78]" : "text-[#1c3144] hover:bg-[#f4f7f9]",
+        selected ? "bg-[#e7f2f6] font-medium text-[#0071e3]" : "text-[#1c3144] hover:bg-[#f4f7f9]",
       )}
     >
       <span className="min-w-0 flex-1 break-words whitespace-normal">

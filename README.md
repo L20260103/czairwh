@@ -156,7 +156,7 @@ GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. Th
 
 ## Design
 
-Phone and app follow One UI: a large title in the viewing area, filled cards at about a 26–28px radius, pill search and chips, and a floating capsule. Material 3 Expressive shows up as a short spring on entrance and a tinted hero, not as looping motion. Desktop is the existing light Coolzone layout.
+The app uses a light Apple-style layout: canvas `#f5f5f7`, white rounded cards, a large bold page title, a blurred sidebar and top bar, and the accent `#0071e3`. Phone keeps the large title, the bottom bar, and big tap targets for the iPhone home-screen app and the N60B scanner. Stock rows do not show a restock or reorder chip. The Low stock page is where that flag is managed. Desktop from 1024px keeps the sidebar.
 
 ## Troubleshooting
 

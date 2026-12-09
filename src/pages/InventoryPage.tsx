@@ -4,7 +4,6 @@ import { CommonStar } from "@/components/CommonStar";
 import { ItemPane } from "@/components/ItemPane";
 import { VirtualList } from "@/components/VirtualList";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
-import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader, ShowMore, useVisibleLimit } from "@/components/common";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { StickySearch } from "@/components/StickyToolbar";
@@ -171,7 +170,7 @@ export function InventoryPage() {
         <EmptyState title="No materials match these filters">
           <button
             type="button"
-            className="text-[#1f5f78]"
+            className="text-[#0071e3]"
             onClick={() => {
               setQuery("");
               setCategory("all");
@@ -201,7 +200,6 @@ export function InventoryPage() {
                     <TableCell>
                       <div className="flex items-start gap-1">
                         <CommonStar czCode={material.czCode} />
-                        <NeedsRestockMark materialId={material.id} />
                         <div className="min-w-0">
                           <div className="font-medium">{materialName(material)}</div>
                           <SpecSummary specs={material.specs} />
@@ -253,7 +251,6 @@ export function InventoryPage() {
               <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                 <div className="flex items-start gap-2">
                   <CommonStar czCode={material.czCode} />
-                  <NeedsRestockMark materialId={material.id} />
                   <button
                     type="button"
                     className="min-w-0 flex-1 text-left"
@@ -308,7 +305,7 @@ function InventoryItem({ itemId }: { itemId: string }) {
 function SpecSummary({ specs }: { specs: Record<string, unknown> }) {
   const summary = specSummary(specs);
   if (!summary) return null;
-  return <p className="mt-0.5 text-xs leading-5 text-[#1f5f78]">{summary}</p>;
+  return <p className="mt-0.5 text-xs leading-5 text-[#0071e3]">{summary}</p>;
 }
 
 /** 跳到出入库页并预选物料和类型。 */

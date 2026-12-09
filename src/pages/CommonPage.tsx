@@ -4,7 +4,6 @@ import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
 import { ItemPane } from "@/components/ItemPane";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
-import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader } from "@/components/common";
 import { SwipeRow } from "@/components/SwipeRow";
 import { Button } from "@/components/ui/button";
@@ -101,7 +100,6 @@ export function CommonPage() {
                         <TableRow key={material.id} data-testid="common-row" data-cz-code={material.czCode}>
                           <TableCell>
                             <CommonStar czCode={material.czCode} />
-                            <NeedsRestockMark materialId={material.id} />
                           </TableCell>
                           <TableCell className="font-medium tabular-nums">{material.czCode}</TableCell>
                           <TableCell className="whitespace-normal font-medium">{materialName(material)}</TableCell>
@@ -145,7 +143,6 @@ export function CommonPage() {
                     <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                       <div className="flex items-start gap-2">
                         <CommonStar czCode={material.czCode} />
-                        <NeedsRestockMark materialId={material.id} />
                         <button
                           type="button"
                           className="min-w-0 flex-1 text-left"

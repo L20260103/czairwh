@@ -8,4 +8,4 @@ Pull request checks are Docs and Phone. The Android emulator smoke is manual onl
 
 Playwright tests must mock Supabase. Never point a test at the production project `vpsemuqatdafmezsawbe` with writes.
 
-Phone and folded layouts follow One UI. Desktop at 1024px and wider keeps the existing sidebar layout.
+Phone layout stays first: large title, bottom bar, and big tap targets. Desktop at 1024px and wider keeps the sidebar. The visual system is the light Apple-style canvas.

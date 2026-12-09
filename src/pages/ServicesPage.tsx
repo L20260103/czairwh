@@ -86,7 +86,7 @@ export function ServicesPage() {
   if (selected) {
     return (
       <div data-testid="service-detail">
-        <button type="button" className="mb-3 text-sm font-semibold text-[#12609e]" onClick={() => { window.location.hash = "#/services"; }}>
+        <button type="button" className="mb-3 text-sm font-semibold text-[#0071e3]" onClick={() => { window.location.hash = "#/services"; }}>
           All services
         </button>
         <PageHeader title={selected.poNumber}>{selected.manufacturer}</PageHeader>
@@ -282,7 +282,7 @@ function ServiceForm({
           <div className="grid gap-2" data-testid="service-lines">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">Parts</p>
-              <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-[#12609e]" onClick={() => setDraft({ ...draft, lines: [...draft.lines, emptyLine()] })} data-testid="service-add-line">
+              <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-[#0071e3]" onClick={() => setDraft({ ...draft, lines: [...draft.lines, emptyLine()] })} data-testid="service-add-line">
                 <Plus className="size-4" /> Add line
               </button>
             </div>

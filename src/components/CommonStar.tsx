@@ -11,7 +11,7 @@ export function CommonStar({ czCode, className }: { czCode: string; className?: 
       type="button"
       className={cn(
         "inline-flex size-11 shrink-0 items-center justify-center rounded-md text-xl leading-none md:size-9",
-        starred ? "text-[#c4844a]" : "text-[#7d92a3] hover:bg-[#f3f7fa] hover:text-[#1f5f78]",
+        starred ? "text-[#c4844a]" : "text-[#7d92a3] hover:bg-[#f3f7fa] hover:text-[#0071e3]",
         className,
       )}
       aria-pressed={starred}
