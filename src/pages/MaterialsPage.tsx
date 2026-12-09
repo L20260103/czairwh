@@ -3,6 +3,7 @@ import { MoreHorizontal, Plus, Printer } from "lucide-react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
+import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { EmptyState, PageHeader } from "@/components/common";
 import { PriceComparison } from "@/components/PriceComparison";
@@ -444,6 +445,7 @@ export function MaterialsPage() {
                         <TableCell className="whitespace-normal">
                           <div className="flex items-start gap-1">
                             <CommonStar czCode={material.czCode} />
+                            <NeedsRestockMark materialId={material.id} />
                             <div className="min-w-0">
                               <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#0071e3]" onClick={() => openDetail(material)}>
                                 {materialName(material)}

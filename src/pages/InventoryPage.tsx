@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { CommonStar } from "@/components/CommonStar";
+import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { ItemPane } from "@/components/ItemPane";
 import { VirtualList } from "@/components/VirtualList";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
@@ -200,6 +201,7 @@ export function InventoryPage() {
                     <TableCell>
                       <div className="flex items-start gap-1">
                         <CommonStar czCode={material.czCode} />
+                        <NeedsRestockMark materialId={material.id} />
                         <div className="min-w-0">
                           <div className="font-medium">{materialName(material)}</div>
                           <SpecSummary specs={material.specs} />
@@ -251,6 +253,7 @@ export function InventoryPage() {
               <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
                 <div className="flex items-start gap-2">
                   <CommonStar czCode={material.czCode} />
+                  <NeedsRestockMark materialId={material.id} />
                   <button
                     type="button"
                     className="min-w-0 flex-1 text-left"

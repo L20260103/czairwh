@@ -156,7 +156,7 @@ GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. Th
 
 ## Design
 
-The app uses a light Apple-style layout: canvas `#f5f5f7`, white rounded cards, a large bold page title, a blurred sidebar and top bar, and the accent `#0071e3`. Phone keeps the large title, the bottom bar, and big tap targets for the iPhone home-screen app and the N60B scanner. Stock rows do not show a restock or reorder chip. The Low stock page is where that flag is managed. Desktop from 1024px keeps the sidebar.
+The app uses a light Apple-style layout: canvas `#f5f5f7`, white rounded cards, a large bold page title, a blurred sidebar and top bar, and the accent `#0071e3`. Phone keeps the large title, the bottom bar, and big tap targets for the iPhone home-screen app and the N60B scanner. Stock rows do not show reorder status. The restock flag is still the button on the row, and the Low stock page lists what is flagged. Desktop from 1024px keeps the sidebar.
 
 ## Troubleshooting
 
