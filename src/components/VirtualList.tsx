@@ -108,7 +108,7 @@ export function VirtualList<T>({
   return (
     <div
       ref={host}
-      className={cn("virtual-list", className)}
+      className={cn("virtual-list app-inset-list", className)}
       style={{ height: Math.max(total, 0) }}
       data-rows={rowCount}
       data-measured={version}

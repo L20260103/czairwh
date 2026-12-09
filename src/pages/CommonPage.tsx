@@ -120,7 +120,7 @@ export function CommonPage() {
                   </TableBody>
                 </Table>
               </div>
-              <ul className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] lg:hidden">
+              <ul className="app-inset-list overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] lg:hidden">
                 {group.materials.map((material) => {
                   const unit = getUnit(material.unit);
                   return (

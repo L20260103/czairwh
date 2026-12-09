@@ -538,7 +538,7 @@ export function MaterialsPage() {
                     >
                     <div data-testid="catalogue-row" data-sku={material.sku} className="catalogue-phone-line">
                       <CommonStar czCode={material.czCode} className="size-[26px] text-[15px]" />
-                      <button type="button" className="min-w-0 py-0.5 text-left" onClick={() => openDetail(material)}>
+                      <button type="button" className="min-w-0 overflow-hidden py-0.5 text-left" onClick={() => openDetail(material)}>
                         <h2 className="oui-name-2 text-[14.5px] font-semibold tracking-[-0.015em] text-[#1d1d1f]">{materialName(material)}</h2>
                         <p className="mt-0.5 truncate text-[12px] text-[#86868b]">
                           {joinMeta([material.sku, categoryLeaf(state.categories, material.categoryId)])}

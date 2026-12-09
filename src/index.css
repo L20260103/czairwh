@@ -152,18 +152,77 @@
   }
 }
 
-/* Covers the desktop inset above the sticky header so a scrolled row cannot paint there. */
+/*
+  One scrollport: the document. Sticky layers stick to it, not to a card or to main.
+  overflow-x: clip on main used to be the scrollport in browsers that treat a clipped
+  axis as a scroll container. A sticky top of "header height" was then added again
+  inside main, so the toolbar and the column titles sat on the first rows and the
+  gap under the real top bar showed the rows. Cards with overflow: hidden do the same.
+*/
+html {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.app-shell,
+.app-frame,
+.app-column,
+.app-column > main,
+.app-scroll-content {
+  overflow: visible;
+  filter: none;
+  backdrop-filter: none;
+}
+.app-inset-list {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Shared sticky stack. Opaque, in this z order, on every page. */
 .app-frame-mask {
   display: none;
+  background-color: #f5f5f7;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: #fff;
+}
+.app-sticky-bar {
+  position: sticky;
+  top: calc(var(--app-header-offset, 0px) - 1px);
+  z-index: 20;
+  background-color: #f5f5f7;
+}
+.app-sticky-head {
+  position: sticky;
+  top: calc(var(--app-header-offset, 0px) + var(--sticky-toolbar-height, 0px) - 2px);
+  z-index: 10;
+  background-color: #fff;
 }
 @media (min-width: 1024px) {
   .app-frame-mask {
     display: block;
     position: sticky;
     top: 0;
-    z-index: 30;
+    z-index: 40;
     height: var(--app-frame-inset);
     margin-top: calc(-1 * var(--app-frame-inset));
+    background-color: #f5f5f7;
+  }
+}
+@media (max-width: 1023px) {
+  .app-header {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    background-color: #fff;
+  }
+  .app-sticky-bar {
+    position: relative;
+    top: auto;
     background-color: #f5f5f7;
   }
 }
@@ -186,7 +245,7 @@
     min-height: 100dvh;
     max-width: 100%;
     overflow-x: clip;
-    overflow-y: auto;
+    overflow-y: visible;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
@@ -672,9 +731,9 @@ html[data-app-paused] * {
     border-bottom-color: transparent !important;
     box-shadow: none !important;
   }
+  .app-sticky-bar,
   [data-testid="sticky-toolbar"] {
-    top: auto !important;
-    background: transparent !important;
+    background-color: #f5f5f7 !important;
     border-bottom-color: transparent !important;
     box-shadow: none !important;
   }
@@ -775,8 +834,22 @@ html[data-app-paused] * {
     background: rgba(118, 118, 128, 0.12) !important;
     border-radius: 12px !important;
   }
-  .catalogue-phone-line { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: start; gap: 6px; min-width: 0; padding: 8px 12px 8px 8px; }
-  .catalogue-phone-qty { display: flex; flex-direction: column; align-items: flex-end; margin: 0; color: #1d1d1f; font-variant-numeric: tabular-nums; line-height: 1; }
+  .catalogue-phone-line {
+    display: grid;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: auto minmax(0, 1fr) max-content;
+    align-items: start;
+    column-gap: 8px;
+    min-width: 0;
+    padding: 10px 16px 10px 10px !important;
+  }
+  .catalogue-phone-line > * { min-width: 0; }
+  .catalogue-phone-line h2,
+  .catalogue-phone-line h3,
+  .catalogue-phone-line p { overflow-wrap: anywhere; }
+  .catalogue-phone-qty { display: flex; flex-direction: column; align-items: flex-end; justify-self: end; margin: 0; color: #1d1d1f; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
   .catalogue-phone-qty b { font-size: 18px; font-weight: 700; letter-spacing: -0.03em; }
   .catalogue-phone-qty span { color: #86868b; font-size: 11px; font-weight: 500; }
   .oui-swipe { overflow: hidden; border-radius: 0; background: #fff; box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.08); }
@@ -789,6 +862,8 @@ html[data-app-paused] * {
     width: 100%;
     min-width: 0;
     overflow: hidden;
+    max-width: 100%;
+    box-sizing: border-box;
     border-radius: 16px;
     background: #fff;
     box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 12px 32px -22px rgba(0, 0, 0, 0.28);
@@ -865,7 +940,8 @@ html[data-app-paused] * {
     background: #0071e3;
     clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
   }
-  [data-testid="catalogue-row"] { border-radius: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; }
+  [data-testid="catalogue-row"] { border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  [data-testid="catalogue-row"].catalogue-phone-line { padding: 10px 16px 10px 10px !important; }
   [role="tablist"] > div { border-radius: 999px !important; background: #ececf1 !important; }
   [role="tab"] { border-radius: 999px !important; }
   .item-pane { background: #f5f5f7 !important; }
@@ -961,7 +1037,10 @@ html[data-app-paused] * {
   }
   .oui-qty span { color: #8e8e93 !important; }
   .oui-chip-on { background: #243044 !important; color: #7ec8ef !important; }
-  [data-testid="sticky-toolbar"] { background: transparent !important; border-color: transparent !important; }
+  .app-header, header, [data-testid="phone-chrome"] > div { background-color: #0b0c0e !important; }
+  .app-frame-mask { background-color: #0b0c0e !important; }
+  .app-sticky-bar, [data-testid="sticky-toolbar"] { background-color: #0b0c0e !important; border-color: transparent !important; }
+  .app-sticky-head, thead th { background-color: #1c1d21 !important; }
   [role="tablist"] > div { background: #1e1f23 !important; }
   [role="tab"][aria-selected="true"] { background: #2a2b31 !important; color: #7ec8ef !important; }
   [data-slot="input"]:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {

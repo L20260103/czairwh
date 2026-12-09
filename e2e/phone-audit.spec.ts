@@ -173,8 +173,16 @@ test.describe("phone layout and functions", () => {
     await expect(chrome).toHaveAttribute("data-chrome", "shown");
 
     await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2 + 40));
-    await expect(page.getByTestId("scroll-top")).toBeVisible();
-    await page.getByTestId("scroll-top").click();
+    const onTop = await page.waitForFunction(() => {
+      const el = document.querySelector("[data-testid='scroll-top']");
+      if (!(el instanceof HTMLElement)) return null;
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      const clear = hit === el || el.contains(hit);
+      if (clear) el.click();
+      return clear ? "ok" : `${Math.round(box.top)} ${hit?.tagName ?? "none"} ${hit?.getAttribute("data-testid") ?? ""} ${(hit?.className || "").toString().slice(0, 70)}`;
+    });
+    expect(await onTop.jsonValue()).toBe("ok");
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(8);
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

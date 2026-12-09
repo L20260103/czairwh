@@ -63,9 +63,9 @@ export function LowStockPage() {
         {needs.length === 0 ? (
           <EmptyState title={needle ? "No flagged products match" : "Nothing is flagged for restock"} />
         ) : (
-          <ul className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]">
+          <ul className="app-inset-list max-w-full overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]">
             {needs.map((material) => (
-              <li key={material.id} className="flex min-h-11 flex-wrap items-center gap-3 border-t border-black/5 px-3 py-2 first:border-t-0">
+              <li key={material.id} className="flex min-h-11 max-w-full flex-wrap items-center gap-3 border-t border-black/5 px-3 py-2 first:border-t-0">
                 <NeedsRestockMark materialId={material.id} />
                 <button
                   type="button"

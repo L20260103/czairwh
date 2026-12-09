@@ -45,13 +45,10 @@ function TableHead({ className, style, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "sticky z-10 h-10 bg-white px-3 text-left align-middle text-[11px] font-semibold tracking-[0.04em] uppercase whitespace-nowrap text-[#86868b] shadow-[0_1px_0_rgba(0,0,0,0.08)] [&:has([role=checkbox])]:pr-0",
+        "app-sticky-head h-10 px-3 text-left align-middle text-[11px] font-semibold tracking-[0.04em] uppercase whitespace-nowrap text-[#86868b] shadow-[0_1px_0_rgba(0,0,0,0.08)] [&:has([role=checkbox])]:pr-0",
         className,
       )}
-      style={{
-        top: "calc(var(--app-frame-inset, 0px) + var(--app-header-offset, 0px) + var(--sticky-toolbar-height, 0px) - 2px)",
-        ...style,
-      }}
+      style={style}
       {...props}
     />
   );

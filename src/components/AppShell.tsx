@@ -631,9 +631,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
     {ready ? (
-    <div className="min-h-dvh bg-[#f5f5f7]">
+    <div className="app-shell min-h-dvh bg-[#f5f5f7]">
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
-      <div className="relative z-[1] grid min-h-dvh bg-[#f5f5f7] shadow-none max-lg:rounded-none md:grid-cols-[5.75rem_minmax(0,1fr)] lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <div className="app-frame relative grid min-h-dvh bg-[#f5f5f7] shadow-none max-lg:rounded-none md:grid-cols-[5.75rem_minmax(0,1fr)] lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
         <div className="hidden w-[5.75rem] md:block lg:hidden" aria-hidden />
         <nav
           data-scroll-root=""
@@ -674,7 +674,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
 
         <aside
-          className="sticky top-0 hidden h-dvh flex-col border-r border-[rgba(0,0,0,0.08)] bg-[rgba(245,245,247,0.86)] backdrop-blur-xl lg:flex"
+          className="sticky top-0 hidden h-dvh flex-col border-r border-[rgba(0,0,0,0.08)] bg-[#f5f5f7] lg:flex"
           style={{ top: "var(--app-frame-inset)" }}
         >
           <div className="px-4 pt-5 pb-4">
@@ -685,11 +685,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className={cn("min-w-0", drilled || compactTitle ? "max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))]" : "max-lg:pt-[env(safe-area-inset-top)]")}>
+        <div className={cn("app-column min-w-0", drilled || compactTitle ? "max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))]" : "max-lg:pt-[env(safe-area-inset-top)]")}>
           <div aria-hidden className="app-frame-mask" />
           <header
             ref={headerRef}
-            className="sticky z-30 border-b border-[rgba(0,0,0,0.06)] bg-white max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-white max-lg:shadow-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)]"
+            className="app-header border-b border-[rgba(0,0,0,0.06)] max-lg:rounded-none max-lg:border-0 max-lg:pt-[env(safe-area-inset-top)] max-lg:shadow-none"
           >
             <div className={cn("flex h-14 items-center gap-1 px-2 lg:hidden", !drilled && !compactTitle && "max-lg:hidden")}>
               {drilled ? (
@@ -778,7 +778,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             ) : null}
           </header>
-          <main className="min-w-0 overflow-x-clip px-4 py-4 pb-[calc(168px+env(safe-area-inset-bottom))] md:pb-20 lg:px-8 lg:py-5 lg:pb-10">
+          <main className="min-w-0 px-4 py-4 pb-[calc(168px+env(safe-area-inset-bottom))] md:pb-20 lg:px-8 lg:py-5 lg:pb-10">
             <PullToRefresh
               enabled
               onRefresh={async () => {
@@ -800,7 +800,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           data-testid="scroll-top"
-          className="phone-top fixed left-1/2 z-40 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-white text-[#0071e3] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] md:hidden"
+          className="phone-top fixed left-1/2 z-50 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-white text-[#0071e3] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] md:hidden"
           style={{ bottom: "calc(env(safe-area-inset-bottom) + 86px)" }}
           aria-label="Scroll to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -817,7 +817,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           (chromeHidden || keyboardOpen || overlayOpen || moreOpen || scanOpen || cameraOpen || scanning) && "phone-dock-hidden",
         )}
       >
-        <div className="pointer-events-auto flex items-stretch border-t border-[rgba(0,0,0,0.1)] bg-[rgba(255,255,255,0.94)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        <div className="pointer-events-auto flex items-stretch border-t border-[rgba(0,0,0,0.1)] bg-white pb-[env(safe-area-inset-bottom)]">
           <nav className="grid min-w-0 flex-1 grid-cols-5" aria-label="Mobile">
             {PHONE_TABS.map((item) => {
               const active = isActive(pathname, item.href) && !moreOpen;

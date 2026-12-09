@@ -98,7 +98,7 @@ export function SwipeRow({ actions, children, className }: { actions: SwipeActio
       </div>
       <div
         ref={row}
-        className="relative bg-transparent transition-transform duration-200"
+        className="relative w-full min-w-0 max-w-full bg-white transition-transform duration-200"
         style={{ transform: open ? `translate3d(-${width}px,0,0)` : undefined }}
       >
         {children}
