@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- A posted receipt, issue, or return can have its quantity corrected from History, or from a product's History tab. Stock changes by the difference in one step, including a receipt that was not put on a shelf. The note records the old quantity, the new quantity, the date, and the operator. A correction that would make a shelf negative, issue more than is on hand, or return more than the job can still take is refused.
 - 27 Vic Air Supply insulated branch fittings are in the catalogue (CZ04437 to CZ04463): single-size and multi-size BTOs, double BTOs (DBTO) and one Y branch, each with stock 0. Their Vic Air code and price are only on the Vic Air offer. Seven new categories under Fittings follow Vic Air's own groups: Branch Take Off Insulated (BTO) with Multi BTOs and Size Specific BTOs, Double Branch Take Off Insulated (DBTO) with Multi DBTOs and Size Specific DBTOs, and Y Branch Insulated. No existing item or category was moved, renamed or deleted.
 - Added 8 Vic Air Supply vents and neck adaptors (CZ04429-CZ04436) with supplier offers; moved the CZ code counter to the highest code in use.
 - Supplier, supplier code, and price now live only on each supplier offer. The old copies of brand and price-book text are no longer kept on the material. The unused material location field is gone; the shelf is the warehouse map. Whether something needs restock is the latest open restock note, not a separate tick on the material.

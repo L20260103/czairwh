@@ -13,7 +13,7 @@ import type { DerivedMovement, Material, MovementTextErrors } from "@/lib/invent
 import { getUnit } from "@/lib/inventory/units";
 import { useInventory } from "@/store/InventoryProvider";
 
-/** 只改一笔流水的文字。数量、物料、类型、时间和变动前后保持只读。 */
+/** Correct the text or the quantity of one movement. Material, type, and time stay as posted. */
 export function MovementEditDialog({
   movement,
   material,
@@ -31,22 +31,22 @@ export function MovementEditDialog({
   const [recipient, setRecipient] = useState(() => displayStoredText(movement.recipient));
   const [reference, setReference] = useState(() => displayStoredText(movement.reference));
   const [notes, setNotes] = useState(() => displayStoredText(movement.notes));
+  const [quantity, setQuantity] = useState(() => formatQty(movement.quantity));
   const [errors, setErrors] = useState<MovementTextErrors>({});
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const receipt = movement.type === "receipt";
   const unitLabel = material ? getUnit(material.unit).label : "";
-  const signed = movement.type === "issue" ? `−${formatQty(movement.quantity)}` : `+${formatQty(movement.quantity)}`;
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (savingRef.current || saving) return;
     savingRef.current = true;
     setSaving(true);
     try {
-      const result = await saveMovementText(movement.id, { operator, jobNumber, recipient, reference, notes });
+      const result = await saveMovementText(movement.id, { operator, jobNumber, recipient, reference, notes, quantity });
       if (!result.ok) {
         setErrors(result.errors);
-        toast.error(result.errors.form ?? result.errors.recipient ?? "Fix the highlighted fields");
+        toast.error(result.errors.form ?? result.errors.quantity ?? result.errors.notes ?? result.errors.recipient ?? "Fix the highlighted fields");
         return;
       }
       toast.success("Movement updated");
@@ -64,7 +64,7 @@ export function MovementEditDialog({
           <DialogTitle>Edit movement</DialogTitle>
           <DialogDescription className="sr-only">Edit movement</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid gap-3" noValidate>
+        <form onSubmit={handleSubmit} className="grid gap-3" noValidate data-testid="movement-edit-form">
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg bg-[#f4f7f9] p-2.5 text-xs" data-locked-fields="true">
             <div>
               <dt className="text-muted-foreground">Time</dt>
@@ -81,13 +81,7 @@ export function MovementEditDialog({
                 {movement.locationCode.trim() ? `Location ${displayStoredText(movement.locationCode)}` : "No location"}
               </dd>
             </div>
-            <div>
-              <dt className="text-muted-foreground">Quantity</dt>
-              <dd className="tabular-nums">
-                {signed} {unitLabel}
-              </dd>
-            </div>
-            <div>
+            <div className="col-span-2">
               <dt className="text-muted-foreground">Before → after</dt>
               <dd className="tabular-nums">
                 {formatQty(movement.derivedBefore)} → {formatQty(movement.derivedAfter)} {unitLabel}
@@ -100,6 +94,25 @@ export function MovementEditDialog({
           </dl>
 
           <div className="grid gap-3 sm:grid-cols-2">
+            <FormField
+              label="Quantity"
+              htmlFor="movement-edit-quantity"
+              error={errors.quantity}
+              hint={unitLabel || undefined}
+            >
+              <Input
+                id="movement-edit-quantity"
+                inputMode="decimal"
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+                placeholder={material && !getUnit(material.unit).integer ? "e.g. 2.5" : "e.g. 2"}
+                className="h-11 tabular-nums"
+                autoComplete="off"
+                aria-invalid={!!errors.quantity}
+                data-testid="movement-edit-quantity"
+              />
+            </FormField>
+
             <FormField
               label="Operator"
               htmlFor="movement-edit-operator"
@@ -134,9 +147,7 @@ export function MovementEditDialog({
                 data-editable={receipt ? "false" : "true"}
               />
             </FormField>
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
             <FormField
               label={movement.type === "return" ? "Returned by" : "Recipient"}
               htmlFor="movement-edit-recipient"

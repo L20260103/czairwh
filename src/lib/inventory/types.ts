@@ -232,7 +232,7 @@ export interface SupplierOfferInput {
   notes: string;
 }
 
-/** 流水里允许事后修改的文字。数量、物料、类型和时间不在这里。 */
+/** 流水里允许事后修改的文字。物料、类型和时间不在这里。 */
 export interface MovementTextDraft {
   operator: string;
   jobNumber: string;
@@ -241,8 +241,13 @@ export interface MovementTextDraft {
   notes: string;
 }
 
+/** Text plus the quantity, which can be corrected after the movement is posted. */
+export interface MovementCorrectionDraft extends MovementTextDraft {
+  quantity: string;
+}
+
 export type MovementErrors = Partial<Record<keyof MovementDraft | "form", string>>;
-export type MovementTextErrors = Partial<Record<keyof MovementTextDraft | "form", string>>;
+export type MovementTextErrors = Partial<Record<keyof MovementCorrectionDraft | "form", string>>;
 export type MaterialErrors = Partial<Record<keyof MaterialDraft | "form" | "offers", string>>;
 export type CategoryErrors = Partial<Record<keyof CategoryDraft | "form", string>>;
 export type SupplierErrors = Partial<Record<keyof SupplierDraft | "form", string>>;

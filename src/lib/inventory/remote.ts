@@ -592,7 +592,7 @@ export async function insertMovement(movement: Movement): Promise<{ ok: true; mo
 
 /**
  * 只更新流水的文字列：operator、job_number、recipient、reference、notes。
- * 数量、物料、类型、时间、变动前后和供应商不在这次更新里。
+ * 数量没变时走这里。数量变了则走 correctMovementQuantity，一次改库存。
  */
 export async function updateMovementText(
   id: string,
@@ -619,6 +619,42 @@ export async function updateMovementText(
     return { ok: true, movement: mapMovement(data) };
   } catch (caught) {
     return { ok: false, error: caught instanceof Error ? caught.message : "The edited movement could not be read." };
+  }
+}
+
+/**
+ * One database call changes this movement's quantity and the stock difference.
+ * Notes sent here are the operator's notes. The database appends the audit line.
+ */
+export async function correctMovementQuantity(
+  id: string,
+  text: MovementTextDraft & { quantityValue: number },
+): Promise<{ ok: true; movement: Movement } | RemoteFailure> {
+  const { data, error } = await supabase.rpc("correct_movement_quantity", {
+    movement_id: id,
+    quantity: text.quantityValue,
+    operator: text.operator,
+    job_number: text.jobNumber,
+    recipient: text.recipient,
+    reference: text.reference,
+    notes: text.notes,
+  });
+  if (error) {
+    if (error.code === "PGRST202") {
+      return {
+        ok: false,
+        error: "CZ_QTY: Quantity could not be saved. The stock correction is not installed on the database yet.",
+        code: error.code,
+      };
+    }
+    return failure(error, "Could not edit this movement");
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return { ok: false, error: "The corrected movement could not be read." };
+  try {
+    return { ok: true, movement: mapMovement(row) };
+  } catch (caught) {
+    return { ok: false, error: caught instanceof Error ? caught.message : "The corrected movement could not be read." };
   }
 }
 

@@ -7,7 +7,7 @@ import {
   validateEmployeeName,
   validateSupplier,
 } from "@/lib/inventory/catalog";
-import { createEmptyState, createId, movementRemoteError, postMovement, removeMaterial, saveMaterial, validateMovementText } from "@/lib/inventory/inventory";
+import { applyMovementQuantityCorrection, createEmptyState, createId, movementAdjustsCell, movementRemoteError, postMovement, removeMaterial, saveMaterial, validateMovementCorrection } from "@/lib/inventory/inventory";
 import {
   deleteCategory,
   deleteMaterial,
@@ -26,6 +26,7 @@ import {
   updateCategory,
   updateEmployee,
   updateMaterial,
+  correctMovementQuantity,
   updateMovementText,
   updateSupplier,
 } from "@/lib/inventory/remote";
@@ -43,9 +44,9 @@ import type {
   MaterialDraft,
   MaterialErrors,
   Movement,
+  MovementCorrectionDraft,
   MovementDraft,
   MovementErrors,
-  MovementTextDraft,
   MovementTextErrors,
   Supplier,
   SupplierDraft,
@@ -63,7 +64,7 @@ export interface InventoryContextValue {
   postMovement: (draft: MovementDraft) => Promise<{ ok: true; movement: Movement } | { ok: false; errors: MovementErrors }>;
   saveMovementText: (
     id: string,
-    draft: MovementTextDraft,
+    draft: MovementCorrectionDraft,
   ) => Promise<{ ok: true; movement: Movement } | { ok: false; errors: MovementTextErrors }>;
   saveMaterial: (
     draft: MaterialDraft,
@@ -262,16 +263,39 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         return { ok: true, movement: saved.movement };
       },
       saveMovementText: async (id, draft) => {
-        const existing = stateRef.current.movements.find((movement) => movement.id === id);
+        const current = stateRef.current;
+        const existing = current.movements.find((movement) => movement.id === id);
         if (!existing) return { ok: false, errors: { form: "That movement is no longer in the list." } };
-        const result = validateMovementText(existing.type, draft);
+        const result = validateMovementCorrection(current, existing, draft);
         if (!result.ok) return result;
-        const saved = await updateMovementText(id, result.value);
-        if (!saved.ok) return { ok: false, errors: { form: saved.error } };
-        const movements = stateRef.current.movements.map((movement) =>
-          movement.id === saved.movement.id ? saved.movement : movement,
-        );
+        if (!result.value.quantityChanged) {
+          const saved = await updateMovementText(id, result.value);
+          if (!saved.ok) return { ok: false, errors: { form: saved.error } };
+          const movements = stateRef.current.movements.map((movement) =>
+            movement.id === saved.movement.id ? saved.movement : movement,
+          );
+          commit({ ...stateRef.current, movements });
+          return { ok: true, movement: saved.movement };
+        }
+        const saved = await correctMovementQuantity(id, result.value);
+        if (!saved.ok) {
+          const remote = movementRemoteError(saved.error);
+          return {
+            ok: false,
+            errors: {
+              form: remote.form,
+              quantity: remote.quantity,
+              notes: remote.notes,
+              operator: remote.operator,
+              jobNumber: remote.jobNumber,
+              recipient: remote.recipient,
+              reference: remote.reference,
+            },
+          };
+        }
+        const movements = applyMovementQuantityCorrection(stateRef.current.movements, existing, saved.movement);
         commit({ ...stateRef.current, movements });
+        if (movementAdjustsCell(saved.movement)) notifyLocationRefresh();
         return { ok: true, movement: saved.movement };
       },
       saveMaterial: async (draft, offers, id) => {
