@@ -200,7 +200,7 @@ export function PullToRefresh({
           </svg>
         </div>
       </div>
-      <div ref={contentRef} data-ptr-offset="0" data-ptr-state="idle">
+      <div ref={contentRef} className="app-scroll-content" data-ptr-offset="0" data-ptr-state="idle">
         {children}
       </div>
     </>

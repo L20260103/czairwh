@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CategoryDialog } from "@/components/CategoryDialog";
-import { EmptyState, PageBreadcrumb } from "@/components/common";
+import { EmptyState } from "@/components/common";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { MaterialDialog } from "@/components/MaterialDialog";
 import { Button } from "@/components/ui/button";
@@ -134,25 +134,23 @@ export function CategoriesPage() {
 
   return (
     <div data-testid="categories-page">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#2b2b2b]">Categories</h1>
-          <div className="max-lg:hidden">
-            <PageBreadcrumb current="Categories" />
-          </div>
+          <h1 className="text-[32px] font-bold tracking-[-0.03em] text-[#1d1d1f] max-lg:sr-only">Categories</h1>
+          <p className="mt-1 text-[15px] text-[#6e6e73]">Catalogue</p>
         </div>
         <div className="flex shrink-0 gap-2">
           {canExpand ? (
-            <Button type="button" variant="outline" className="h-10 bg-white px-3" data-testid="expand-all" onClick={expandAll}>
+            <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:h-8" data-testid="expand-all" onClick={expandAll}>
               Expand all
             </Button>
           ) : null}
           {expanded.size > 0 || shown.size > 0 ? (
-            <Button type="button" variant="outline" className="h-10 bg-white px-3" data-testid="collapse-all" onClick={collapseAll}>
+            <Button type="button" variant="outline" className="h-11 rounded-full bg-white px-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:h-8" data-testid="collapse-all" onClick={collapseAll}>
               Collapse all
             </Button>
           ) : null}
-          <Button type="button" className="h-10 px-3" onClick={() => setEditing("new")}>
+          <Button type="button" className="h-11 rounded-full px-3.5 lg:h-8" onClick={() => setEditing("new")}>
             Add
           </Button>
         </div>
@@ -160,7 +158,7 @@ export function CategoriesPage() {
       {roots.length === 0 ? (
         <EmptyState title="No categories yet" />
       ) : (
-        <ul className="grid min-w-0 grid-cols-1 gap-1.5" data-testid="categories-list" data-expanded-count={expanded.size}>
+        <ul className="grid min-w-0 grid-cols-1 overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_12px_32px_-22px_rgba(0,0,0,0.28)]" data-testid="categories-list" data-expanded-count={expanded.size}>
           {rows.map(({ node, depth }) => {
             const open = expanded.has(node.category.id);
             const hasChildren = node.children.length > 0;
@@ -172,10 +170,10 @@ export function CategoriesPage() {
               <li key={node.category.id} className="grid min-w-0 grid-cols-1 gap-1" data-testid="category-row" data-depth={depth}>
                 <div
                   className={cn(
-                    "flex min-h-11 min-w-0 flex-col gap-1 rounded-lg px-1.5 py-1.5 ring-1 sm:flex-row sm:items-center sm:gap-2 sm:py-0.5 sm:pr-1.5",
-                    topLevel ? "bg-white shadow-sm ring-[#d7e5ef]" : "bg-[#f7fbfd] ring-[#e5eef4]",
+                    "flex min-h-11 min-w-0 flex-col gap-1 border-b border-black/5 px-2 py-1.5 sm:flex-row sm:items-center sm:gap-2 sm:py-0.5 sm:pr-2",
+                    topLevel ? "bg-white" : "bg-[#fafafa]",
                   )}
-                  style={{ marginLeft: depth * 16 }}
+                  style={{ paddingLeft: 8 + depth * 18 }}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-1">
                     {hasChildren ? (
@@ -195,11 +193,13 @@ export function CategoriesPage() {
                       <p className={cn("text-sm leading-5 sm:truncate", topLevel ? "font-semibold text-[#2b2b2b]" : "font-medium text-[#3e5160]")}>
                         <BilingualName nameZh={node.category.nameZh} nameEn={node.category.nameEn} />
                       </p>
-                      <p className="text-xs leading-4 text-muted-foreground sm:truncate">
-                        {countLabel(branch.length, "material", "materials")}
-                        {hasChildren ? ` · ${countLabel(node.children.length, "subcategory", "subcategories")}` : ""}
-                      </p>
+                      {hasChildren ? (
+                        <p className="text-xs leading-4 text-[#86868b] sm:truncate">
+                          {countLabel(node.children.length, "subcategory", "subcategories")}
+                        </p>
+                      ) : null}
                     </div>
+                    <span className="shrink-0 text-[12px] font-medium text-[#86868b] tabular-nums">{branch.length}</span>
                   </div>
                   <details className="pl-10 lg:hidden">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#0071e3] [&::-webkit-details-marker]:hidden">Actions</summary>

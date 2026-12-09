@@ -72,12 +72,12 @@ test.describe("phone layout and functions", () => {
     await page.setViewportSize({ width: 402, height: 874 });
     await page.goto("#/materials");
     await ready(page);
-    const filters = page.getByRole("button", { name: "Filters" });
+    const search = page.getByLabel("Scan or search products");
     const card = page.locator("[data-testid='catalogue-row']:visible").first();
     await expect(card).toBeVisible();
-    const filterBox = await filters.boundingBox();
+    const searchBox = await search.boundingBox();
     const cardBox = await card.boundingBox();
-    expect(filterBox && cardBox && cardBox.y).toBeGreaterThanOrEqual((filterBox?.y ?? 0) + (filterBox?.height ?? 0) - 1);
+    expect(searchBox && cardBox && cardBox.y).toBeGreaterThanOrEqual((searchBox?.y ?? 0) + (searchBox?.height ?? 0) - 1);
     await page.screenshot({ path: "test-results/screens/products-402.png" });
   });
 
@@ -147,10 +147,9 @@ test.describe("phone layout and functions", () => {
     for (const name of ["Dashboard", "Common", "Stock", "Products", "More"]) {
       await expect(nav.getByRole("link", { name, exact: true }).or(nav.getByRole("button", { name, exact: true }))).toBeVisible();
     }
-    const scan = chrome.getByRole("button", { name: "Scan" });
+    const scan = page.getByRole("button", { name: "Scan" });
     const scanBox = await scan.boundingBox();
     expect(scanBox).not.toBeNull();
-    expect(scanBox!.x).toBeGreaterThan((navBox?.x ?? 0) + (navBox?.width ?? 0) - 4);
     expect(scanBox!.height).toBeGreaterThanOrEqual(44);
     expect(scanBox!.width).toBeGreaterThanOrEqual(44);
 
@@ -174,8 +173,16 @@ test.describe("phone layout and functions", () => {
     await expect(chrome).toHaveAttribute("data-chrome", "shown");
 
     await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2 + 40));
-    await expect(page.getByTestId("scroll-top")).toBeVisible();
-    await page.getByTestId("scroll-top").click();
+    const onTop = await page.waitForFunction(() => {
+      const el = document.querySelector("[data-testid='scroll-top']");
+      if (!(el instanceof HTMLElement)) return null;
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      const clear = hit === el || el.contains(hit);
+      if (clear) el.click();
+      return clear ? "ok" : `${Math.round(box.top)} ${hit?.tagName ?? "none"} ${hit?.getAttribute("data-testid") ?? ""} ${(hit?.className || "").toString().slice(0, 70)}`;
+    });
+    expect(await onTop.jsonValue()).toBe("ok");
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(8);
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

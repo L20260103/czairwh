@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState, FormField, PageHeader } from "@/components/common";
 import { MobileDisclosure } from "@/components/MobileDisclosure";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { personInitials } from "@/lib/avatars";
 import { compareEmployees } from "@/lib/inventory/catalog";
@@ -85,12 +86,12 @@ export function EmployeesPage() {
 
   return (
     <div>
-      <PageHeader title="Employees" />
+      <PageHeader title="Employees" subtitle={`Active ${activeCount} · Inactive ${rows.length - activeCount}`} />
       <div className="max-w-2xl">
       <MobileDisclosure
         title="Add staff"
         forceOpen={!!(addErrors.name || addErrors.form)}
-        desktopClassName="mb-4 rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5"
+        desktopClassName="mb-4 rounded-2xl bg-white p-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] sm:p-5"
       >
         <h2 className="mb-3 hidden text-sm font-semibold text-[#1c3144] lg:block">Add staff</h2>
         <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start" noValidate>
@@ -111,7 +112,7 @@ export function EmployeesPage() {
         </form>
       </MobileDisclosure>
 
-      <section className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
+      <section className="rounded-2xl bg-white px-2 py-2 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] sm:px-2">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-semibold text-[#1c3144]">Staff list</h2>
           <p className="text-xs tabular-nums text-muted-foreground">
@@ -123,12 +124,12 @@ export function EmployeesPage() {
             <EmptyState title="No staff yet" />
           </div>
         ) : (
-          <ul className="mt-3 grid gap-2" aria-label="Staff list">
+          <ul className="mt-1" aria-label="Staff list">
             {rows.map((employee) => {
               const editing = editingId === employee.id;
               const busy = savingId === employee.id;
               return (
-                <li key={employee.id} className="rounded-lg border border-[#e4ebf0] px-3 py-2.5" data-employee-row={employee.name}>
+                <li key={employee.id} className="border-t border-black/6 px-2 py-2.5 first:border-t-0" data-employee-row={employee.name}>
                   {editing ? (
                     <form onSubmit={(event) => void handleRename(event, employee)} className="grid gap-2" noValidate>
                       <FormField label="New name" htmlFor={`rename-${employee.id}`} error={editErrors.name ?? editErrors.form}>
@@ -160,39 +161,32 @@ export function EmployeesPage() {
                       </div>
                     </form>
                   ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#ececee] text-[13px] font-semibold text-[#1d1d1f]" aria-hidden>
-                          {personInitials(employee.name)}
-                        </span>
-                        <div className="min-w-0">
-                        <p className="font-semibold text-[#1d1d1f]">{employee.name}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                          <span className="tabular-nums">Sort {employee.sortOrder}</span>
-                          {employee.active ? (
-                            <Badge variant="outline" className="border-[#c9e0d4] bg-[#f3faf6] text-[#1f7a4d]">
-                              Active
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary">Inactive</Badge>
-                          )}
-                        </p>
-                        </div>
+                    <div className="grid grid-cols-[36px_minmax(0,1fr)_auto_36px] items-center gap-3">
+                      <span className="grid size-9 place-items-center rounded-xl bg-[#ececee] text-[13px] font-semibold text-[#1d1d1f]" aria-hidden>
+                        {personInitials(employee.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">{employee.name}</p>
+                        <p className="text-[12px] text-[#86868b] tabular-nums">Sort {employee.sortOrder}</p>
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" className="h-10 bg-white" onClick={() => startRename(employee)} disabled={busy}>
-                          Rename
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="h-10 bg-white"
-                          onClick={() => void toggleActive(employee)}
-                          disabled={busy}
+                      {employee.active ? (
+                        <span className="inline-flex h-[22px] items-center rounded-full bg-[#e7f7ee] px-2 text-[12px] font-semibold text-[#1d7a38]">Active</span>
+                      ) : (
+                        <span className="inline-flex h-[22px] items-center rounded-full bg-black/5 px-2 text-[12px] font-semibold text-[#6e6e73]">Inactive</span>
+                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button type="button" variant="ghost" size="icon" className="size-9 rounded-full" aria-label={`Actions for ${employee.name}`} disabled={busy} />}
                         >
-                          {employee.active ? "Deactivate" : "Activate"}
-                        </Button>
-                      </div>
+                          <MoreHorizontal className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-40">
+                          <DropdownMenuItem onClick={() => startRename(employee)}>Rename</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => void toggleActive(employee)}>
+                            {employee.active ? "Deactivate" : "Activate"}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   )}
                 </li>

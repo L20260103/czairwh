@@ -182,7 +182,7 @@ export function MovementForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="grid touch-pan-y gap-5 max-md:pb-28 xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10 sm:p-5">
+      <div className="rounded-2xl bg-white p-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] sm:p-5">
         <ScanSearchField
           id="material-search"
           clearOnScan
@@ -244,7 +244,7 @@ export function MovementForm({
           </ul>
         ) : null}
         {fieldError("materialId") ? <p className="mt-2 text-xs text-destructive">{fieldError("materialId")}</p> : null}
-        <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Movement type">
+        <div className="mt-4 inline-flex h-11 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5" role="radiogroup" aria-label="Movement type">
           {MOVEMENT_TYPES.map((option) => {
             const checked = type === option.id;
             return (
@@ -258,11 +258,11 @@ export function MovementForm({
                   setRecipient(defaultRecipientName());
                 }}
                 className={cn(
-                  "rounded-lg border px-2 py-2 text-left",
-                  checked ? "border-[#0071e3] bg-[#e7f4fb]" : "border-[#e1eaf0] bg-white",
+                  "h-10 min-w-11 rounded-[8px] px-3 text-[13px] font-medium",
+                  checked ? "bg-white font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-[#1d1d1f]",
                 )}
               >
-                <span className="block text-sm font-semibold text-[#1c3144]">{option.label}</span>
+                {option.label}
               </button>
             );
           })}
@@ -471,7 +471,7 @@ export function MovementForm({
         ) : null}
 
         <div className="mt-5 flex flex-col gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(5.75rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[#e6eef4] max-md:bg-white max-md:px-4 max-md:py-3 md:max-lg:sticky md:max-lg:bottom-0 md:max-lg:z-10 md:max-lg:-mx-4 md:max-lg:border-t md:max-lg:border-[#e6eef4] md:max-lg:bg-white md:max-lg:px-4 md:max-lg:py-3 sm:flex-row sm:items-center">
-          <Button type="submit" className="h-12 px-5 text-base" disabled={submitting} data-testid="submit-movement">
+          <Button type="submit" className="h-12 w-full rounded-full px-5 text-base sm:w-auto" disabled={submitting} data-testid="submit-movement">
             {submitting ? "Saving…" : submitLabel}
           </Button>
         </div>

@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MoreHorizontal, Plus, Printer } from "lucide-react";
+import { MoreHorizontal, Plus, Printer, ScanLine, Search } from "lucide-react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
-import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { ScanSearchField } from "@/components/ScanSearchField";
 import { EmptyState, PageHeader } from "@/components/common";
 import { PriceComparison } from "@/components/PriceComparison";
 import { SupplierTree } from "@/components/SupplierTree";
-import { LocationChips } from "@/components/LocationChips";
 import { StickySearch } from "@/components/StickyToolbar";
 import { SwipeRow } from "@/components/SwipeRow";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
@@ -19,6 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExGstPrice } from "@/components/ExGstPrice";
+import { formatPricePair } from "@/lib/gst";
 import { joinMeta, materialName } from "@/lib/format";
 import { categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { branchUsesCategories, buildComparison, buildSupplierTree, findSupplierNode } from "@/lib/inventory/supplierTree";
@@ -27,7 +26,6 @@ import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { consumableCategoryIds, formatQty, fromCents, onHandCentsByMaterial, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { queryCatalogue } from "@/lib/inventory/remote";
 import { queueLabels } from "@/pages/LabelsPage";
-import { specSummary } from "@/lib/inventory/specs";
 import type { Material, MovementType, Supplier, SupplierProduct } from "@/lib/inventory/types";
 import { getUnit } from "@/lib/inventory/units";
 import { replaceSearchParams, useSearchParams, pushSearchParams } from "@/lib/router";
@@ -39,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { useInventory } from "@/store/InventoryProvider";
 
 const NO_OFFERS: SupplierProduct[] = [];
+const countFormat = new Intl.NumberFormat("en-US");
 
 /** 物料目录（#/materials）。一页 50 条，筛选放在查询串里。 */
 export function MaterialsPage() {
@@ -283,17 +282,138 @@ export function MaterialsPage() {
 
   return (
     <div data-testid="catalogue-page">
-      <PageHeader title="Products" />
+      <PageHeader
+        title="Products"
+        subtitle={`${countFormat.format(comparison ? comparisonRows.length : total)} ${(comparison ? comparisonRows.length : total) === 1 ? "product" : "products"}`}
+      />
 
-      <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:items-start xl:gap-4">
+      <StickySearch
+        filtersActive={filtersActive}
+        search={
+          <div className="relative min-w-0 lg:hidden">
+            <Search className="pointer-events-none absolute top-3.5 left-3 z-10 size-4 text-[#86868b]" aria-hidden />
+            <ScanSearchField
+              id="catalogue-search"
+              value={searchInput}
+              onChange={setSearchInput}
+              materials={state.materials}
+              offers={state.supplierProducts}
+              onScan={openDetail}
+              clearOnScan
+              ariaLabel="Scan or search products"
+              placeholder="Search SKU, name or barcode"
+              testId="catalogue-search"
+              className="min-w-0"
+              inputClassName="h-11 rounded-xl border-transparent bg-[rgba(118,118,128,0.12)] pr-12 pl-9 shadow-none"
+            />
+            <button
+              type="button"
+              className="absolute top-0 right-0 z-10 grid size-11 place-items-center text-[#6e6e73]"
+              aria-label="Scan"
+              onClick={() => window.dispatchEvent(new Event("cz-open-scan"))}
+            >
+              <ScanLine className="size-5" strokeWidth={1.75} />
+            </button>
+          </div>
+        }
+        mobileActions={(openFilters) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex h-12 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5" role="group" aria-label="Catalogue filters">
+              <button type="button" className={cn("h-11 min-w-11 rounded-[8px] px-3 text-[13px] font-medium", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
+                All
+              </button>
+              <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")}>
+                In stock
+              </FilterToggle>
+              <FilterToggle pressed={consumableOnly} onClick={() => setParam("consumable", consumableOnly ? "" : "1")}>
+                Consumables
+              </FilterToggle>
+            </div>
+            <button type="button" className="h-11 px-2 text-[13px] font-medium text-[#0071e3]" onClick={openFilters}>
+              Filters
+            </button>
+          </div>
+        )}
+        filters={() => (
+          <div className="grid min-w-0 gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex h-12 items-center rounded-[9px] bg-[rgba(0,0,0,0.06)] p-0.5 lg:h-8">
+              <button type="button" className={cn("h-11 min-w-11 rounded-[7px] px-3 text-[13px] lg:h-7 lg:min-w-0", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
+                All
+              </button>
+              <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")} testId="filter-stock" className="lg:h-7 lg:min-w-0">
+                In stock
+              </FilterToggle>
+              <FilterToggle
+                pressed={consumableOnly}
+                onClick={() => setParam("consumable", consumableOnly ? "" : "1")}
+                testId="filter-consumable"
+                className="lg:h-7 lg:min-w-0"
+              >
+                Consumables
+              </FilterToggle>
+              </div>
+              <FilterToggle
+                pressed={compareOn}
+                onClick={() => setParam("compare", compareOn ? "" : "1")}
+                testId="compare-prices"
+                className="h-11 rounded-full bg-white px-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:h-8"
+              >
+                Compare prices
+              </FilterToggle>
+              <div className="w-full sm:w-56 xl:hidden">
+                <OptionSelect
+                  label="Supplier"
+                  value={supplierOptions.some((option) => option.value === (supplierId || "all")) ? supplierId || "all" : "all"}
+                  onChange={(value) => setParam("supplier", value === "all" ? "" : value)}
+                  options={supplierOptions}
+                />
+              </div>
+              <span className="hidden min-w-2 flex-1 lg:block" />
+              <Button type="button" variant="outline" className="hidden size-8 shrink-0 rounded-full bg-white px-0 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)] lg:inline-flex" aria-label="Print labels" onClick={printLabels}>
+                <Printer className="size-4" />
+              </Button>
+              <Button type="button" className="hidden h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold lg:inline-flex" aria-label="Add material" onClick={() => setEditing("new")}>
+                <Plus className="size-3.5" />
+                Add
+              </Button>
+              {filtersActive ? (
+                <button
+                  type="button"
+                  className="h-11 px-1 text-sm text-[#0071e3]"
+                  onClick={() => {
+                    writtenQuery.current = "";
+                    setSearchInput("");
+                    replaceSearchParams((nextParams) => {
+                      nextParams.delete("q");
+                      nextParams.delete("category");
+                      nextParams.delete("branch");
+                      nextParams.delete("type");
+                      nextParams.delete("supplier");
+                      nextParams.delete("stock");
+                      nextParams.delete("consumable");
+                      nextParams.delete("compare");
+                      nextParams.delete("page");
+                    });
+                  }}
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+          </div>
+        )}
+      />
+
+      <div className="xl:grid xl:grid-cols-[212px_minmax(0,1fr)] xl:items-start xl:gap-3.5">
         <aside
-          className="mb-4 hidden min-w-0 overflow-x-hidden overflow-y-auto rounded-xl bg-white p-3 ring-1 ring-foreground/10 xl:sticky xl:z-20 xl:mb-0 xl:block"
+          className="mb-4 hidden min-w-0 overflow-x-hidden overflow-y-auto rounded-2xl bg-white p-2 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] xl:sticky xl:z-20 xl:mb-0 xl:block"
           style={{
-            top: "calc(var(--app-header-offset, 0px) + 0.75rem)",
-            maxHeight: "calc(100dvh - var(--app-header-offset, 0px) - 1.5rem)",
+            top: "calc(var(--app-header-offset, 0px) + var(--sticky-toolbar-height, 0px) + 0.75rem)",
+            maxHeight: "calc(100dvh - var(--app-header-offset, 0px) - var(--sticky-toolbar-height, 0px) - 1.5rem)",
           }}
         >
-          <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">Suppliers</p>
+          <p className="mt-1 mb-1 px-2 text-[11px] font-semibold tracking-[0.06em] text-[#86868b] uppercase">Suppliers</p>
           <SupplierTree nodes={tree} total={activeCount} selectedId={branchId} onSelect={(id) => setParam("branch", id)} />
         </aside>
 
@@ -317,107 +437,6 @@ export function MaterialsPage() {
               </div>
             </SheetContent>
           </Sheet>
-          <StickySearch
-            filtersActive={filtersActive}
-            search={
-              <div className="grid min-w-0 gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <ScanSearchField
-                  id="catalogue-search"
-                  value={searchInput}
-                  onChange={setSearchInput}
-                  materials={state.materials}
-                  offers={state.supplierProducts}
-                  onScan={openDetail}
-                  clearOnScan
-                  ariaLabel="Scan or search products"
-                  placeholder="Search SKU, name or barcode"
-                  testId="catalogue-search"
-                  className="min-w-0 flex-1 lg:max-w-sm"
-                />
-                <Button type="button" className="size-11 shrink-0 px-0" aria-label="Add material" onClick={() => setEditing("new")}>
-                  <Plus className="size-5" />
-                </Button>
-                <Button type="button" variant="outline" className="oui-icon size-11 shrink-0 bg-white px-0" aria-label="Print labels" onClick={printLabels}>
-                  <Printer className="size-5" />
-                </Button>
-              </div>
-              </div>
-            }
-            mobileActions={(openFilters) => (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex h-12 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5" role="group" aria-label="Catalogue filters">
-                  <button type="button" className={cn("h-11 min-w-11 rounded-[8px] px-3 text-[13px] font-medium", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
-                    All
-                  </button>
-                  <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")}>
-                    In stock
-                  </FilterToggle>
-                  <FilterToggle pressed={consumableOnly} onClick={() => setParam("consumable", consumableOnly ? "" : "1")}>
-                    Consumables
-                  </FilterToggle>
-                </div>
-                <button type="button" className={cn("oui-chip", filtersActive && "oui-chip-on")} onClick={openFilters}>
-                  Filters
-                </button>
-              </div>
-            )}
-            filters={() => (
-              <div className="grid min-w-0 gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-full sm:w-56">
-                    <OptionSelect
-                      label="Supplier"
-                      value={supplierOptions.some((option) => option.value === (supplierId || "all")) ? supplierId || "all" : "all"}
-                      onChange={(value) => setParam("supplier", value === "all" ? "" : value)}
-                      options={supplierOptions}
-                    />
-                  </div>
-                  <FilterToggle pressed={compareOn} onClick={() => setParam("compare", compareOn ? "" : "1")} testId="compare-prices">
-                    Compare prices
-                  </FilterToggle>
-                  <div className="inline-flex h-12 items-center rounded-[10px] bg-[rgba(0,0,0,0.06)] p-0.5">
-                  <button type="button" className={cn("h-11 min-w-11 rounded-[8px] px-3 text-[13px]", !stockOnly && !consumableOnly && "bg-white font-semibold shadow-sm")} onClick={() => { setParam("stock", ""); setParam("consumable", ""); }}>
-                    All
-                  </button>
-                  <FilterToggle pressed={stockOnly} onClick={() => setParam("stock", stockOnly ? "" : "1")} testId="filter-stock">
-                    In stock
-                  </FilterToggle>
-                  <FilterToggle
-                    pressed={consumableOnly}
-                    onClick={() => setParam("consumable", consumableOnly ? "" : "1")}
-                    testId="filter-consumable"
-                  >
-                    Consumables
-                  </FilterToggle>
-                  </div>
-                  {filtersActive ? (
-                    <button
-                      type="button"
-                      className="h-11 px-1 text-sm text-[#0071e3]"
-                      onClick={() => {
-                        writtenQuery.current = "";
-                        setSearchInput("");
-                        replaceSearchParams((nextParams) => {
-                          nextParams.delete("q");
-                          nextParams.delete("category");
-                          nextParams.delete("branch");
-                          nextParams.delete("type");
-                          nextParams.delete("supplier");
-                          nextParams.delete("stock");
-                          nextParams.delete("consumable");
-                          nextParams.delete("compare");
-                          nextParams.delete("page");
-                        });
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            )}
-          />
 
           {layout === "desktop" || error ? (
             <p className="mb-3 text-xs text-muted-foreground" data-testid="catalogue-summary">
@@ -438,7 +457,7 @@ export function MaterialsPage() {
             <EmptyState title={filtersActive ? "No materials match" : "The product list is empty"} />
           ) : rows.length === 0 ? null : (
             <>
-              <div className={cn("hidden rounded-xl bg-white ring-1 ring-foreground/10 lg:block", loading && "opacity-60")}>
+              <div className={cn("hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] lg:block", loading && "opacity-60")}>
                 <Table aria-label="Products" className="table-fixed">
                   <TableHeader>
                     <TableRow>
@@ -455,22 +474,17 @@ export function MaterialsPage() {
                       <TableRow key={material.id} data-testid="catalogue-row" data-sku={material.sku}>
                         <TableCell className="whitespace-normal">
                           <div className="flex items-start gap-1">
-                            <CommonStar czCode={material.czCode} />
-                            <NeedsRestockMark materialId={material.id} />
+                            <CommonStar czCode={material.czCode} className="size-7 text-[15px]" />
                             <div className="min-w-0">
-                              <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#0071e3]" onClick={() => openDetail(material)}>
+                              <button type="button" className="text-left text-[14px] font-semibold tracking-[-0.015em] break-words text-[#1d1d1f] hover:text-[#0071e3]" onClick={() => openDetail(material)}>
                                 {materialName(material)}
                               </button>
-                              <SpecLine specs={material.specs} />
-                              <p className="mt-1 text-xs break-all text-muted-foreground">{material.sku}</p>
-                              <div className="mt-1">
-                                <LocationChips materialId={material.id} />
-                              </div>
+                              <p className="mt-0.5 text-[12px] text-[#86868b] tabular-nums">{material.sku}</p>
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="whitespace-normal text-xs break-words text-muted-foreground">
-                          {categoryPath(state.categories, material.categoryId) || "Uncategorised"}
+                        <TableCell className="whitespace-normal text-[13px] font-medium break-words text-[#1d1d1f]">
+                          <CategoryLines categories={state.categories} categoryId={material.categoryId} />
                         </TableCell>
                         <TableCell className="whitespace-normal tabular-nums">
                           {formatQty(fromCents(onHand.get(material.id) ?? 0))}{" "}
@@ -523,19 +537,19 @@ export function MaterialsPage() {
                         { label: "Receipt", onClick: () => openAct(material, "receipt"), tone: "neutral" },
                       ]}
                     >
-                    <div data-testid="catalogue-row" data-sku={material.sku} className="oui-line">
-                      <button type="button" className="min-w-0 flex-1 py-3 text-left" onClick={() => openDetail(material)}>
-                        <h2 className="oui-name-2 text-[17px] font-semibold tracking-tight text-[#1c1c1e]">{materialName(material)}</h2>
-                        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-                          {joinMeta([material.sku, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
+                    <div data-testid="catalogue-row" data-sku={material.sku} className="catalogue-phone-line">
+                      <CommonStar czCode={material.czCode} className="size-[26px] text-[15px]" />
+                      <button type="button" className="min-w-0 overflow-hidden py-0.5 text-left" onClick={() => openDetail(material)}>
+                        <h2 className="oui-name-2 text-[14.5px] font-semibold tracking-[-0.015em] text-[#1d1d1f]">{materialName(material)}</h2>
+                        <p className="mt-0.5 truncate text-[12px] text-[#86868b]">
+                          {joinMeta([material.sku, categoryLeaf(state.categories, material.categoryId)])}
                         </p>
                         <MobilePrice offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} />
                       </button>
-                      <p className="oui-qty">
-                        {formatQty(qty)}
+                      <p className="catalogue-phone-qty">
+                        <b>{formatQty(qty)}</b>
                         <span>{getUnit(material.unit).label}</span>
                       </p>
-                      <CommonStar czCode={material.czCode} className="size-10 text-base" />
                     </div>
                     </SwipeRow>
                   );
@@ -620,11 +634,13 @@ function FilterToggle({
   pressed,
   onClick,
   testId,
+  className,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
   testId?: string;
+  className?: string;
   children: string;
 }) {
   return (
@@ -636,17 +652,12 @@ function FilterToggle({
       className={cn(
         "h-11 min-w-11 rounded-[7px] px-3 text-[13px] font-medium",
         pressed ? "bg-white font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-[#1d1d1f]",
+        className,
       )}
     >
       {children}
     </button>
   );
-}
-
-function SpecLine({ specs }: { specs: Material["specs"] }) {
-  const summary = specSummary(specs);
-  if (!summary) return null;
-  return <p className="mt-0.5 text-xs leading-5 text-[#0071e3]">{summary}</p>;
 }
 
 function offersForSupplier(offers: SupplierProduct[], supplierId: string): SupplierProduct[] {
@@ -684,14 +695,32 @@ function OfferPrice({ offers, suppliers, supplierId }: { offers: SupplierProduct
   );
 }
 
+function categoryLeaf(categories: Parameters<typeof categoryPath>[0], categoryId: string): string {
+  const path = categoryPath(categories, categoryId) || "Uncategorised";
+  const parts = path.split(" / ");
+  return parts[parts.length - 1] || path;
+}
+
+function CategoryLines({ categories, categoryId }: { categories: Parameters<typeof categoryPath>[0]; categoryId: string }) {
+  const path = categoryPath(categories, categoryId) || "Uncategorised";
+  const parts = path.split(" / ");
+  const leaf = parts[parts.length - 1] || path;
+  const parent = parts.length > 1 ? parts.slice(0, -1).join(" / ") : "";
+  return (
+    <span>
+      <span className="block">{leaf}</span>
+      {parent ? <span className="mt-0.5 block text-[12px] font-normal text-[#86868b]">{parent}</span> : null}
+    </span>
+  );
+}
+
 function MobilePrice({ offers, suppliers }: { offers: SupplierProduct[]; suppliers: Supplier[] }) {
   const best = cheapestOffers(offers, offers[0]?.materialId ?? "")[0];
-  if (!best) return null;
+  if (!best) return <span className="sr-only">Price (ex GST)</span>;
   return (
-    <span className="mt-1 block max-w-full">
-      <span className="block text-[11px] leading-4 text-[#8e8e93]">Price (ex GST)</span>
-      <span className="block truncate text-[11px] text-[#8e8e93]">{supplierName(suppliers, best.supplierId)}</span>
-      <ExGstPrice amount={best.priceExGst} />
+    <span className="mt-0.5 block truncate text-[12px] text-[#86868b]">
+      <span className="sr-only">Price (ex GST) </span>
+      {supplierName(suppliers, best.supplierId)} {formatPricePair(best.priceExGst)}
     </span>
   );
 }

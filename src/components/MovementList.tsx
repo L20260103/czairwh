@@ -162,8 +162,8 @@ function SummaryMovements({
           const unitLabel = material ? getUnit(material.unit).label : "";
           const note = movementNote(row);
           return (
-            <li key={row.id} className="border-b border-[#eef3f7] py-2 last:border-0 max-md:pr-16 md:py-3">
-              <div className="flex items-start justify-between gap-3">
+            <li key={row.id} className="max-w-full border-b border-[#eef3f7] py-2 last:border-0 md:py-3">
+              <div className="flex min-w-0 items-start justify-between gap-3">
                 <div className="min-w-0">
                   <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", typePill(row.type))}>
                     {movementTypeLabel(row.type)}
@@ -172,7 +172,7 @@ function SummaryMovements({
                   <p className="text-xs text-muted-foreground">{material?.sku || "—"}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{formatMelbourneTime(row.at)}</p>
                 </div>
-                <p className="shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums text-[#2b2b2b]">
+                <p className="app-phone-qty shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums text-[#2b2b2b]">
                   {signedQty(row.type, row.quantity)}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">{unitLabel}</span>
                 </p>
@@ -302,23 +302,23 @@ export function MovementList({
           </TableBody>
         </Table>
       </div>
-      <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
+      <ul className="app-inset-list max-w-full overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] lg:hidden">
         {rows.map((row) => {
           const material = materialById.get(row.materialId);
           const unitLabel = material ? getUnit(material.unit).label : "";
           return (
-            <li key={row.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-              <div className="flex items-start justify-between gap-3">
+            <li key={row.id} className="max-w-full border-t border-black/5 px-3 py-3 first:border-t-0">
+              <div className="flex min-w-0 items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", typePill(row.type))}>{movementTypeLabel(row.type)}</p>
-                  <p className="mt-0.5 font-medium">
+                  <p className="mt-0.5 font-medium break-words">
                     {material ? materialName(material) : "Missing material"}
                   </p>
                   <p className="text-xs text-muted-foreground">{joinMeta([material?.sku])}</p>
                   {row.locationCode ? <p className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</p> : null}
                   <MovementContext type={row.type} jobNumber={row.jobNumber} recipient={row.recipient} prominent />
                 </div>
-                <p className="shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums text-[#2b2b2b]">
+                <p className="app-phone-qty shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums text-[#2b2b2b]">
                   {signedQty(row.type, row.quantity)}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">{unitLabel}</span>
                 </p>

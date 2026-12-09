@@ -4,12 +4,13 @@ import { LoadMore } from "@/components/LoadMore";
 import { EmptyState, PageHeader } from "@/components/common";
 import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { ScanSearchField } from "@/components/ScanSearchField";
-import { StickySearch, StickyToolbar } from "@/components/StickyToolbar";
+import { StickySearch } from "@/components/StickyToolbar";
 import { OptionSelect } from "@/components/OptionSelect";
 import { SupplierDialog } from "@/components/SupplierDialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExGstPrice } from "@/components/ExGstPrice";
+import { formatPricePair } from "@/lib/gst";
 import { joinMeta, materialName } from "@/lib/format";
 import { categoryPath, categorySelectOptions, descendantIds } from "@/lib/inventory/catalog";
 import { textHasAllWords } from "@/lib/inventory/materialSearch";
@@ -27,6 +28,97 @@ function formatCount(value: number): string {
   return countFormat.format(value);
 }
 
+function chipLabel(name: string): string {
+  return name.replace(/ Supply$/, "").replace(/ Australia$/, "").replace(/^Ideal Vent$/, "Ideal");
+}
+
+function updatedLabel(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function SupplierPreview({
+  supplier,
+  count,
+  rows,
+  onEdit,
+}: {
+  supplier: Supplier;
+  count: number;
+  rows: ProductRow[];
+  onEdit: () => void;
+}) {
+  const shown = rows.slice(0, 8);
+  return (
+    <div>
+      <div className="mb-2 lg:hidden">
+        <h2 className="text-[20px] font-bold tracking-[-0.025em] text-[#1d1d1f]">{supplier.name}</h2>
+        <p className="mt-0.5 text-[13px] text-[#6e6e73]">{supplier.contact.trim() || "No contact details"}</p>
+        <p className="text-[13px] text-[#6e6e73]">
+          {formatCount(count)} prices{supplier.updatedAt ? ` · Updated ${updatedLabel(supplier.updatedAt)}` : ""}
+        </p>
+      </div>
+      <div className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]">
+        <div className="hidden items-start justify-between gap-4 px-4 pt-4 pb-3 lg:flex">
+          <div>
+            <h2 className="text-[22px] font-bold tracking-[-0.025em] text-[#1d1d1f]">{supplier.name}</h2>
+            <p className="mt-1 text-[13px] text-[#6e6e73]">{supplier.contact.trim() || "No contact details"}</p>
+            <p className="text-[13px] text-[#6e6e73]">
+              {formatCount(count)} prices{supplier.updatedAt ? ` · Updated ${updatedLabel(supplier.updatedAt)}` : ""}
+            </p>
+          </div>
+          <Button type="button" variant="outline" className="h-8 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)]" onClick={onEdit}>
+            Edit
+          </Button>
+        </div>
+        {shown.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-[#86868b]">This supplier has no prices yet.</p>
+        ) : (
+          <>
+            <div className="hidden border-t border-black/8 px-4 lg:block">
+              <div className="grid h-8 grid-cols-[120px_minmax(0,1.5fr)_88px_minmax(140px,0.7fr)] items-center gap-3 text-[11px] font-semibold tracking-[0.05em] text-[#86868b] uppercase">
+                <span>Code</span>
+                <span>Product</span>
+                <span>CZ</span>
+                <span>Price (ex GST)</span>
+              </div>
+              {shown.map((row) => (
+                <div key={row.offer.id} className="grid min-h-[54px] grid-cols-[120px_minmax(0,1.5fr)_88px_minmax(140px,0.7fr)] items-center gap-3 border-t border-black/5">
+                  <span className="truncate text-[13px] font-semibold tabular-nums">{row.offer.supplierCode || "—"}</span>
+                  <span className="truncate text-[14px] font-semibold">{row.productName || row.offer.supplierProductName || "—"}</span>
+                  <span className="truncate text-[12px] text-[#86868b] tabular-nums">{row.material?.sku || "—"}</span>
+                  <ExGstPrice amount={row.offer.priceExGst} />
+                </div>
+              ))}
+            </div>
+            <ul className="lg:hidden">
+              {shown.map((row) => (
+                <li key={row.offer.id} className="border-t border-black/5 px-3.5 py-2.5 first:border-t-0">
+                  <p className="text-[13px] font-semibold tabular-nums">{row.offer.supplierCode || "—"}</p>
+                  <p className="mt-0.5 text-[14px] font-semibold">{row.productName || row.offer.supplierProductName || "—"}</p>
+                  <p className="text-[12px] text-[#86868b]">
+                    {row.material?.sku ? `${row.material.sku} · ` : ""}
+                    {formatPricePair(row.offer.priceExGst)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="flex items-center justify-between gap-3 border-t border-black/5 px-4 py-2">
+          <button type="button" className="h-11 text-[13px] font-medium text-[#0071e3] lg:hidden" onClick={onEdit}>
+            Edit
+          </button>
+          <Link href={`/suppliers/${supplier.id}`} className="ml-auto text-[13px] font-medium text-[#0071e3]">
+            All prices
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** 供应商（#/suppliers）和某一家的产品（#/suppliers/:id）。 */
 export function SuppliersPage() {
   const pathname = usePathname();
@@ -40,6 +132,7 @@ export function SuppliersPage() {
 function SupplierDirectory() {
   const { state } = useInventory();
   const [editing, setEditing] = useState<Supplier | "new" | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const suppliers = useMemo(
     () => state.suppliers.slice().sort((a, b) => a.name.localeCompare(b.name, "zh")),
     [state.suppliers],
@@ -51,53 +144,67 @@ function SupplierDirectory() {
     }
     return counts;
   }, [state.supplierProducts]);
+  const selected = suppliers.find((supplier) => supplier.id === selectedId) ?? suppliers[0] ?? null;
 
   return (
     <div>
-      <PageHeader title="Suppliers" />
-      <StickyToolbar>
-        <Button className="h-11 px-4" onClick={() => setEditing("new")}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title="Suppliers" subtitle={`${formatCount(suppliers.length)} ${suppliers.length === 1 ? "supplier" : "suppliers"}`} />
+        <Button className="mb-5 h-11 rounded-full px-4 text-[13px] font-semibold max-lg:mb-1 lg:h-8" onClick={() => setEditing("new")}>
           Add supplier
         </Button>
-      </StickyToolbar>
+      </div>
       {suppliers.length === 0 ? (
         <EmptyState title="No suppliers yet" />
-      ) : (
-        <ul className="grid gap-3">
-          {suppliers.map((supplier) => {
-            const count = offerCounts.get(supplier.id) ?? 0;
-            return (
-              <li key={supplier.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="font-semibold">{supplier.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground max-lg:hidden">{supplier.contact || "No contact details"}</p>
-                    {supplier.notes ? <p className="mt-1 text-sm max-lg:hidden">{supplier.notes}</p> : null}
-                    <p className="mt-2 text-sm tabular-nums text-[#1c3144]">{formatCount(count)} prices</p>
-                    <div className="mt-2 lg:hidden">
-                      <MobileDisclosure title="Details">
-                        <p className="text-sm text-muted-foreground">{supplier.contact || "No contact details"}</p>
-                        {supplier.notes ? <p className="mt-1 text-sm">{supplier.notes}</p> : null}
-                      </MobileDisclosure>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" className="h-10 bg-white" onClick={() => setEditing(supplier)}>
-                      Edit
-                    </Button>
-                    <Link
-                      href={`/suppliers/${supplier.id}`}
-                      className={cn(buttonVariants({ variant: "outline" }), "h-10 bg-white px-3")}
-                    >
-                      View products
-                    </Link>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      ) : selected ? (
+        <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-3.5">
+          <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 lg:hidden">
+            {suppliers.map((supplier) => {
+              const on = supplier.id === selected.id;
+              return (
+                <button
+                  key={supplier.id}
+                  type="button"
+                  className={cn(
+                    "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold shadow-[0_0_0_0.5px_rgba(0,0,0,0.06)]",
+                    on ? "bg-[#1d1d1f] text-white" : "bg-white text-[#1d1d1f]",
+                  )}
+                  onClick={() => setSelectedId(supplier.id)}
+                >
+                  {chipLabel(supplier.name)}
+                  <span className="font-medium tabular-nums opacity-70">{formatCount(offerCounts.get(supplier.id) ?? 0)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="hidden rounded-2xl bg-white p-1.5 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] lg:block">
+            {suppliers.map((supplier) => {
+              const on = supplier.id === selected.id;
+              return (
+                <button
+                  key={supplier.id}
+                  type="button"
+                  className={cn("grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 rounded-xl px-3 py-2.5 text-left", on && "bg-[rgba(0,0,0,0.05)]")}
+                  onClick={() => setSelectedId(supplier.id)}
+                >
+                  <strong className="truncate text-[14px] font-semibold tracking-[-0.015em]">{supplier.name}</strong>
+                  <span className="text-[12px] font-medium text-[#86868b] tabular-nums">{formatCount(offerCounts.get(supplier.id) ?? 0)}</span>
+                  <span className="col-span-2 truncate text-[12px] text-[#86868b]">
+                    {supplier.contact.trim() || "No contact details"}
+                    {supplier.updatedAt ? ` · Updated ${updatedLabel(supplier.updatedAt)}` : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <SupplierPreview
+            supplier={selected}
+            count={offerCounts.get(selected.id) ?? 0}
+            rows={buildProductRows(state.categories, state.materials, state.supplierProducts, selected.id)}
+            onEdit={() => setEditing(selected)}
+          />
+        </div>
+      ) : null}
       {editing ? (
         <SupplierDialog
           key={editing === "new" ? "new" : editing.id}
@@ -191,7 +298,7 @@ function SupplierProductsPage({ supplierId }: { supplierId: string }) {
       <BackLink />
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1c3144]">{supplier.name}</h1>
+          <h1 className="text-[32px] font-bold tracking-[-0.03em] text-[#1d1d1f] max-lg:text-[20px]">{supplier.name}</h1>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground max-lg:hidden">
             {joinMeta([supplier.contact || "No contact details", supplier.notes])}
           </p>
@@ -330,16 +437,13 @@ function ProductTable({ rows }: { rows: ProductRow[] }) {
 
 function ProductCards({ rows }: { rows: ProductRow[] }) {
   return (
-    <ul className="grid gap-3 lg:hidden">
+    <ul className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] lg:hidden">
       {rows.map((row) => (
-        <li key={row.offer.id} className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-          <ProductName row={row} />
-          <p className="mt-1 text-sm text-muted-foreground">
-            {joinMeta([row.offer.supplierCode || "No code", row.material ? row.category || "Uncategorised" : "—"])}
-          </p>
-          <p className="mt-2 text-sm">
-            <span className="block text-[11px] leading-4 text-[#8e8e93]">Price (ex GST)</span>
-            <ExGstPrice amount={row.offer.priceExGst} />
+        <li key={row.offer.id} className="border-t border-black/5 px-3.5 py-2.5 first:border-t-0">
+          <p className="text-[13px] font-semibold tabular-nums">{row.offer.supplierCode || "—"}</p>
+          <p className="mt-0.5 text-[14px] font-semibold">{row.productName || "—"}</p>
+          <p className="text-[12px] text-[#86868b]">
+            {joinMeta([row.material?.sku, formatPricePair(row.offer.priceExGst)])}
           </p>
         </li>
       ))}
