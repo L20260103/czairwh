@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -234,8 +234,22 @@ function SideNav({
 
 function openInventorySearch(query: string) {
   const q = query.trim();
+  const hash = window.location.hash;
+  if (hash.startsWith("#/materials")) {
+    const params = new URLSearchParams(hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "");
+    if (q) params.set("q", q);
+    else params.delete("q");
+    params.delete("page");
+    const next = `#/materials${params.toString() ? `?${params}` : ""}`;
+    if (hash === next) {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+      return;
+    }
+    window.location.hash = next;
+    return;
+  }
   const next = q ? `#/inventory?q=${encodeURIComponent(q)}` : "#/inventory";
-  if (window.location.hash === next) {
+  if (hash === next) {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
     return;
   }
@@ -294,6 +308,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [scanFlash, setScanFlash] = useState<"ok" | "bad" | null>(null);
   const [compactTitle, setCompactTitle] = useState(false);
   const headerRef = useElementHeightVar("--app-header-offset");
+  const beginScanRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const open = () => beginScanRef.current();
+    window.addEventListener("cz-open-scan", open);
+    return () => window.removeEventListener("cz-open-scan", open);
+  }, []);
   const lowCount = state.materials.filter((material) => material.needsRestock).length;
   const mismatchCount = ready ? countBalanceMismatches(state) : 0;
   const drilled =
@@ -535,6 +555,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     void beginNativeScan();
   }
+  beginScanRef.current = beginScan;
 
   async function beginNativeScan() {
     const status = await nativeScannerStatus();
@@ -766,7 +787,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
             <div key={pathname} className="app-rise">
               {drilled ? null : (
-                <p aria-hidden className={cn("app-large-title pt-1 pb-3 text-[32px] font-bold tracking-tight text-[#1c1c1e] lg:hidden", title.length > 18 ? "leading-tight whitespace-normal" : "leading-none")}>{title}</p>
+                <p aria-hidden className={cn("app-large-title pt-1 pb-3 text-[32px] font-bold tracking-tight text-[#1d1d1f] lg:hidden", title.length > 18 ? "leading-tight whitespace-normal" : "leading-none")}>{title}</p>
               )}
               {children}
             </div>
@@ -829,14 +850,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="text-[10px] font-medium leading-none">More</span>
             </button>
           </nav>
-          <button
-            type="button"
-            className="grid size-11 shrink-0 place-items-center self-center rounded-full bg-primary text-white"
-            aria-label="Scan"
-            onClick={() => void beginScan()}
-          >
-            <ScanLine className="size-6" strokeWidth={1.75} />
-          </button>
         </div>
       </div>
 
@@ -846,6 +859,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetTitle>More</SheetTitle>
             <SheetDescription className="sr-only">More</SheetDescription>
           </SheetHeader>
+          <div className="px-4 pb-3">
+            <Button type="button" className="h-11 w-full" onClick={() => { setMoreOpen(false); beginScan(); }}>
+              Scan
+            </Button>
+          </div>
           <ul className="grid grid-cols-2 gap-2 px-4 pb-4">
             {MORE_ITEMS.map((item) => {
               const Icon = item.icon;

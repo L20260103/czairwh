@@ -120,12 +120,13 @@ export function CommonPage() {
                   </TableBody>
                 </Table>
               </div>
-              <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
+              <ul className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)] lg:hidden">
                 {group.materials.map((material) => {
                   const unit = getUnit(material.unit);
                   return (
                     <li key={material.id} data-testid="common-row" data-cz-code={material.czCode}>
                     <SwipeRow
+                      className="oui-swipe"
                       actions={[
                         {
                           label: "Issue",
@@ -142,22 +143,22 @@ export function CommonPage() {
                         },
                       ]}
                     >
-                    <div className="rounded-xl bg-white p-4 ring-1 ring-foreground/10">
-                      <div className="flex items-start gap-2">
-                        <CommonStar czCode={material.czCode} />
+                    <div className="catalogue-phone-line">
+                      <CommonStar czCode={material.czCode} className="size-[26px] text-[15px]" />
+                      <button
+                        type="button"
+                        className="min-w-0 py-0.5 text-left"
+                        onClick={() => pushSearchParams((next) => next.set("item", material.id))}
+                      >
+                        <h3 className="oui-name-2 text-[14.5px] font-semibold text-[#1d1d1f]">{materialName(material)}</h3>
+                        <p className="mt-0.5 truncate text-[12px] text-[#86868b] tabular-nums">{material.czCode}</p>
+                      </button>
+                      <div className="flex items-start gap-1">
                         <NeedsRestockMark materialId={material.id} />
-                        <button
-                          type="button"
-                          className="min-w-0 flex-1 text-left"
-                          onClick={() => pushSearchParams((next) => next.set("item", material.id))}
-                        >
-                          <p className="truncate text-xs text-muted-foreground tabular-nums">{material.czCode}</p>
-                          <h3 className="oui-name-2 font-semibold break-words text-[#1c3144]">{materialName(material)}</h3>
-                          <p className="mt-3 text-3xl font-semibold tabular-nums text-[#1c3144]">
-                            {formatQty(fromCents(onHand.get(material.id) ?? 0))}
-                            <span className="ml-2 text-sm font-normal text-muted-foreground">{unit.label}</span>
-                          </p>
-                        </button>
+                        <p className="catalogue-phone-qty">
+                          <b>{formatQty(fromCents(onHand.get(material.id) ?? 0))}</b>
+                          <span>{unit.label}</span>
+                        </p>
                       </div>
                     </div>
                     </SwipeRow>

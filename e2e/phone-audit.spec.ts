@@ -72,12 +72,12 @@ test.describe("phone layout and functions", () => {
     await page.setViewportSize({ width: 402, height: 874 });
     await page.goto("#/materials");
     await ready(page);
-    const filters = page.getByRole("button", { name: "Filters" });
+    const search = page.getByLabel("Scan or search products");
     const card = page.locator("[data-testid='catalogue-row']:visible").first();
     await expect(card).toBeVisible();
-    const filterBox = await filters.boundingBox();
+    const searchBox = await search.boundingBox();
     const cardBox = await card.boundingBox();
-    expect(filterBox && cardBox && cardBox.y).toBeGreaterThanOrEqual((filterBox?.y ?? 0) + (filterBox?.height ?? 0) - 1);
+    expect(searchBox && cardBox && cardBox.y).toBeGreaterThanOrEqual((searchBox?.y ?? 0) + (searchBox?.height ?? 0) - 1);
     await page.screenshot({ path: "test-results/screens/products-402.png" });
   });
 
@@ -147,10 +147,9 @@ test.describe("phone layout and functions", () => {
     for (const name of ["Dashboard", "Common", "Stock", "Products", "More"]) {
       await expect(nav.getByRole("link", { name, exact: true }).or(nav.getByRole("button", { name, exact: true }))).toBeVisible();
     }
-    const scan = chrome.getByRole("button", { name: "Scan" });
+    const scan = page.getByRole("button", { name: "Scan" });
     const scanBox = await scan.boundingBox();
     expect(scanBox).not.toBeNull();
-    expect(scanBox!.x).toBeGreaterThan((navBox?.x ?? 0) + (navBox?.width ?? 0) - 4);
     expect(scanBox!.height).toBeGreaterThanOrEqual(44);
     expect(scanBox!.width).toBeGreaterThanOrEqual(44);
 

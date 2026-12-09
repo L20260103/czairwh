@@ -156,7 +156,7 @@ GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. Th
 
 ## Design
 
-The app uses a light Apple-style layout: canvas `#f5f5f7`, white rounded cards, a large bold page title, a blurred sidebar and top bar, and the accent `#0071e3`. Phone keeps the large title and a full-width bottom tab bar with labels, plus tap targets of at least 44px, for the iPhone home-screen app and the N60B scanner. The bar does not keep a hidden tooltip timer. Stock rows do not show reorder status. The restock flag is still the button on the row, and the Low stock page lists what is flagged. Desktop from 1024px keeps the sidebar.
+The app uses a light Apple-style layout: canvas `#f5f5f7`, white rounded cards, a large bold page title, a blurred sidebar and top bar, and the accent `#0071e3`. Phone keeps the large title and a full-width bottom tab bar with labels, plus tap targets of at least 44px, for the iPhone home-screen app and the N60B scanner. The bar does not keep a hidden tooltip timer. On a phone, Products search fills the row and Scan sits inside it; on a computer that search is the top bar. Suppliers open as a directory beside the selected supplier's prices. Stock rows do not show reorder status. The restock flag is still the button on the row, and the Low stock page lists what is flagged. Desktop from 1024px keeps the sidebar.
 
 ## Troubleshooting
 

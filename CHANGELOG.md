@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- Products, Suppliers, Categories, and Employees follow the approved renders: one inset list, a split supplier directory, and the same type scale. Common uses that list on a phone. Receipt, issue, and return share one segmented control. Search on Products stays in the top bar on a computer and fills the row on a phone, with Scan inside the field. Names, stock, prices, and movements are unchanged.
 - The phone tab bar build no longer keeps unused tooltip state, so the site can deploy.
 - Phone navigation is a full-width tab bar with labels, and product lists sit in one rounded card. Search, filters, and the stock pages use the same Apple spacing. Tap targets on the phone bar are at least 44px. Reorder status stays off stock rows.
 - The interface is the approved Apple-style layout on every page: grey canvas, white cards, large titles, a blurred sidebar and top bar, and a blue accent. Phone layout stays first, with the same bottom bar and large tap targets. Stock rows do not show reorder status. The restock flag button stays, and it writes the restock log rather than the material row. Names, stock, prices, and movements are unchanged.

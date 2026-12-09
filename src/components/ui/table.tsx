@@ -3,41 +3,16 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A wide table needs overflow-x: auto. Pairing that with anything but clip also
- * makes the wrapper a vertical scroll container. Sticky `top` is then measured
- * inside the table, so the header+toolbar offset pushes the header down over the
- * first rows. Clip avoids that on browsers with single-axis scroll containers.
- * Where clip is rewritten to hidden, skip the overflow so the header sticks to the page.
+ * The wrapper stays overflow: visible. overflow-x: auto makes it a scrollport in
+ * this browser even with overflow-y: clip, and the sticky header then uses that
+ * box as its offset, which paints the column titles over the first rows.
  */
-function horizontalScrollDoesNotTrapSticky(): boolean {
-  if (typeof document === "undefined") return false;
-  const scroller = document.createElement("div");
-  scroller.style.cssText =
-    "overflow-x:auto;overflow-y:clip;position:absolute;top:400px;left:0;width:8px;height:120px;visibility:hidden;pointer-events:none";
-  const sticky = document.createElement("div");
-  sticky.style.cssText = "position:sticky;top:80px;height:8px";
-  const filler = document.createElement("div");
-  filler.style.height = "300px";
-  scroller.append(sticky, filler);
-  document.documentElement.appendChild(scroller);
-  const scrollerBox = scroller.getBoundingClientRect();
-  const stickyBox = sticky.getBoundingClientRect();
-  scroller.remove();
-  if (scrollerBox.height < 50) return false;
-  return stickyBox.top - scrollerBox.top < 40;
-}
-
-const allowHorizontalScroll = horizontalScrollDoesNotTrapSticky();
-
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      data-sticky-scroll={allowHorizontalScroll ? "page" : "unclipped"}
-      className={cn(
-        "relative w-full min-w-0",
-        allowHorizontalScroll ? "touch-[pan-x_pan-y] overflow-x-auto overflow-y-clip" : "touch-pan-y overflow-visible",
-      )}
+      data-sticky-scroll="unclipped"
+      className="relative w-full min-w-0 touch-pan-y overflow-visible"
     >
       <table data-slot="table" className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
