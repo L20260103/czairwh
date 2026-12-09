@@ -152,8 +152,7 @@
   }
 }
 
-/* Desktop card is inset from the viewport. The sticky header starts at that inset,
-   so without this mask a scrolled row paints in the gap above the search bar. */
+/* Covers the desktop inset above the sticky header so a scrolled row cannot paint there. */
 .app-frame-mask {
   display: none;
 }
@@ -165,6 +164,7 @@
     z-index: 30;
     height: var(--app-frame-inset);
     margin-top: calc(-1 * var(--app-frame-inset));
+    background-color: #f5f5f7;
   }
 }
 
@@ -668,7 +668,7 @@ html[data-app-paused] * {
   }
   .app-aurora { display: none; }
   header {
-    background: rgba(245, 245, 247, 0.92) !important;
+    background: #ffffff !important;
     border-bottom-color: transparent !important;
     box-shadow: none !important;
   }
