@@ -149,7 +149,7 @@ export function MaterialDetailDialog({
         <section>
           <h3 className="text-sm font-semibold text-[#1c3144]">Recent history</h3>
           <div className="mt-2">
-            <MovementList rows={recent} materials={materials} suppliers={state.suppliers} compact />
+            <MovementList rows={recent} materials={materials} suppliers={state.suppliers} compact editable />
           </div>
         </section>
 
@@ -255,7 +255,7 @@ export function MaterialDetailDialog({
             <section>
               <h3 className="text-sm font-semibold text-[#1c3144]">Recent history</h3>
               <div className="mt-2">
-                <MovementList rows={recent} materials={materials} suppliers={state.suppliers} compact />
+                <MovementList rows={recent} materials={materials} suppliers={state.suppliers} compact editable />
               </div>
             </section>
             <section>

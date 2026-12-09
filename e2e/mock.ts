@@ -1,5 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 
+import { quantityCorrectionLine } from "../src/lib/inventory/inventory";
+
 const now = new Date().toISOString();
 const yesterday = new Date(Date.now() - 86_400_000).toISOString();
 
@@ -419,11 +421,23 @@ export interface CatalogueFixture {
 /** Answers Supabase from memory. Nothing is sent to the live project. */
 export async function mockSupabase(
   page: Page,
-  options?: { extraMaterials?: number; delayOffsetMs?: number; catalogue?: CatalogueFixture[] },
+  options?: {
+    extraMaterials?: number;
+    delayOffsetMs?: number;
+    catalogue?: CatalogueFixture[];
+    stockMovements?: Record<string, unknown>[];
+    placements?: Record<string, unknown>[];
+  },
 ) {
   const writes: string[] = [];
   const payloads: { method: string; table: string; body: unknown }[] = [];
   const tables = structuredClone(seedTables);
+  if (options?.stockMovements?.length) {
+    (tables.stock_movements as Record<string, unknown>[]).push(...options.stockMovements);
+  }
+  if (options?.placements?.length) {
+    (tables.material_locations as Record<string, unknown>[]).push(...options.placements);
+  }
   const extra = options?.extraMaterials ?? 0;
   const delayOffsetMs = options?.delayOffsetMs ?? 0;
   if (extra > 0) {
@@ -577,6 +591,79 @@ export async function mockSupabase(
       const row = (tables.tool_checkouts as Record<string, unknown>[]).find((item) => item.id === id);
       if (row) Object.assign(row, body);
     }
+    if (table === "correct_movement_quantity" && method === "POST" && body) {
+      const rows = tables.stock_movements as Record<string, unknown>[];
+      const row = rows.find((item) => item.id === body.movement_id);
+      if (!row) {
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({ code: "P0001", message: "CZ_QTY: That movement is no longer in the list." }),
+        });
+        return;
+      }
+      const oldQty = Number(row.quantity);
+      const nextQty = Number(body.quantity);
+      const type = String(row.type);
+      const delta = type === "issue" ? oldQty - nextQty : nextQty - oldQty;
+      const location = String(row.location_code ?? "").trim();
+      const mode = row.placement_mode == null ? "none" : String(row.placement_mode);
+      const touches = location !== "" && (mode === "adjust" || mode === "set");
+      if (touches) {
+        const placements = tables.material_locations as Record<string, unknown>[];
+        const cell = placements.find((item) => item.material_id === row.material_id && item.location_code === location);
+        const current = cell ? Number(cell.quantity) : 0;
+        const nextCell = Math.round((current + delta) * 100) / 100;
+        if (nextCell < 0) {
+          await route.fulfill({
+            status: 400,
+            contentType: "application/json",
+            body: JSON.stringify({
+              code: "P0001",
+              message: `CZ_CELL_SHORT: This cell only has ${current}. The correction would make it negative.`,
+            }),
+          });
+          return;
+        }
+        if (cell && nextCell === 0) {
+          tables.material_locations = placements.filter((item) => item !== cell);
+        } else if (cell) {
+          cell.quantity = nextCell;
+          if (mode === "set") row.placement_qty = Math.round((Number(row.placement_qty ?? oldQty) + delta) * 100) / 100;
+        } else if (nextCell > 0) {
+          placements.push({
+            id: `pl-${row.id}`,
+            material_id: row.material_id,
+            location_code: location,
+            quantity: nextCell,
+            notes: null,
+            created_at: now,
+          });
+        }
+      }
+      const line = quantityCorrectionLine(oldQty, nextQty, String(body.operator ?? ""), new Date());
+      const userNotes = String(body.notes ?? "").trim();
+      row.quantity = nextQty;
+      row.after_qty = Number(row.before_qty) + (type === "issue" ? -nextQty : nextQty);
+      row.operator = body.operator;
+      row.job_number = body.job_number;
+      row.recipient = body.recipient;
+      row.reference = body.reference;
+      row.notes = userNotes ? `${userNotes}\n${line}` : line;
+      for (const other of rows) {
+        if (other.id === row.id || other.material_id !== row.material_id) continue;
+        const later = String(other.at) > String(row.at) || (other.at === row.at && String(other.id) > String(row.id));
+        if (!later) continue;
+        other.before_qty = Number(other.before_qty) + delta;
+        other.after_qty = Number(other.after_qty) + delta;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(row),
+      });
+      return;
+    }
     if (table === "stock_movements" && method === "POST" && body) {
       if (body.notes === "reject-cell") {
         await route.fulfill({
@@ -626,5 +713,11 @@ export async function mockSupabase(
   return {
     writes: () => writes.slice(),
     payloads: () => payloads.slice(),
+    snapshot: () =>
+      structuredClone({
+        stock_movements: tables.stock_movements,
+        material_locations: tables.material_locations,
+        materials: tables.materials,
+      }),
   };
 }

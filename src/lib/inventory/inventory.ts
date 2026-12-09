@@ -6,6 +6,7 @@ import type {
   MaterialDraft,
   MaterialErrors,
   Movement,
+  MovementCorrectionDraft,
   MovementDraft,
   MovementErrors,
   MovementTextDraft,
@@ -380,9 +381,15 @@ export function movementRemoteError(message: string): MovementErrors {
   const text = message.trim();
   const stock = text.match(/CZ_STOCK_SHORT:\s*([^（）\n]*)/);
   const cell = text.match(/CZ_CELL_SHORT:\s*([^（）\n]*)/);
+  const returned = text.match(/CZ_RETURN_SHORT:\s*([^（）\n]*)/);
+  const qty = text.match(/CZ_QTY:\s*([^（）\n]*)/);
+  const notes = text.match(/CZ_NOTES:\s*([^（）\n]*)/);
   const offer = text.match(/CZ_OFFER:\s*([^（）\n]*)/);
   if (stock?.[1]?.trim()) return { quantity: stock[1].trim() };
   if (cell?.[1]?.trim()) return { quantity: cell[1].trim() };
+  if (returned?.[1]?.trim()) return { quantity: returned[1].trim() };
+  if (qty?.[1]?.trim()) return { quantity: qty[1].trim() };
+  if (notes?.[1]?.trim()) return { notes: notes[1].trim() };
   if (offer?.[1]?.trim()) return { supplierCode: offer[1].trim() };
   return { form: text };
 }
@@ -565,23 +572,24 @@ type ValidateMovementTextResult =
  */
 export function validateMovementText(type: MovementType, draft: MovementTextDraft): ValidateMovementTextResult {
   const errors: MovementTextErrors = {};
-  const operator = normalizeText(draft.operator);
-  const jobNumber = type === "receipt" ? "" : normalizeText(draft.jobNumber);
-  const recipient = type === "receipt" ? "" : normalizeText(draft.recipient);
   const reference = normalizeText(draft.reference);
+  const stocktakeIssue = type === "issue" && isStocktakeIssueReference(reference);
+  const operator = normalizeText(draft.operator);
+  const jobNumber = type === "receipt" || stocktakeIssue ? "" : normalizeText(draft.jobNumber);
+  const recipient = type === "receipt" || stocktakeIssue ? "" : normalizeText(draft.recipient);
   const notes = normalizeText(draft.notes);
 
   if (!operator) errors.operator = "Enter an operator.";
   const operatorTooLong = tooLong(operator, MAX_LENGTH.operator, "Operator");
   if (operatorTooLong) errors.operator = operatorTooLong;
 
-  if ((type === "issue" || type === "return") && !jobNumber) {
+  if (!stocktakeIssue && (type === "issue" || type === "return") && !jobNumber) {
     errors.jobNumber = type === "issue" ? "An issue needs a job number." : "A return needs a job number.";
   }
   const jobTooLong = tooLong(jobNumber, MAX_LENGTH.job, "Job");
   if (jobTooLong) errors.jobNumber = jobTooLong;
 
-  if (type === "issue" && !recipient) errors.recipient = "An issue needs a recipient.";
+  if (!stocktakeIssue && type === "issue" && !recipient) errors.recipient = "An issue needs a recipient.";
   if (type === "return" && !recipient) errors.recipient = "Choose who returned it.";
   const recipientTooLong = tooLong(recipient, MAX_LENGTH.recipient, "Recipient");
   if (recipientTooLong) errors.recipient = recipientTooLong;
@@ -594,6 +602,124 @@ export function validateMovementText(type: MovementType, draft: MovementTextDraf
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { operator, jobNumber, recipient, reference, notes } };
+}
+
+/** Plain-English audit line. The date is Melbourne, for example 9 Dec 2026. */
+export function quantityCorrectionLine(oldQty: number, newQty: number, operator: string, at: Date): string {
+  const date = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Australia/Melbourne",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(at);
+  return `Qty corrected ${formatQty(oldQty)} -> ${formatQty(newQty)} on ${date} by ${operator}`;
+}
+
+/**
+ * A receipt or return with a shelf placement adds stock to that cell.
+ * An issue removes it. No location, or placement mode none, leaves the shelf alone.
+ * That is where a receipt goes when it is posted without a location: the stock book only.
+ */
+export function movementAdjustsCell(movement: Pick<Movement, "locationCode" | "placementMode">): boolean {
+  return movement.locationCode.trim() !== "" && (movement.placementMode === "adjust" || movement.placementMode === "set");
+}
+
+/** How much stock on hand changes when this movement's quantity changes. An issue is the reverse. */
+export function movementStockDeltaCents(type: MovementType, oldQty: number, newQty: number): number {
+  const delta = toCents(newQty) - toCents(oldQty);
+  return type === "issue" ? -delta : delta;
+}
+
+/** Lowest derived balance from this movement through the latest one, in cents. */
+export function tightestBalanceCents(movements: readonly Movement[], origin: Movement): number {
+  const rows = movements.filter((row) => row.materialId === origin.materialId).slice().sort(compareByTime);
+  let running = 0;
+  let min = Number.POSITIVE_INFINITY;
+  let started = false;
+  for (const row of rows) {
+    running += signedCents(row.type, row.quantity);
+    if (row.id === origin.id) started = true;
+    if (started && running < min) min = running;
+  }
+  return Number.isFinite(min) ? min : 0;
+}
+
+/**
+ * Replace the corrected movement and shift later stored balances by the same stock difference.
+ * Later movements keep their quantity. Only before and after move, so the running book stays true.
+ */
+export function applyMovementQuantityCorrection(
+  movements: readonly Movement[],
+  previous: Movement,
+  updated: Movement,
+): Movement[] {
+  const delta = movementStockDeltaCents(previous.type, previous.quantity, updated.quantity);
+  return movements.map((row) => {
+    if (row.id === updated.id) return { ...updated };
+    if (delta === 0 || row.materialId !== previous.materialId || compareByTime(row, previous) <= 0) return row;
+    return {
+      ...row,
+      beforeQty: fromCents(toCents(row.beforeQty) + delta),
+      afterQty: fromCents(toCents(row.afterQty) + delta),
+    };
+  });
+}
+
+export interface MovementCorrectionValue extends MovementTextDraft {
+  quantityValue: number;
+  quantityChanged: boolean;
+}
+
+/**
+ * Check a quantity correction the same way a new movement is checked.
+ * The shelf itself is checked in the database, which holds the cell quantity.
+ */
+export function validateMovementCorrection(
+  state: InventoryState,
+  existing: Movement,
+  draft: MovementCorrectionDraft,
+  at: Date = new Date(),
+): { ok: true; value: MovementCorrectionValue } | { ok: false; errors: MovementTextErrors } {
+  const text = validateMovementText(existing.type, draft);
+  const errors: MovementTextErrors = text.ok ? {} : { ...text.errors };
+  const material = state.materials.find((item) => item.id === existing.materialId);
+  let quantityValue = existing.quantity;
+  if (!material) errors.form = "That material is no longer in the list.";
+  else {
+    const parsed = parseQuantity(draft.quantity, material.unit, "movement");
+    if (!parsed.ok) errors.quantity = parsed.error;
+    else quantityValue = parsed.value;
+  }
+
+  const quantityChanged = !errors.quantity && toCents(quantityValue) !== toCents(existing.quantity);
+  if (material && quantityChanged && !errors.quantity) {
+    const unit = getUnit(material.unit);
+    const deltaCents = movementStockDeltaCents(existing.type, existing.quantity, quantityValue);
+    const minAfter = tightestBalanceCents(state.movements, existing);
+    if (minAfter + deltaCents < 0) {
+      errors.quantity =
+        existing.type === "issue"
+          ? `Not enough stock. On hand is ${formatQty(fromCents(minAfter + toCents(existing.quantity)))} ${unit.label}. Cannot issue ${formatQty(quantityValue)} ${unit.label}.`
+          : `Not enough stock. On hand is ${formatQty(fromCents(minAfter))} ${unit.label}. Cannot reduce this ${existing.type} by ${formatQty(fromCents(-deltaCents))} ${unit.label}.`;
+    }
+    if (existing.type === "return" && text.ok && !errors.quantity) {
+      const job = getJobBalance(state, existing.materialId, text.value.jobNumber);
+      const sameJob = normalizeKey(existing.jobNumber) === normalizeKey(text.value.jobNumber);
+      const returnedOthers = fromCents(toCents(job.returned) - (sameJob ? toCents(existing.quantity) : 0));
+      const returnableCents = toCents(job.issued) - toCents(returnedOthers);
+      if (toCents(job.issued) > 0 && toCents(quantityValue) > returnableCents) {
+        errors.quantity = `Return exceeds what this job took. ${formatQty(fromCents(Math.max(0, returnableCents)))} ${unit.label} can still be returned (issued ${formatQty(job.issued)}, returned ${formatQty(returnedOthers)}).`;
+      }
+    }
+    if (text.ok && !errors.notes && !errors.quantity) {
+      const line = quantityCorrectionLine(existing.quantity, quantityValue, text.value.operator, at);
+      const combined = text.value.notes ? `${text.value.notes}\n${line}` : line;
+      if (combined.length > MAX_LENGTH.notes) errors.notes = "Notes cannot be longer than 200 characters.";
+    }
+  }
+
+  if (!text.ok || Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { ...text.value, quantityValue, quantityChanged } };
 }
 
 export type PostMovementResult =
