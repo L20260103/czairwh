@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 import type { MovementType } from "@/lib/inventory/types";
 import { useInventory } from "@/store/InventoryProvider";
 
-const panelClass = "min-w-0 rounded-2xl bg-white p-4 ring-1 ring-[#e7eef4] shadow-[0_10px_28px_-22px_rgba(18,96,158,0.7)]";
-const kpiClass = "flex h-full min-w-0 flex-col rounded-2xl bg-white p-4 shadow-[0_10px_28px_-22px_rgba(18,96,158,0.7)] ring-1";
+const panelClass = "min-w-0 rounded-2xl bg-white p-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]";
+const kpiClass = "flex h-full min-w-0 flex-col rounded-2xl bg-white p-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]";
 
 const QUICK_ACTIONS: { type: MovementType; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { type: "receipt", label: "Receipt", icon: PackagePlus },
@@ -188,12 +188,12 @@ export function DashboardPage() {
             <Link
               key={stat.href}
               href={stat.href}
-              className={cn(kpiClass, "app-card min-h-20 ring-[#e7eef4] transition hover:ring-[#b7d7ea] md:min-h-36")}
+              className={cn(kpiClass, "app-card min-h-20 transition md:min-h-36")}
               style={{ animationDelay: `${stats.indexOf(stat) * 24}ms` }}
             >
               <div className="flex min-h-8 items-start justify-between gap-3">
                 <p className="text-xs font-medium text-[#5c6d7a]">{stat.label}</p>
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#e7f4fb] text-[#0071e3]">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#ececee] text-[#0071e3]">
                   <Icon className="size-4" strokeWidth={1.75} />
                 </span>
               </div>
@@ -204,7 +204,7 @@ export function DashboardPage() {
           );
         })}
 
-        <section className={cn(kpiClass, "ring-[#e7eef4]")}>
+        <section className={kpiClass}>
           <p className="flex min-h-8 items-center text-xs font-medium text-[#5c6d7a]">Quick actions</p>
           <div className="mt-2 grid min-h-14 flex-1 grid-cols-3 gap-2 md:mt-3 md:min-h-20">
             {QUICK_ACTIONS.map((action) => {
@@ -213,7 +213,7 @@ export function DashboardPage() {
                 <button
                   key={action.type}
                   type="button"
-                  className="flex h-full min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-[#f3f8fc] px-2 text-sm font-semibold text-[#2b2b2b] ring-1 ring-[#d5e6f2] transition hover:bg-[#e7f4fb] hover:ring-[#0071e3] active:translate-y-px active:bg-[#dcedf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] md:min-h-20 md:gap-1.5"
+                  className="flex h-full min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-[#f5f5f7] px-2 text-sm font-semibold text-[#1d1d1f] shadow-[0_0_0_0.5px_rgba(0,0,0,0.06)] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] md:min-h-20 md:gap-1.5"
                   onClick={() => {
                     if (window.innerWidth < 1024) {
                       window.location.hash = `#/move?type=${action.type}`;

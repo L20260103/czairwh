@@ -139,7 +139,7 @@ function LowStockItem({ itemId }: { itemId: string }) {
 function HistoryRow({ row, material, category }: { row: RestockLog; material: Material | undefined; category: string }) {
   const when = formatSydneyDate(row.restockedAt);
   return (
-    <li className="flex items-start gap-3 rounded-2xl bg-white px-3 py-3 ring-1 ring-[#e7eef4]">
+    <li className="flex items-start gap-3 rounded-2xl bg-white px-3 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05)]">
       {material ? <NeedsRestockMark materialId={material.id} /> : null}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
