@@ -259,7 +259,7 @@ export function MovementForm({
                 }}
                 className={cn(
                   "rounded-lg border px-2 py-2 text-left",
-                  checked ? "border-[#12609e] bg-[#e7f4fb]" : "border-[#e1eaf0] bg-white",
+                  checked ? "border-[#0071e3] bg-[#e7f4fb]" : "border-[#e1eaf0] bg-white",
                 )}
               >
                 <span className="block text-sm font-semibold text-[#1c3144]">{option.label}</span>
@@ -494,7 +494,7 @@ export function MovementForm({
             </div>
             <div data-testid="stock-preview">
               <p className="text-xs text-[#5d7384]">On hand</p>
-              <p className="text-3xl font-semibold tabular-nums text-[#12609e]">
+              <p className="text-3xl font-semibold tabular-nums text-[#0071e3]">
                 {formatQty(onHand)}
                 <span className="ml-1 text-sm font-normal text-[#5d7384]">{getUnit(material.unit).label}</span>
               </p>
@@ -508,7 +508,7 @@ export function MovementForm({
             {validation.ok ? (
               <p className="rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-[#d7e6f0]" role="status">
                 {movementTypeLabel(type)} {formatQty(validation.value.quantity)} {getUnit(material.unit).label}
-                <span className="mt-1 block tabular-nums text-[#12609e]">
+                <span className="mt-1 block tabular-nums text-[#0071e3]">
                   {formatQty(validation.value.before)} → {formatQty(validation.value.after)}
                 </span>
               </p>

@@ -247,7 +247,7 @@ function LocationCell({
       className={cn(
         "min-h-16 min-w-0 rounded-lg border p-2 text-left",
         filled ? "border-[#e2b48a] bg-[#f8eadb]" : "border-[#d5dee6] bg-white",
-        active ? "ring-2 ring-[#143044]" : highlighted ? "ring-2 ring-[#1f5f78]" : "",
+        active ? "ring-2 ring-[#143044]" : highlighted ? "ring-2 ring-[#0071e3]" : "",
       )}
     >
       <p className="font-semibold break-words text-[#1c3144]">{displayStoredText(label ?? cell.code)}</p>

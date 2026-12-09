@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
+import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { ItemPane } from "@/components/ItemPane";
 import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
-import { NeedsRestockMark } from "@/components/NeedsRestockMark";
 import { EmptyState, PageHeader } from "@/components/common";
 import { SwipeRow } from "@/components/SwipeRow";
 import { Button } from "@/components/ui/button";

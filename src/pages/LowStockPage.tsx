@@ -144,7 +144,7 @@ function HistoryRow({ row, material, category }: { row: RestockLog; material: Ma
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="font-medium text-[#2b2b2b]">{material ? materialName(material) : "Missing product"}</p>
-          <p className="text-sm font-medium text-[#12609e]">Restocked {when}</p>
+          <p className="text-sm font-medium text-[#0071e3]">Restocked {when}</p>
         </div>
         <p className="text-xs text-muted-foreground">
           {joinMeta([material?.sku, material?.czCode, category || "Uncategorised"])}

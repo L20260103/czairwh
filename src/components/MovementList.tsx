@@ -15,7 +15,7 @@ function typePill(type: MovementType): string {
     case "receipt":
       return "bg-[#e7f6ee] text-[#1f7a45]";
     case "issue":
-      return "bg-[#e7f4fb] text-[#12609e]";
+      return "bg-[#e7f4fb] text-[#0071e3]";
     default:
       return "bg-[#fff4e5] text-[#9a5b12]";
   }

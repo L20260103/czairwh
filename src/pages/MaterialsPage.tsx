@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Printer } from "lucide-react";
+import { MoreHorizontal, Plus, Printer } from "lucide-react";
 
 import { CatalogueMovementDialog } from "@/components/CatalogueMovementDialog";
 import { CommonStar } from "@/components/CommonStar";
@@ -15,10 +15,11 @@ import { MaterialDetailDialog } from "@/components/MaterialDetailDialog";
 import { MaterialDialog } from "@/components/MaterialDialog";
 import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExGstPrice } from "@/components/ExGstPrice";
-import { joinMeta, materialName, movementTypeLabel } from "@/lib/format";
+import { joinMeta, materialName } from "@/lib/format";
 import { categoryPath, cheapestOffers, descendantIds, supplierName } from "@/lib/inventory/catalog";
 import { branchUsesCategories, buildComparison, buildSupplierTree, findSupplierNode } from "@/lib/inventory/supplierTree";
 import { CATALOGUE_PAGE_SIZE } from "@/lib/inventory/catalogueSearch";
@@ -382,7 +383,7 @@ export function MaterialsPage() {
                   {filtersActive ? (
                     <button
                       type="button"
-                      className="h-11 px-1 text-sm text-[#1f5f78]"
+                      className="h-11 px-1 text-sm text-[#0071e3]"
                       onClick={() => {
                         writtenQuery.current = "";
                         setSearchInput("");
@@ -446,7 +447,7 @@ export function MaterialsPage() {
                             <CommonStar czCode={material.czCode} />
                             <NeedsRestockMark materialId={material.id} />
                             <div className="min-w-0">
-                              <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#1f5f78]" onClick={() => openDetail(material)}>
+                              <button type="button" className="text-left font-medium break-words text-[#1c3144] hover:text-[#0071e3]" onClick={() => openDetail(material)}>
                                 {materialName(material)}
                               </button>
                               <SpecLine specs={material.specs} />
@@ -476,12 +477,19 @@ export function MaterialsPage() {
                           <OfferPrice offers={offersByMaterial.get(material.id) ?? NO_OFFERS} suppliers={state.suppliers} supplierId={focusedSupplierId} />
                         </TableCell>
                         <TableCell className="whitespace-normal">
-                          <div className="flex flex-wrap gap-1">
-                            <ActButtons onAct={(type) => openAct(material, type)} />
-                            <Button type="button" variant="outline" size="sm" className="h-9 bg-white" onClick={() => setEditing(material)}>
-                              Edit
-                            </Button>
-                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Actions" />}
+                            >
+                              <MoreHorizontal className="size-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              <DropdownMenuItem onClick={() => openAct(material, "receipt")}>Receipt</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openAct(material, "issue")}>Issue</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openAct(material, "return")}>Return</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setEditing(material)}>Edit</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -616,7 +624,7 @@ function FilterToggle({
       onClick={onClick}
       className={cn(
         "h-11 rounded-lg border px-3 text-sm",
-        pressed ? "border-[#1f5f78] bg-[#e7f2f6] font-medium text-[#1f5f78]" : "border-[#d5dee6] bg-white text-[#1c3144]",
+        pressed ? "border-transparent bg-white font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "border-transparent bg-transparent text-[#1d1d1f]",
       )}
     >
       {children}
@@ -624,29 +632,10 @@ function FilterToggle({
   );
 }
 
-function ActButtons({ onAct, block }: { onAct: (type: MovementType) => void; block?: boolean }) {
-  return (
-    <>
-      {(["receipt", "issue", "return"] as const).map((type) => (
-        <Button
-          key={type}
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn("h-9 bg-white", block && "w-full")}
-          onClick={() => onAct(type)}
-        >
-          {movementTypeLabel(type)}
-        </Button>
-      ))}
-    </>
-  );
-}
-
 function SpecLine({ specs }: { specs: Material["specs"] }) {
   const summary = specSummary(specs);
   if (!summary) return null;
-  return <p className="mt-0.5 text-xs leading-5 text-[#1f5f78]">{summary}</p>;
+  return <p className="mt-0.5 text-xs leading-5 text-[#0071e3]">{summary}</p>;
 }
 
 function offersForSupplier(offers: SupplierProduct[], supplierId: string): SupplierProduct[] {

@@ -39,7 +39,7 @@ export function MaterialSpecs({ rows, onChange }: { rows: SpecEditRow[]; onChang
         </>
       ) : null}
       <details className={visible.length > 0 ? "mt-3 border-t border-[#d5e3ea] pt-3" : undefined}>
-        <summary className="cursor-pointer text-sm font-medium text-[#1f5f78]">
+        <summary className="cursor-pointer text-sm font-medium text-[#0071e3]">
           {visible.length > 0 ? "Edit specs" : "Add specs"}
         </summary>
         <div className="mt-3 grid gap-2" aria-label="Spec rows">

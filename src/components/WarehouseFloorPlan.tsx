@@ -145,7 +145,7 @@ export function WarehouseFloorPlan({
                   "absolute inset-[12%] flex flex-col items-center justify-center rounded-2xl border px-0.5 text-center text-[10px] font-medium leading-tight text-[#2f6480] sm:text-xs",
                   pipeCount > 0 ? "border-[#7eb0cc] bg-[#c5e6f6]" : "border-dashed border-[#8ec4e0] bg-[#d7f0fb]",
                   pipePinned && "ring-2 ring-[#143044]",
-                  !pipePinned && pipeHit && "ring-2 ring-[#1f5f78]",
+                  !pipePinned && pipeHit && "ring-2 ring-[#0071e3]",
                 )}
               >
                 Pipe Area
@@ -202,7 +202,7 @@ function PlanBay({
       onClick={onOpen}
       aria-label={`${label}, ${displayStoredText(stat?.zone) || "Racking"}, ${count} items`}
       className={cn(
-        "relative flex items-center justify-center bg-transparent focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f5f78]",
+        "relative flex items-center justify-center bg-transparent focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3]",
         dimmed && "opacity-40",
       )}
     >
@@ -212,7 +212,7 @@ function PlanBay({
           narrow ? "inset-x-[12%] inset-y-[5%] rounded-xl" : "inset-x-[8%] inset-y-[13%] rounded-2xl",
           shelf ? (filled ? "bg-[#8eabc2]" : "bg-[#d5e3ee]") : filled ? "bg-[#f0a04b]" : "bg-[#ffe3c4]",
           pinned && "ring-2 ring-[#143044]",
-          !pinned && hit && "ring-2 ring-[#1f5f78]",
+          !pinned && hit && "ring-2 ring-[#0071e3]",
         )}
       >
         {rack.kind === "pallet" ? <ColumnSplit along={rack.along ?? "h"} cols={stat?.cols ?? new Set()} /> : null}

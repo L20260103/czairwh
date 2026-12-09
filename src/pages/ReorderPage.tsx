@@ -119,7 +119,7 @@ export function ReorderPage() {
               <div className="mt-3">
                 <Link
                   href={`/move?type=receipt&material=${item.material.id}`}
-                  className="text-sm font-medium text-[#1f5f78]"
+                  className="text-sm font-medium text-[#0071e3]"
                 >
                   Record receipt
                 </Link>

@@ -433,7 +433,7 @@ function MaterialRow({
         aria-pressed={selected}
         className={cn(
           "w-full rounded-lg px-3 py-2 text-left ring-1",
-          selected ? "bg-white ring-[#1f5f78]" : "bg-white/70 ring-[#d5dee6]",
+          selected ? "bg-white ring-[#0071e3]" : "bg-white/70 ring-[#d5dee6]",
         )}
       >
         <span className="block text-sm font-medium text-[#1c3144]">{name}</span>
@@ -743,7 +743,7 @@ function MaterialPicker({
               type="button"
               disabled={busy}
               onClick={() => choose(material)}
-              className="w-full rounded-md bg-white px-2 py-1.5 text-left ring-1 ring-[#d5dee6] hover:ring-[#1f5f78] disabled:opacity-50"
+              className="w-full rounded-md bg-white px-2 py-1.5 text-left ring-1 ring-[#d5dee6] hover:ring-[#0071e3] disabled:opacity-50"
             >
               <span className="block text-sm font-medium text-[#1c3144]">
                 {materialName(material) || material.sku}

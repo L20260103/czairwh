@@ -56,24 +56,46 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/common", label: "Common", icon: Star },
-  { href: "/inventory", label: "Inventory", icon: Warehouse },
-  { href: "/map", label: "Warehouse map", icon: MapPin },
-  { href: "/move", label: "Stock", icon: ArrowLeftRight },
-  { href: "/history", label: "History", icon: ScrollText },
-  { href: "/reorder", label: "Reorder", icon: ClipboardList },
-  { href: "/low-stock", label: "Low stock", icon: PackagePlus },
-  { href: "/materials", label: "Products", icon: Boxes },
-  { href: "/suppliers", label: "Suppliers", icon: Store },
-  { href: "/categories", label: "Categories", icon: Tags },
-  { href: "/employees", label: "Employees", icon: Users },
-  { href: "/scanner", label: "Scanner", icon: ScanLine },
-  { href: "/orders", label: "Orders", icon: Mail },
-  { href: "/services", label: "Services", icon: LifeBuoy },
-  { href: "/tools", label: "Tools", icon: Wrench },
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/common", label: "Common", icon: Star },
+    ],
+  },
+  {
+    label: "Warehouse",
+    items: [
+      { href: "/inventory", label: "Inventory", icon: Warehouse },
+      { href: "/map", label: "Warehouse map", icon: MapPin },
+      { href: "/move", label: "Stock", icon: ArrowLeftRight },
+      { href: "/history", label: "History", icon: ScrollText },
+      { href: "/reorder", label: "Reorder", icon: ClipboardList },
+      { href: "/low-stock", label: "Low stock", icon: PackagePlus },
+    ],
+  },
+  {
+    label: "Catalogue",
+    items: [
+      { href: "/materials", label: "Products", icon: Boxes },
+      { href: "/suppliers", label: "Suppliers", icon: Store },
+      { href: "/categories", label: "Categories", icon: Tags },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      { href: "/employees", label: "Employees", icon: Users },
+      { href: "/scanner", label: "Scanner", icon: ScanLine },
+      { href: "/orders", label: "Orders", icon: Mail },
+      { href: "/services", label: "Services", icon: LifeBuoy },
+      { href: "/tools", label: "Tools", icon: Wrench },
+    ],
+  },
 ];
+
+const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
 
 /** Phone tabs. Everything else is behind More. */
 const PHONE_TABS: NavItem[] = [
@@ -143,7 +165,7 @@ function TradifyLink({ className }: { className?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-[#12609e] underline-offset-2 hover:underline",
+        "inline-flex items-center gap-1 text-[13px] font-medium whitespace-nowrap text-[#0071e3] underline-offset-2 hover:underline",
         className,
       )}
     >
@@ -177,31 +199,35 @@ function SideNav({
 }) {
   return (
     <nav className="grid gap-0.5" aria-label="Main">
-      {NAV_ITEMS.map((item) => {
-        const active = isActive(pathname, item.href);
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            onClick={onNavigate}
-            className={cn(
-              "relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium",
-              active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c] hover:bg-[#f4f8fb]",
-            )}
-          >
-            {active ? <span className="absolute top-1/2 left-1.5 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[#2a93d0]" /> : null}
-            <Icon className={cn("size-4", active && "ml-1")} strokeWidth={1.75} />
-            <span className="min-w-0 whitespace-normal leading-snug">{item.label}</span>
-            {item.href === "/low-stock" && lowCount > 0 ? (
-              <span className="ml-auto rounded-full bg-[#d9342b] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
-                {lowCount}
-              </span>
-            ) : null}
-          </Link>
-        );
-      })}
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="mt-3 mb-1 px-2.5 text-[11px] font-semibold tracking-[0.06em] text-[#86868b] uppercase first:mt-0">{group.label}</p>
+          {group.items.map((item) => {
+            const active = isActive(pathname, item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                onClick={onNavigate}
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium tracking-[-0.01em]",
+                  active ? "bg-[rgba(0,0,0,0.06)] font-semibold text-[#1d1d1f]" : "text-[#1d1d1f] hover:bg-[rgba(0,0,0,0.04)]",
+                )}
+              >
+                <Icon className={cn("size-4 shrink-0", active ? "text-[#0071e3]" : "text-[#6e6e73]")} strokeWidth={1.75} />
+                <span className="min-w-0 flex-1 whitespace-normal leading-snug">{item.label}</span>
+                {item.href === "/low-stock" && lowCount > 0 ? (
+                  <span className="rounded-full bg-[#ff3b30] px-1.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                    {lowCount}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
@@ -240,7 +266,7 @@ function HeaderSearch() {
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="search"
-        className="h-10 rounded-full border-transparent bg-[#f2f4f6] pr-3 pl-9 text-sm shadow-none md:text-sm focus-visible:border-[#2a93d0] focus-visible:bg-white"
+        className="h-8 rounded-lg border-transparent bg-[rgba(0,0,0,0.05)] pr-3 pl-9 text-[13px] shadow-none md:text-[13px] focus-visible:border-[#0071e3] focus-visible:bg-white"
       />
     </form>
   );
@@ -598,9 +624,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
     {ready ? (
-    <div className="min-h-dvh bg-[#f6f6f8] max-lg:p-0 lg:bg-transparent lg:p-[var(--app-frame-inset)]">
+    <div className="min-h-dvh bg-[#f5f5f7]">
       <div aria-hidden className="app-aurora pointer-events-none fixed inset-[-20%] z-0 lg:hidden" />
-      <div className="relative z-[1] grid min-h-dvh bg-transparent shadow-none max-lg:rounded-none md:grid-cols-[5.75rem_minmax(0,1fr)] lg:min-h-[calc(100dvh-2*var(--app-frame-inset))] lg:grid-cols-[16rem_minmax(0,1fr)] lg:rounded-[24px] lg:bg-white lg:shadow-[0_24px_60px_-32px_rgba(18,96,158,0.45)]">
+      <div className="relative z-[1] grid min-h-dvh bg-[#f5f5f7] shadow-none max-lg:rounded-none md:grid-cols-[5.75rem_minmax(0,1fr)] lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
         <div className="hidden w-[5.75rem] md:block lg:hidden" aria-hidden />
         <nav
           data-scroll-root=""
@@ -619,7 +645,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={cn(
                   "fold-tab flex min-h-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 font-medium",
                   item.label.length > 16 ? "h-auto" : "h-11",
-                  active ? "bg-[#e7f4fb] text-[#12609e]" : "text-[#3d4d5c]",
+                  active ? "bg-[#e7f4fb] text-[#0071e3]" : "text-[#3d4d5c]",
                 )}
               >
                 <Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -633,7 +659,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             data-testid="fold-rail-more"
             aria-label="More sections"
-            className="fixed bottom-3 left-2 z-40 hidden h-8 w-[4.75rem] items-center justify-center rounded-full bg-white text-[#12609e] shadow-[0_8px_18px_-10px_rgba(18,96,158,0.8)] ring-1 ring-[#d5dee6] md:flex lg:hidden"
+            className="fixed bottom-3 left-2 z-40 hidden h-8 w-[4.75rem] items-center justify-center rounded-full bg-white text-[#0071e3] shadow-[0_8px_18px_-10px_rgba(18,96,158,0.8)] ring-1 ring-[#d5dee6] md:flex lg:hidden"
             onClick={() => document.querySelector(".fold-rail")?.scrollBy({ top: 220, behavior: "smooth" })}
           >
             <ChevronDown className="size-5" strokeWidth={1.75} />
@@ -641,7 +667,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
 
         <aside
-          className="sticky hidden h-[calc(100dvh-2*var(--app-frame-inset))] flex-col rounded-l-[24px] border-r border-[#e8f0f6] bg-white lg:flex"
+          className="sticky top-0 hidden h-dvh flex-col border-r border-[rgba(0,0,0,0.08)] bg-[rgba(245,245,247,0.86)] backdrop-blur-xl lg:flex"
           style={{ top: "var(--app-frame-inset)" }}
         >
           <div className="px-4 pt-5 pb-4">
@@ -652,19 +678,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className={cn("min-w-0 lg:rounded-r-[24px] lg:rounded-l-none", drilled || compactTitle ? "max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))]" : "max-lg:pt-[env(safe-area-inset-top)]")}>
-          {/* Covers the desktop frame above the sticky header so scrolled rows cannot sit in that gap. */}
+        <div className={cn("min-w-0", drilled || compactTitle ? "max-lg:pt-[calc(3.5rem+env(safe-area-inset-top))]" : "max-lg:pt-[env(safe-area-inset-top)]")}>
           <div aria-hidden className="app-frame-mask" />
           <header
             ref={headerRef}
-            className="sticky z-30 border-b border-[#eef3f7] bg-white max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-blur-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)] lg:rounded-t-[24px] lg:rounded-tr-[24px] lg:rounded-tl-none"
+            className="sticky z-30 border-b border-[rgba(0,0,0,0.06)] bg-white max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-white max-lg:shadow-none max-lg:pt-[env(safe-area-inset-top)] lg:top-[var(--app-frame-inset)]"
           >
             <div className={cn("flex h-14 items-center gap-1 px-2 lg:hidden", !drilled && !compactTitle && "max-lg:hidden")}>
               {drilled ? (
                 <button
                   type="button"
                   onClick={() => goBack()}
-                  className="grid size-11 place-items-center rounded-xl text-[#12609e]"
+                  className="grid size-11 place-items-center rounded-xl text-[#0071e3]"
                   aria-label="Back"
                 >
                   <ArrowLeft className="size-6" strokeWidth={1.75} />
@@ -685,7 +710,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {compactTitle && !drilled && LIST_ROUTES.has(pathname) ? (
                 <button
                   type="button"
-                  className="grid size-11 place-items-center rounded-full text-[#12609e]"
+                  className="grid size-11 place-items-center rounded-full text-[#0071e3]"
                   aria-label="Search"
                   onClick={focusPageSearch}
                 >
@@ -720,7 +745,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:ml-0">
                 <TradifyLink />
                 <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button variant="outline" className="h-10 rounded-xl bg-white px-3" />}>
+                  <DropdownMenuTrigger render={<Button variant="outline" className="h-8 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)]" />}>
                     Export CSV
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
@@ -768,7 +793,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           data-testid="scroll-top"
-          className="phone-top fixed left-1/2 z-40 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-white text-[#12609e] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] md:hidden"
+          className="phone-top fixed left-1/2 z-40 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-white text-[#0071e3] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] md:hidden"
           style={{ bottom: "calc(env(safe-area-inset-bottom) + 16px + 60px + 12px)" }}
           aria-label="Scroll to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -867,7 +892,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       replaceHash(item.href);
                     }}
                   >
-                    <Icon className="size-5 text-[#12609e]" strokeWidth={1.75} />
+                    <Icon className="size-5 text-[#0071e3]" strokeWidth={1.75} />
                     <span className="min-w-0 flex-1 whitespace-normal leading-snug">{item.label}</span>
                     {item.href === "/low-stock" && lowCount > 0 ? (
                       <span className="rounded-full bg-[#d9342b] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
@@ -891,7 +916,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {scanning ? (
         <div className="pointer-events-none fixed inset-0 z-[75] grid place-items-center bg-[#0b0f14]/55 lg:hidden" data-testid="scanning">
-          <div className="scan-laser h-1 w-48 rounded-full bg-[#2a93d0]" />
+          <div className="scan-laser h-1 w-48 rounded-full bg-[#0071e3]" />
           <p className="mt-4 text-sm font-medium text-white">Scanning…</p>
         </div>
       ) : null}
@@ -936,7 +961,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-hidden
           className={cn(
             "pointer-events-none fixed inset-0 z-[70] lg:hidden",
-            scanFlash === "ok" ? "scan-flash-ok bg-[#12609e]/30" : "scan-flash-bad bg-[#d9342b]/35",
+            scanFlash === "ok" ? "scan-flash-ok bg-[#0071e3]/30" : "scan-flash-bad bg-[#d9342b]/35",
           )}
         />
       ) : null}

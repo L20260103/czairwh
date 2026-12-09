@@ -1,4 +1,4 @@
-const SUPPLIER_COLORS = ["#12609e", "#0d7a32", "#8a5a00", "#6b4c9a", "#0e7490"];
+const SUPPLIER_COLORS = ["#0071e3", "#0d7a32", "#8a5a00", "#6b4c9a", "#0e7490"];
 
 /** Named people keep one colour. Everyone else is hashed into a dark, distinct set. */
 const PERSON_COLORS: Record<string, string> = {

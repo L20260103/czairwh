@@ -51,7 +51,7 @@ export function StickyToolbar({ children, className }: { children: ReactNode; cl
       data-slot="sticky-toolbar"
       data-testid="sticky-toolbar"
       className={cn(
-        "z-20 min-w-0 border-b border-[#e8f1f6] bg-white pt-2 pb-3 max-lg:relative max-lg:mb-3 lg:sticky lg:mb-3",
+        "z-20 min-w-0 border-b border-black/5 bg-[#f5f5f7] pt-2 pb-3 max-lg:relative max-lg:mb-3 lg:sticky lg:mb-3",
         className,
       )}
       style={{ top: "calc(var(--app-frame-inset, 0px) + var(--app-header-offset, 0px) - 1px)" }}

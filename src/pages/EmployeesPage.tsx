@@ -6,6 +6,7 @@ import { MobileDisclosure } from "@/components/MobileDisclosure";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { personInitials } from "@/lib/avatars";
 import { compareEmployees } from "@/lib/inventory/catalog";
 import type { Employee, EmployeeErrors } from "@/lib/inventory/types";
 import { useInventory } from "@/store/InventoryProvider";
@@ -160,8 +161,12 @@ export function EmployeesPage() {
                     </form>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-medium text-[#1c3144]">{employee.name}</p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#ececee] text-[13px] font-semibold text-[#1d1d1f]" aria-hidden>
+                          {personInitials(employee.name)}
+                        </span>
+                        <div className="min-w-0">
+                        <p className="font-semibold text-[#1d1d1f]">{employee.name}</p>
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <span className="tabular-nums">Sort {employee.sortOrder}</span>
                           {employee.active ? (
@@ -172,6 +177,7 @@ export function EmployeesPage() {
                             <Badge variant="secondary">Inactive</Badge>
                           )}
                         </p>
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button type="button" variant="outline" className="h-10 bg-white" onClick={() => startRename(employee)} disabled={busy}>

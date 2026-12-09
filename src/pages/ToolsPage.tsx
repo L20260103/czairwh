@@ -141,7 +141,7 @@ export function ToolsPage() {
                 </span>
                 <span className="oui-last shrink-0 whitespace-nowrap">{row.returnedAt ? "Returned" : "Out"}</span>
                 {row.returnedAt ? null : (
-                  <button type="button" className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#12609e]" onClick={() => setReturning(row)} data-testid="tool-return">
+                  <button type="button" className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#0071e3]" onClick={() => setReturning(row)} data-testid="tool-return">
                     Mark returned
                   </button>
                 )}
