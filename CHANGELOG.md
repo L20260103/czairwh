@@ -4,6 +4,7 @@ The live site and `apk-latest` update only when a pull request is merged to `mai
 
 ## Unreleased
 
+- On a computer, scrolling Common, Products, or History no longer leaves a product row above the top bar or showing through it. The top bar is solid white, and the margin above the card is covered, so the column header stays stacked against the bar. Phone layouts are unchanged.
 - A material can be counted in packs. Pack is a whole number, shown as pack, and it is listed after pair. No name, stock count, SKU, price, map quantity, or movement was changed.
 - A stored unit the app does not know yet no longer stops the catalogue from opening. The screen shows that unit as it is stored.
 - A posted receipt, issue, or return can have its quantity corrected from History, or from a product's History tab. Stock changes by the difference in one step, including a receipt that was not put on a shelf. The note records the old quantity, the new quantity, the date, and the operator. A correction that would make a shelf negative, issue more than is on hand, or return more than the job can still take is refused.
