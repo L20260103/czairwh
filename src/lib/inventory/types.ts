@@ -1,5 +1,3 @@
-import type { UnitCode } from "./units";
-
 export type MovementType = "receipt" | "issue" | "return";
 
 export interface Category {
@@ -19,7 +17,8 @@ export interface Material {
   nameZh: string;
   nameEn: string;
   categoryId: string;
-  unit: UnitCode;
+  /** Stored unit. Known codes use the list in units.ts. Anything else is shown as stored. */
+  unit: string;
   minStock: number;
   active: boolean;
   note: string;

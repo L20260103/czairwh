@@ -234,6 +234,30 @@ test("a return is still allowed when the job has no issue", () => {
   assert.equal(result.ok, true);
 });
 
+test("pack quantities stay whole numbers, the same way box does", () => {
+  const pack: Material = { ...material, id: "mpack", sku: "CZ00900", czCode: "CZ00900", unit: "pack", nameEn: "Cable ties" };
+  const receipt = row({ id: "pack-mv", type: "receipt", quantity: 4, beforeQty: 0, afterQty: 4, materialId: "mpack" });
+  const fraction = validateMovementCorrection(
+    stateWith([receipt], [pack]),
+    receipt,
+    { quantity: "2.5", operator: "Jack Li", jobNumber: "", recipient: "", reference: "", notes: "" },
+    at,
+  );
+  assert.equal(fraction.ok, false);
+  if (!fraction.ok) assert.match(fraction.errors.quantity ?? "", /pack only accepts whole numbers/);
+
+  const whole = validateMovementCorrection(
+    stateWith([receipt], [pack]),
+    receipt,
+    { quantity: "3", operator: "Jack Li", jobNumber: "", recipient: "", reference: "", notes: "" },
+    at,
+  );
+  assert.equal(whole.ok, true);
+  if (whole.ok) assert.equal(whole.value.quantityValue, 3);
+  assert.equal(pack.nameEn, "Cable ties");
+  assert.equal(pack.sku, "CZ00900");
+});
+
 test("piece quantities stay whole numbers, and metres keep two decimal places", () => {
   const receipt = row({ id: "mv", type: "receipt", quantity: 4, beforeQty: 0, afterQty: 4 });
   const whole = validateMovementCorrection(

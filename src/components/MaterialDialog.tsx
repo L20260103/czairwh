@@ -14,7 +14,7 @@ import { categorySelectOptions, validateOffers } from "@/lib/inventory/catalog";
 import { hasMovements } from "@/lib/inventory/inventory";
 import { normalizeSpecs, specEditRows, specsFromEditRows, type SpecEditRow } from "@/lib/inventory/specs";
 import type { Material, MaterialErrors, SupplierOfferDraft } from "@/lib/inventory/types";
-import { isUnitCode, UNITS, type UnitCode } from "@/lib/inventory/units";
+import { isUnitCode, UNITS } from "@/lib/inventory/units";
 import { useInventory } from "@/store/InventoryProvider";
 
 /** 新增 / 编辑物料，以及这家物料的供应商报价。 */
@@ -24,7 +24,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
   const locked = persistedId ? hasMovements(state, persistedId) : false;
   const [nameEn, setNameEn] = useState(material?.nameEn ?? "");
   const [categoryId, setCategoryId] = useState(material?.categoryId ?? "none");
-  const [unit, setUnit] = useState<UnitCode>(material?.unit ?? "piece");
+  const [unit, setUnit] = useState(material?.unit ?? "piece");
   const [minStock, setMinStock] = useState(material ? String(material.minStock) : "0");
   const [note, setNote] = useState(material?.note ?? "");
   const [active, setActive] = useState(material?.active ?? true);
@@ -137,13 +137,14 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               label="Unit"
               value={unit}
               disabled={locked}
-              onChange={(value) => {
-                if (isUnitCode(value)) setUnit(value);
-              }}
-              options={UNITS.map((item) => ({
-                value: item.code,
-                label: `${item.label} · ${item.integer ? "Whole number" : "Decimals"}`,
-              }))}
+              onChange={setUnit}
+              options={[
+                ...(isUnitCode(unit) ? [] : [{ value: unit, label: unit }]),
+                ...UNITS.map((item) => ({
+                  value: item.code,
+                  label: `${item.label} · ${item.integer ? "Whole number" : "Decimals"}`,
+                })),
+              ]}
             />
           </FormField>
           <MobileDisclosure title="Minimum" forceOpen={!!errors.minStock}>

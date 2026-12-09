@@ -106,7 +106,7 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | --- | --- |
 | `categories` | `id`, `name_zh`, `name_en`, `parent_id`, `sort_order` |
 | `suppliers` | `id`, `name`, `contact`, `notes` |
-| `materials` | `id`, `sku`, `cz_code`, `name_en`, `category_id`, `unit`, `min_stock`, `active`, `specs`. Specs keep sizes and dimensions. Supplier, brand, and price are not stored there. |
+| `materials` | `id`, `sku`, `cz_code`, `name_en`, `category_id`, `unit`, `min_stock`, `active`, `specs`. Specs keep sizes and dimensions. Supplier, brand, and price are not stored there. `unit` is one of piece, set, unit, roll, bottle, box, pair, pack, length, metre, kg, litre, or sqm. |
 | `supplier_products` | supplier code, name, `price_ex_gst`, currency `AUD`. This is the only place supplier, supplier code, and price live. |
 | `stock_movements` | type, quantity, before and after, operator, job, recipient, supplier, supplier code, unit price ex GST, placement mode, placement quantity, PO number, reference, notes, location |
 | `restock_log` | one row each time a material is flagged. `restocked_at` stays empty while it is on the Low stock list, and is filled when it is marked restocked. That open row is the flag. |
@@ -118,6 +118,8 @@ Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
 | `service_part_lines` | Part name, part number, and quantity for one service-part receipt. |
 | `po_receipts` | PO number (unique), supplier, job number, who ordered it, site address, received date, operator, packing-slip items, slip or invoice note, optional `location` (where the goods were put), and an optional packing-slip photo in the `packing-slips` bucket. These rows are not materials and do not change stock. |
 | `tool_checkouts` | tool name, employee, checked out at, optional job, returned at, note, operator. These rows are not materials and do not change stock. |
+
+Pack is a whole number, listed after pair. The screen shows pack, the same way it shows box. The plural is packs. Adding the unit does not change a stored name, stock count, SKU, price, map quantity, or movement. A stored unit that is not in this list still loads: the catalogue opens, and the screen shows that unit text as it is stored.
 
 Row level security is on. `anon` and `authenticated` can read and write these tables. That is the current open policy. `supabase/authenticated-only.sql` is the later lock-down and must not be run until login exists.
 
