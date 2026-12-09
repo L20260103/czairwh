@@ -7,6 +7,7 @@ test("catalogue words are ANDed and reserved characters stay inside quotes", () 
   const tee = catalogueSearchPlan("PVC Equal Tee");
   assert.equal(tee.groups.length, 3);
   assert.match(tee.groups[0] ?? "", /name_en\.ilike\."\*pvc\*"/);
+  assert.doesNotMatch(tee.groups.join("\n"), /description_as_printed|specs->>brand/);
   assert.match(tee.groups[1] ?? "", /name_en\.ilike\."\*equal\*"/);
   assert.match(tee.groups[2] ?? "", /name_en\.ilike\."\*tee\*"/);
 

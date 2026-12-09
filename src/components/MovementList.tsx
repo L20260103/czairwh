@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MovementEditDialog } from "@/components/MovementEditDialog";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { displayStoredText, formatJobText, formatMelbourneTime, formatPersonText, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatJobText, formatMelbourneTime, formatPersonText, joinMeta, materialName, movementTypeLabel } from "@/lib/format";
 import { supplierName } from "@/lib/inventory/catalog";
 import { formatQty } from "@/lib/inventory/inventory";
 import type { DerivedMovement, Material, MovementType, Supplier } from "@/lib/inventory/types";
@@ -267,7 +267,7 @@ export function MovementList({
                     <div className="font-medium">
                       {material ? materialName(material) : "Missing material"}
                     </div>
-                    <div className="text-xs text-muted-foreground">{joinMeta([material?.sku, material ? displayStoredText(locationText(material.location)) : ""])}</div>
+                    <div className="text-xs text-muted-foreground">{joinMeta([material?.sku])}</div>
                     {row.locationCode ? <div className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</div> : null}
                     {compact ? <MovementContext type={row.type} jobNumber={row.jobNumber} recipient={row.recipient} /> : null}
                   </TableCell>
@@ -314,7 +314,7 @@ export function MovementList({
                   <p className="mt-0.5 font-medium">
                     {material ? materialName(material) : "Missing material"}
                   </p>
-                  <p className="text-xs text-muted-foreground">{joinMeta([material?.sku, material ? displayStoredText(locationText(material.location)) : ""])}</p>
+                  <p className="text-xs text-muted-foreground">{joinMeta([material?.sku])}</p>
                   {row.locationCode ? <p className="text-xs text-muted-foreground">Location {displayStoredText(row.locationCode)}</p> : null}
                   <MovementContext type={row.type} jobNumber={row.jobNumber} recipient={row.recipient} prominent />
                 </div>

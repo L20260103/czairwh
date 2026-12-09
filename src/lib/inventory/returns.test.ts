@@ -12,7 +12,6 @@ const material: Material = {
   nameEn: "Duct",
   categoryId: "c1",
   unit: "piece",
-  location: "",
   minStock: 0,
   active: true,
   note: "",

@@ -147,7 +147,7 @@ test("order screenshots", async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("#/orders");
     await page.goto("#/orders?id=so-overdue");
-    await expect(page.getByTestId("order-detail").getByTestId("order-due")).toContainText("9 Dec, 09:00");
+    await expect(page.getByTestId("order-detail").getByTestId("order-due")).toContainText("2 Mar, 09:00");
     await expect(page.getByTestId("order-chase")).toContainText("Chased 1 time");
     await page.screenshot({ path: `test-results/screens/orders-detail-${name}.png`, animations: "disabled" });
     await page.getByTestId("order-more").click();

@@ -9,9 +9,9 @@ import { OptionSelect } from "@/components/OptionSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { displayStoredText, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { joinMeta, materialName, movementTypeLabel } from "@/lib/format";
 import { formatPricePair } from "@/lib/gst";
-import { cheapestSupplierOffer, defaultOperatorName, defaultRecipientName, formatOfferPriceInput, supplierCodesByMaterial } from "@/lib/inventory/catalog";
+import { cheapestSupplierOffer, defaultOperatorName, defaultRecipientName, formatOfferPriceInput, supplierCodesByMaterial, supplierNamesByMaterial } from "@/lib/inventory/catalog";
 import { formatQty, getJobBalance, getOnHand, validateMovement } from "@/lib/inventory/inventory";
 import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { resolveScan } from "@/lib/inventory/scan";
@@ -131,18 +131,22 @@ export function MovementForm({
   }
 
   const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
+  const supplierNames = useMemo(
+    () => supplierNamesByMaterial(state.supplierProducts, state.suppliers),
+    [state.supplierProducts, state.suppliers],
+  );
   const candidates = useMemo(() => {
     const q = materialQuery.trim().toLowerCase();
     return state.materials
       .filter((m) => m.active || m.id === materialId)
       .filter((m) =>
         textHasAllWords(
-          [m.sku, m.czCode, m.nameEn, m.nameZh, locationText(m.location), specSearchText(m.specs), supplierCodes.get(m.id) ?? ""].join(" "),
+          [m.sku, m.czCode, m.nameEn, m.nameZh, specSearchText(m.specs), supplierCodes.get(m.id) ?? "", supplierNames.get(m.id) ?? ""].join(" "),
           q,
         ),
       )
       .slice(0, 12);
-  }, [materialId, materialQuery, state.materials, supplierCodes]);
+  }, [materialId, materialQuery, state.materials, supplierCodes, supplierNames]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -226,7 +230,7 @@ export function MovementForm({
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">{materialName(candidate)}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {joinMeta([candidate.sku, displayStoredText(locationText(candidate.location))])}
+                          {joinMeta([candidate.sku])}
                         </span>
                       </span>
                       <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
@@ -485,7 +489,7 @@ export function MovementForm({
             <div>
               <span className="text-base font-semibold">{materialName(material)}</span>
               <p className="text-xs text-[#5d7384]">
-                {joinMeta([material.sku, displayStoredText(locationText(material.location))])}
+                {joinMeta([material.sku])}
               </p>
             </div>
             <div data-testid="stock-preview">

@@ -417,6 +417,23 @@ export function validateEmployeeName(employees: Employee[], name: string, editin
   return { ok: true, name: normalized };
 }
 
+/** Supplier names for search. Brand is not stored on the material. */
+export function supplierNamesByMaterial(
+  products: Pick<SupplierProduct, "materialId" | "supplierId">[],
+  suppliers: Pick<Supplier, "id" | "name">[],
+): Map<string, string> {
+  const names = new Map(suppliers.map((supplier) => [supplier.id, supplier.name.trim()]));
+  const map = new Map<string, string>();
+  for (const product of products) {
+    const name = names.get(product.supplierId)?.trim();
+    if (!name) continue;
+    const existing = map.get(product.materialId);
+    if (!existing) map.set(product.materialId, name);
+    else if (!existing.toLowerCase().includes(name.toLowerCase())) map.set(product.materialId, `${existing} ${name}`);
+  }
+  return map;
+}
+
 /** 搜索用。每个物料的供应商编码拼成小写字符串，大小写不敏感的部分匹配用 includes。 */
 export function supplierCodesByMaterial(products: Pick<SupplierProduct, "materialId" | "supplierCode">[]): Map<string, string> {
   const map = new Map<string, string>();

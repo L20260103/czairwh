@@ -23,6 +23,20 @@ export interface SpecEditRow {
 
 const BLOCKED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
+/** Copies of supplier, brand, and price-book fields. Those facts live on supplier_products. */
+const DROPPED_SPEC_KEYS = new Set([
+  "supplier",
+  "supplier_code",
+  "price_ex_gst",
+  "price_ex_gst_per_piece",
+  "brand_supplier",
+  "brand",
+  "price_as_printed",
+  "description_as_printed",
+  "price_inc_gst_as_printed",
+  "price_your",
+]);
+
 const SPEC_LABELS: Record<string, SpecLabel> = {
   power_supply: { primary: "Power supply" },
   indoor_model: { primary: "Indoor" },
@@ -39,7 +53,6 @@ const SPEC_LABELS: Record<string, SpecLabel> = {
   airflow_ls: { primary: "Airflow L/s" },
   dimensions: { primary: "Dimensions" },
   weight_kg: { primary: "Weight kg" },
-  price_your: { primary: "Your price" },
   veu: { primary: "VEU" },
   suits: { primary: "Suits" },
   option: { primary: "Option" },
@@ -89,7 +102,6 @@ const SPEC_ORDER = [
   "option",
   "description",
   "notes",
-  "price_your",
   "page",
 ];
 
@@ -133,7 +145,6 @@ const FLAT_EXACT = new Set([
   "airflow_ls",
   "dimensions",
   "weight_kg",
-  "price_your",
   "veu",
   "suits",
   "option",
@@ -147,7 +158,7 @@ export function normalizeSpecs(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const specs: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    if (!key || BLOCKED_KEYS.has(key)) continue;
+    if (!key || BLOCKED_KEYS.has(key) || isDroppedSpecKey(key)) continue;
     specs[key] = entry;
   }
   return specs;
@@ -169,6 +180,10 @@ export function humanizeKey(key: string): string {
 
 export function isPriceListKey(key: string): boolean {
   return /^price_.+_list$/.test(key);
+}
+
+export function isDroppedSpecKey(key: string): boolean {
+  return DROPPED_SPEC_KEYS.has(key) || isPriceListKey(key);
 }
 
 export function specLabel(key: string): SpecLabel {
@@ -296,8 +311,6 @@ export function specSummary(specs: unknown): string {
   if (suits) return clip(suits, 72);
   const description = specScalarText(record.description);
   if (description && description.length <= 42) return description;
-  const price = specScalarText(record.price_your);
-  if (price) return `Your price ${price}`;
   const model = specScalarText(record.model) || specScalarText(record.accessory_model) || specScalarText(record.kit_code);
   if (model) return model;
   if (description) return clip(description, 72);
@@ -324,7 +337,7 @@ export function specSearchText(specs: unknown): string {
 }
 
 export function isFlattenedSpecKey(key: string): boolean {
-  return FLAT_EXACT.has(key) || isPriceListKey(key) || key.startsWith("suits_");
+  return !isDroppedSpecKey(key) && (FLAT_EXACT.has(key) || key.startsWith("suits_"));
 }
 
 export function flattenedSpecKeys(materials: ReadonlyArray<{ specs?: unknown }>): string[] {
@@ -398,7 +411,7 @@ export function specsFromEditRows(rows: readonly SpecEditRow[]): Record<string, 
   const specs: Record<string, unknown> = {};
   for (const row of rows) {
     const key = row.key.trim();
-    if (!key || BLOCKED_KEYS.has(key)) continue;
+    if (!key || BLOCKED_KEYS.has(key) || isDroppedSpecKey(key)) continue;
     const value = row.value.trim();
     if (!value) continue;
     if (row.originalKey === key && editValue(row.original) === value) {

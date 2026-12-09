@@ -1,4 +1,4 @@
-import { displayStoredText, formatAud, formatMelbourneTime, locationText, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatAud, formatMelbourneTime, movementTypeLabel } from "@/lib/format";
 import { categoryPath, cheapestOffers, supplierName } from "@/lib/inventory/catalog";
 import { flattenedSpecKeys, specCsvCells, uniqueSpecHeaders } from "@/lib/inventory/specs";
 import {
@@ -41,7 +41,6 @@ export function inventorySnapshotCsv(state: InventoryState): string {
     "Name",
     "Category",
     "Unit",
-    "Location",
     "Minimum stock",
     "On hand",
     "Suggested reorder",
@@ -66,7 +65,6 @@ export function inventorySnapshotCsv(state: InventoryState): string {
       materialNames(material),
       categoryPath(state.categories, material.categoryId),
       getUnit(material.unit).label,
-      displayStoredText(locationText(material.location)),
       formatQty(material.minStock),
       formatQty(onHand),
       formatQty(suggested),
@@ -126,7 +124,6 @@ export function reorderCsv(state: InventoryState): string {
     "Name",
     "Category",
     "Unit",
-    "Location",
     "On hand",
     "Minimum stock",
     "Suggested reorder",
@@ -142,7 +139,6 @@ export function reorderCsv(state: InventoryState): string {
     item.material.nameEn,
     categoryPath(state.categories, item.material.categoryId),
     getUnit(item.material.unit).label,
-    displayStoredText(locationText(item.material.location)),
     formatQty(item.onHand),
     formatQty(item.material.minStock),
     formatQty(item.suggested),

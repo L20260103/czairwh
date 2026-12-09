@@ -17,7 +17,6 @@ function material(id: string, categoryId: string, specs: Record<string, unknown>
     nameEn,
     categoryId,
     unit: "piece",
-    location: "",
     minStock: 0,
     active: true,
     note: "",

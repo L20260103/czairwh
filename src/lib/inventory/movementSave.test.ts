@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createEmptyState, movementPlacement, movementRemoteError, parseUnitPrice, postMovement, saveMaterial } from "./inventory.ts";
+import { createEmptyState, materialsWithRestock, movementPlacement, movementRemoteError, parseUnitPrice, postMovement, saveMaterial } from "./inventory.ts";
 import type { Material, Movement, Supplier } from "./types.ts";
 
 const material: Material = {
@@ -12,11 +12,10 @@ const material: Material = {
   nameEn: "Duct",
   categoryId: "c1",
   unit: "piece",
-  location: "",
   minStock: 0,
   active: true,
   note: "",
-  specs: { price_your: "12", supplier_code: "KEEP" },
+  specs: { size: "150", price_your: "12", supplier_code: "KEEP", brand: "Old", price_indoor_list: "9" },
   createdAt: "",
   needsRestock: false,
 };
@@ -87,8 +86,8 @@ test("a receipt carries the supplier code and price, and does not write them int
   assert.equal(posted.movement.placementQty, null);
   assert.equal(posted.movement.beforeQty, 0);
   assert.equal(posted.movement.afterQty, 2);
+  assert.equal(posted.state.materials[0]?.specs.size, "150");
   assert.equal(posted.state.materials[0]?.specs.supplier_code, "KEEP");
-  assert.equal(posted.state.materials[0]?.specs.price_your, "12");
   assert.equal("supplier" in (posted.state.materials[0]?.specs ?? {}), false);
 
   const saved = saveMaterial(
@@ -99,7 +98,6 @@ test("a receipt carries the supplier code and price, and does not write them int
       nameEn: "Duct",
       categoryId: "c1",
       unit: "piece",
-      location: "",
       minStock: "0",
       active: true,
       note: "",
@@ -109,9 +107,25 @@ test("a receipt carries the supplier code and price, and does not write them int
   );
   assert.equal(saved.ok, true);
   if (!saved.ok) return;
-  assert.equal(saved.material.specs.supplier_code, "KEEP");
-  assert.equal(saved.material.specs.price_your, "12");
+  assert.equal(saved.material.specs.size, "150");
+  assert.equal(saved.material.specs.supplier_code, undefined);
+  assert.equal(saved.material.specs.price_your, undefined);
+  assert.equal(saved.material.specs.brand, undefined);
+  assert.equal(saved.material.specs.price_indoor_list, undefined);
   assert.equal(saved.material.specs.price, undefined);
+});
+
+test("needs restock follows an open restock log row", () => {
+  const other = { ...material, id: "m2", needsRestock: false };
+  const flagged = materialsWithRestock(
+    [{ ...material, needsRestock: true }, other],
+    [
+      { materialId: "m1", restockedAt: "2026-12-01T00:00:00.000Z" },
+      { materialId: "m2", restockedAt: null },
+    ],
+  );
+  assert.equal(flagged[0]?.needsRestock, false);
+  assert.equal(flagged[1]?.needsRestock, true);
 });
 
 test("a stocktake still stores the stock delta and sets the cell to the count", () => {
