@@ -14,7 +14,7 @@ import { categorySelectOptions, validateOffers } from "@/lib/inventory/catalog";
 import { hasMovements } from "@/lib/inventory/inventory";
 import { normalizeSpecs, specEditRows, specsFromEditRows, type SpecEditRow } from "@/lib/inventory/specs";
 import type { Material, MaterialErrors, SupplierOfferDraft } from "@/lib/inventory/types";
-import { isUnitCode, LOCATION_SUGGESTIONS, UNITS, type UnitCode } from "@/lib/inventory/units";
+import { isUnitCode, UNITS, type UnitCode } from "@/lib/inventory/units";
 import { useInventory } from "@/store/InventoryProvider";
 
 /** 新增 / 编辑物料，以及这家物料的供应商报价。 */
@@ -25,7 +25,6 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
   const [nameEn, setNameEn] = useState(material?.nameEn ?? "");
   const [categoryId, setCategoryId] = useState(material?.categoryId ?? "none");
   const [unit, setUnit] = useState<UnitCode>(material?.unit ?? "piece");
-  const [location, setLocation] = useState(material?.location ?? "");
   const [minStock, setMinStock] = useState(material ? String(material.minStock) : "0");
   const [note, setNote] = useState(material?.note ?? "");
   const [active, setActive] = useState(material?.active ?? true);
@@ -68,7 +67,7 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
     setSaving(true);
     try {
       const result = await saveMaterial(
-        { sku: material?.sku ?? "", nameZh: material?.nameZh ?? "", nameEn, categoryId, unit, location, minStock, note, active, specs },
+        { sku: material?.sku ?? "", nameZh: material?.nameZh ?? "", nameEn, categoryId, unit, minStock, note, active, specs },
         checked.value,
         persistedId,
       );
@@ -147,20 +146,10 @@ export function MaterialDialog({ material, onClose }: { material: Material | nul
               }))}
             />
           </FormField>
-          <MobileDisclosure title="Location and minimum" forceOpen={!!(errors.location || errors.minStock)}>
-          <div className="grid gap-4">
-          <FormField label="Location (optional)" htmlFor="location" error={errors.location}>
-            <Input id="location" value={location} onChange={(event) => setLocation(event.target.value)} list="location-options" maxLength={40} className="h-11" aria-invalid={!!errors.location} />
-            <datalist id="location-options">
-              {LOCATION_SUGGESTIONS.map((option) => (
-                <option key={option} value={option} />
-              ))}
-            </datalist>
-          </FormField>
+          <MobileDisclosure title="Minimum" forceOpen={!!errors.minStock}>
           <FormField label="Minimum" htmlFor="min-stock" error={errors.minStock}>
             <Input id="min-stock" inputMode="decimal" value={minStock} onChange={(event) => setMinStock(event.target.value)} className="h-11 tabular-nums" aria-invalid={!!errors.minStock} />
           </FormField>
-          </div>
           </MobileDisclosure>
           <MobileDisclosure title="Notes" forceOpen={!!errors.note}>
           <FormField label="Notes" htmlFor="material-note" error={errors.note}>

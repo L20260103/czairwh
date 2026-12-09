@@ -298,9 +298,13 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           updatedAt: now,
         }));
         const offersSaved = await replaceMaterialOffers(saved.material.id, nextOffers, previous);
+        const needsRestock = stateRef.current.restockLogs.some(
+          (row) => row.materialId === saved.material.id && row.restockedAt == null,
+        );
+        const savedMaterial = { ...saved.material, needsRestock };
         const materials = existed
-          ? stateRef.current.materials.map((material) => (material.id === saved.material.id ? saved.material : material))
-          : [...stateRef.current.materials, saved.material];
+          ? stateRef.current.materials.map((material) => (material.id === savedMaterial.id ? savedMaterial : material))
+          : [...stateRef.current.materials, savedMaterial];
         const supplierProducts = [
           ...stateRef.current.supplierProducts.filter((offer) => offer.materialId !== saved.material.id),
           ...(offersSaved.ok ? nextOffers : previous),
@@ -438,7 +442,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           const current = stateRef.current;
           const next = {
             ...current,
-            materials: current.materials.map((item) => (item.id === result.material.id ? result.material : item)),
+            materials: current.materials.map((item) => (item.id === materialId ? { ...item, needsRestock: true } : item)),
             restockLogs: [result.log, ...current.restockLogs.filter((row) => row.id !== result.log.id)],
           };
           stateRef.current = next;
@@ -453,7 +457,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         const current = stateRef.current;
         const next = {
           ...current,
-          materials: current.materials.map((item) => (item.id === result.material.id ? result.material : item)),
+          materials: current.materials.map((item) => (item.id === materialId ? { ...item, needsRestock: false } : item)),
           restockLogs: current.restockLogs.filter((row) => !(row.materialId === materialId && !row.restockedAt)),
         };
         stateRef.current = next;
@@ -467,7 +471,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
           return result;
         }
         const current = stateRef.current;
-        const materials = current.materials.map((item) => (item.id === result.material.id ? result.material : item));
+        const materials = current.materials.map((item) => (item.id === materialId ? { ...item, needsRestock: false } : item));
         const restockLogs = [result.log, ...current.restockLogs.filter((row) => row.id !== result.log.id)];
         const next = { ...current, materials, restockLogs };
         stateRef.current = next;

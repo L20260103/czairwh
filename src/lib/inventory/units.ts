@@ -28,18 +28,3 @@ export function getUnit(code: string): Unit {
   if (!unit) throw new Error(`Unknown unit ${code}`);
   return unit;
 }
-
-/** 库位建议（下拉提示）。类别不写死在代码里，从数据库的类别表读取。 */
-export const LOCATION_SUGGESTIONS = [
-  "A-01 copper pipe rack",
-  "A-02 insulation rack",
-  "A-03 fittings",
-  "A-04 pipe",
-  "B-01 refrigerant",
-  "B-02 gas",
-  "C-01 filters",
-  "C-03 outlets",
-  "D-01 controllers",
-  "D-02 cable",
-  "E-01 consumables",
-];

@@ -14,7 +14,6 @@ const SEARCH_COLUMNS = [
   "name_en",
   "name_zh",
   "specs->>size",
-  "specs->>description_as_printed",
   "specs->>description",
   "specs->>type",
   "specs->>face_size",
@@ -30,7 +29,6 @@ const SEARCH_COLUMNS = [
   "specs->>kit_code",
   "specs->>notes",
   "specs->>suits",
-  "specs->>brand",
   "specs->>colour",
 ] as const;
 

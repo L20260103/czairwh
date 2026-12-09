@@ -80,6 +80,15 @@ const seedTables: Record<string, unknown[]> = {
             carton_qty: "4",
             country: "Australia",
             zz_scroll_marker: "Scroll marker zeta",
+            supplier: "Old Brand Co",
+            supplier_code: "OLD-CODE",
+            brand: "Old Brand Co",
+            brand_supplier: "Old Brand Co",
+            price_your: "99",
+            price_ex_gst: "12",
+            price_as_printed: "99",
+            description_as_printed: "PRINTED BLOCK",
+            price_indoor_list: "80",
           }
         : {},
     needs_restock: restock,
@@ -229,7 +238,6 @@ const seedTables: Record<string, unknown[]> = {
     },
   ],
   app_settings: [{ setting_key: "common_items", setting_value: "[\"CZ00002\",\"CZ00005\",\"CZ00011\"]" }],
-  restock_log: [],
   service_part_receipts: [
     {
       id: "sp1",
@@ -268,7 +276,7 @@ const seedTables: Record<string, unknown[]> = {
       site_address: "15 Davis Avenue",
       items: "TEST fixture for order follow-up. Not a real order.",
       ordered_at: "2026-12-01T00:00:00.000Z",
-      required_delivery_at: "2026-12-08T22:00:00.000Z",
+      required_delivery_at: "2027-03-01T22:00:00.000Z",
       delivery_address: "15 Davis Avenue, Camberwell",
       reply_by: "2026-12-01T22:00:00.000Z",
       status: "awaiting_reply",
@@ -387,6 +395,9 @@ const seedTables: Record<string, unknown[]> = {
     ...palletCells("M", "Right Wall Racking", 4, 1300),
   ],
   material_locations: [],
+  restock_log: NAMES.flatMap(([id, , , , , , , , restock]) =>
+    restock ? [{ id: `restock-${id}`, material_id: id, flagged_at: yesterday, restocked_at: null }] : [],
+  ),
 };
 
 function tableFrom(url: URL): string {
@@ -496,7 +507,20 @@ export async function mockSupabase(
     const table = tableFrom(url);
     const method = request.method();
     if (method === "GET" || method === "HEAD") {
-      const rows = tables[table] ?? [];
+      let rows = tables[table] ?? [];
+      const idEq = url.searchParams.get("id");
+      if (idEq?.startsWith("eq.")) {
+        const id = idEq.slice(3);
+        rows = rows.filter((row) => (row as { id?: string }).id === id);
+      }
+      const materialEq = url.searchParams.get("material_id");
+      if (materialEq?.startsWith("eq.")) {
+        const id = materialEq.slice(3);
+        rows = rows.filter((row) => (row as { material_id?: string }).material_id === id);
+      }
+      if (url.searchParams.get("restocked_at") === "is.null") {
+        rows = rows.filter((row) => (row as { restocked_at?: unknown }).restocked_at == null);
+      }
       const paging = url.searchParams.has("offset");
       const active = url.searchParams.get("active");
       const filtered = paging && active === "eq.true" ? rows.filter((row) => (row as { active?: boolean }).active !== false) : rows;
@@ -575,6 +599,21 @@ export async function mockSupabase(
         status: 201,
         contentType: "application/json",
         body: JSON.stringify(row),
+      });
+      return;
+    }
+    if ((table === "materials" || table === "restock_log") && body && !Array.isArray(body) && (method === "POST" || method === "PATCH")) {
+      const rows = (tables[table] ?? []) as Record<string, unknown>[];
+      tables[table] = rows;
+      const idFromQuery = url.searchParams.get("id")?.replace(/^eq\./, "");
+      const id = typeof body.id === "string" ? body.id : idFromQuery;
+      const existing = id ? rows.find((item) => item.id === id) : undefined;
+      if (existing) Object.assign(existing, body);
+      else rows.unshift(body);
+      await route.fulfill({
+        status: method === "POST" ? 201 : 200,
+        contentType: "application/json",
+        body: JSON.stringify(existing ?? body),
       });
       return;
     }

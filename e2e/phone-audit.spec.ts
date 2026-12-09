@@ -320,7 +320,7 @@ test.describe("phone layout and functions", () => {
     expect(result.sizeVisible).toBe(true);
   });
 
-  test("the item page keeps min, location, and a movement line above the action bar", async ({ page }) => {
+  test("the item page keeps min and a movement line above the action bar", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 720 });
     await page.goto("#/materials?item=m1");
     await ready(page);
@@ -333,7 +333,7 @@ test.describe("phone layout and functions", () => {
     });
     await expect(page.getByTestId("item-title")).toHaveText("Test Block");
     await expect(page.getByText("Min 1", { exact: true })).toBeVisible();
-    await expect(page.getByText("A1-1", { exact: true })).toBeVisible();
+    await expect(page.getByText("A1-1", { exact: true })).toHaveCount(0);
     await expect(page.getByTestId("last-movement")).toContainText("Last movement");
     await expect(page.locator(".oui-chip", { hasText: "No movements yet" })).toHaveCount(0);
     await expect(page.getByTestId("material-detail").getByTestId("needs-restock")).toHaveCount(0);

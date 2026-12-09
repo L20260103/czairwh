@@ -28,7 +28,6 @@ export const MAX_LENGTH = {
   sku: 32,
   nameZh: 80,
   nameEn: 120,
-  location: 40,
   operator: 40,
   job: 40,
   recipient: 40,
@@ -171,6 +170,22 @@ export function getJobBalance(state: InventoryState, materialId: string, jobNumb
     returned: fromCents(returned),
     returnable: fromCents(Math.max(0, issued - returned)),
   };
+}
+
+/** The flag is an open restock_log row. A completed row does not keep the product flagged. */
+export function materialsWithRestock<T extends { id: string; needsRestock: boolean }>(
+  materials: readonly T[],
+  logs: readonly { materialId: string; restockedAt: string | null }[],
+): T[] {
+  const open = new Set<string>();
+  for (const log of logs) {
+    if (log.restockedAt == null) open.add(log.materialId);
+  }
+  return materials.map((material) => {
+    const needsRestock = open.has(material.id);
+    if (material.needsRestock === needsRestock) return material;
+    return { ...material, needsRestock };
+  });
 }
 
 export function getStockStatus(minStock: number, onHand: number): StockStatus {
@@ -640,7 +655,6 @@ export function validateMaterial(
 
   const nameEn = normalizeText(draft.nameEn);
   const nameZh = existing ? existing.nameZh : "";
-  const location = normalizeText(typeof draft.location === "string" ? draft.location : "");
   const note = normalizeText(draft.note);
   const categoryId = draft.categoryId.trim();
 
@@ -650,9 +664,6 @@ export function validateMaterial(
 
   if (!categoryId || categoryId === "none") errors.categoryId = "Choose a category.";
   else if (!state.categories.some((category) => category.id === categoryId)) errors.categoryId = "Choose a valid category.";
-
-  const locationTooLong = tooLong(location, MAX_LENGTH.location, "Location");
-  if (locationTooLong) errors.location = locationTooLong;
 
   const noteTooLong = tooLong(note, MAX_LENGTH.notes, "Notes");
   if (noteTooLong) errors.note = noteTooLong;
@@ -685,7 +696,6 @@ export function validateMaterial(
       nameEn,
       categoryId,
       unit: draft.unit as UnitCode,
-      location,
       minStock,
       active: draft.active,
       note,

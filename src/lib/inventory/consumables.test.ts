@@ -17,7 +17,6 @@ function material(id: string, categoryId: string, minStock: number): Material {
     nameEn: id,
     categoryId,
     unit: "piece",
-    location: "",
     minStock,
     active: true,
     note: "",

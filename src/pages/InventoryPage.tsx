@@ -12,8 +12,8 @@ import { SwipeRow } from "@/components/SwipeRow";
 import { OptionSelect } from "@/components/OptionSelect";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { displayLocation, displayStoredText, joinMeta, locationText, materialName } from "@/lib/format";
-import { categoryPath, categorySelectOptions, descendantIds, supplierCodesByMaterial } from "@/lib/inventory/catalog";
+import { joinMeta, materialName } from "@/lib/format";
+import { categoryPath, categorySelectOptions, descendantIds, supplierCodesByMaterial, supplierNamesByMaterial } from "@/lib/inventory/catalog";
 import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { specSearchText, specSummary } from "@/lib/inventory/specs";
 import {
@@ -44,7 +44,6 @@ export function InventoryPage() {
     setQuery(paramQuery);
   }
   const [category, setCategory] = useState(params.get("category") ?? "all");
-  const [location, setLocation] = useState("all");
   const [lowOnly, setLowOnly] = useState(params.get("low") === "1");
   const [showAll, setShowAll] = useState(false);
 
@@ -59,18 +58,15 @@ export function InventoryPage() {
     if (q) return state.materials.filter((material) => material.active || stockedIds.has(material.id));
     return state.materials.filter((material) => stockedIds.has(material.id));
   }, [q, showAll, state.materials, stockedIds]);
-  const locations = useMemo(
-    () => ["all", ...new Set(universe.map((m) => locationText(m.location)))],
-    [universe],
-  );
-  if (location !== "all" && !locations.includes(location)) {
-    setLocation("all");
-  }
   const categoryIds = useMemo(
     () => (category === "all" ? null : descendantIds(state.categories, category)),
     [category, state.categories],
   );
   const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
+  const supplierNames = useMemo(
+    () => supplierNamesByMaterial(state.supplierProducts, state.suppliers),
+    [state.supplierProducts, state.suppliers],
+  );
   const indexed = useMemo(
     () =>
       universe.map((material) => ({
@@ -84,13 +80,13 @@ export function InventoryPage() {
           material.nameEn,
           material.nameZh,
           supplierCodes.get(material.id) ?? "",
+          supplierNames.get(material.id) ?? "",
           categoryPath(state.categories, material.categoryId),
-          locationText(material.location),
           material.note,
           specSearchText(material.specs),
         ].join(" "),
       })),
-    [consumableIds, onHand, state.categories, stockedIds, supplierCodes, universe],
+    [consumableIds, onHand, state.categories, stockedIds, supplierCodes, supplierNames, universe],
   );
 
   const rows = useMemo(
@@ -99,7 +95,6 @@ export function InventoryPage() {
         .filter(({ material, qty, haystack, stocked, consumable }) => {
           if (
             (categoryIds && !categoryIds.has(material.categoryId)) ||
-            (location !== "all" && locationText(material.location) !== location) ||
             (lowOnly && reorderShortfall(material.minStock, qty, stocked, consumable) <= 0)
           )
             return false;
@@ -112,16 +107,16 @@ export function InventoryPage() {
           if (rankA !== rankB) return rankA - rankB;
           return a.material.sku.localeCompare(b.material.sku);
         }),
-    [categoryIds, indexed, location, lowOnly, query],
+    [categoryIds, indexed, lowOnly, query],
   );
-  const [visibleLimit, showMore] = useVisibleLimit(`${q}|${category}|${location}|${lowOnly}|${showAll}`);
+  const [visibleLimit, showMore] = useVisibleLimit(`${q}|${category}|${lowOnly}|${showAll}`);
   const visibleRows = rows.length > visibleLimit ? rows.slice(0, visibleLimit) : rows;
 
   return (
     <div>
       <PageHeader title="Inventory" />
       <StickySearch
-        filtersActive={category !== "all" || location !== "all" || lowOnly || showAll}
+        filtersActive={category !== "all" || lowOnly || showAll}
         search={
           <ScanSearchField
             value={query}
@@ -144,14 +139,6 @@ export function InventoryPage() {
                 value={category}
                 onChange={setCategory}
                 options={[{ value: "all", label: "All categories" }, ...categories]}
-              />
-            </div>
-            <div className="w-full sm:w-48">
-              <OptionSelect
-                label="Location"
-                value={location}
-                onChange={setLocation}
-                options={locations.map((l) => ({ value: l, label: l === "all" ? "All locations" : displayStoredText(displayLocation(l)) }))}
               />
             </div>
             <Button
@@ -188,7 +175,6 @@ export function InventoryPage() {
             onClick={() => {
               setQuery("");
               setCategory("all");
-              setLocation("all");
               setLowOnly(false);
               setShowAll(false);
             }}
@@ -202,12 +188,11 @@ export function InventoryPage() {
             <Table aria-label="Inventory" className="table-fixed">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[30%]">SKU / Name</TableHead>
-                  <TableHead className="w-[22%]">Category</TableHead>
-                  <TableHead className="w-[14%]">Location</TableHead>
-                  <TableHead className="w-[14%]">On hand</TableHead>
-                  <TableHead className="w-[8%]">Min</TableHead>
-                  <TableHead className="w-[12%]">Record</TableHead>
+                  <TableHead className="w-[34%]">SKU / Name</TableHead>
+                  <TableHead className="w-[24%]">Category</TableHead>
+                  <TableHead className="w-[16%]">On hand</TableHead>
+                  <TableHead className="w-[10%]">Min</TableHead>
+                  <TableHead className="w-[16%]">Record</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,7 +210,6 @@ export function InventoryPage() {
                       </div>
                     </TableCell>
                     <TableCell>{categoryPath(state.categories, material.categoryId)}</TableCell>
-                    <TableCell>{displayStoredText(displayLocation(material.location))}</TableCell>
                     <TableCell className="text-base font-semibold whitespace-nowrap tabular-nums">
                       {formatQty(qty)}{" "}
                       <span className="text-xs font-normal text-muted-foreground">{getUnit(material.unit).label}</span>
@@ -278,7 +262,7 @@ export function InventoryPage() {
                     <p className="text-xs text-muted-foreground">{material.sku}</p>
                     <h2 className="oui-name-2 font-semibold">{materialName(material)}</h2>
                     <p className="text-xs text-muted-foreground">
-                      {joinMeta([categoryPath(state.categories, material.categoryId), displayStoredText(locationText(material.location))])}
+                      {joinMeta([categoryPath(state.categories, material.categoryId)])}
                     </p>
                     <p className="mt-3 text-3xl font-semibold whitespace-nowrap tabular-nums">
                       {formatQty(qty)}

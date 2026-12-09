@@ -7,8 +7,8 @@ import { StickyToolbar } from "@/components/StickyToolbar";
 import { Button } from "@/components/ui/button";
 import { downloadFile, reorderCsv } from "@/lib/csv";
 import { ExGstPrice } from "@/components/ExGstPrice";
-import { displayStoredText, joinMeta, locationText, materialName } from "@/lib/format";
-import { categoryPath, cheapestOffers, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
+import { joinMeta, materialName } from "@/lib/format";
+import { categoryPath, cheapestOffers, supplierCodesByMaterial, supplierNamesByMaterial, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getReorderSuggestions } from "@/lib/inventory/inventory";
 import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { specSearchText } from "@/lib/inventory/specs";
@@ -35,6 +35,10 @@ export function ReorderPage() {
   const suggestions = getReorderSuggestions(state);
   const [query, setQuery] = useState("");
   const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
+  const supplierNames = useMemo(
+    () => supplierNamesByMaterial(state.supplierProducts, state.suppliers),
+    [state.supplierProducts, state.suppliers],
+  );
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? suggestions.filter((item) =>
@@ -45,6 +49,7 @@ export function ReorderPage() {
             item.material.nameEn,
             item.material.nameZh,
             supplierCodes.get(item.material.id) ?? "",
+            supplierNames.get(item.material.id) ?? "",
             specSearchText(item.material.specs),
           ].join(" "),
           needle,
@@ -96,7 +101,6 @@ export function ReorderPage() {
                     {joinMeta([
                       item.material.sku,
                       categoryPath(state.categories, item.material.categoryId),
-                      displayStoredText(locationText(item.material.location)),
                     ])}
                   </p>
                   <ReorderPrice state={state} materialId={item.material.id} />

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { displayStoredText, formatMelbourneTime, materialName, movementTypeLabel } from "@/lib/format";
-import { defaultOperatorName, materialSupplierIds, receiptSupplierId, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
+import { defaultOperatorName, materialSupplierIds, receiptSupplierId, supplierCodesByMaterial, supplierNamesByMaterial, supplierName } from "@/lib/inventory/catalog";
 import {
   MAP_PLACE_REFERENCE,
   MAP_REMOVE_REFERENCE,
@@ -590,13 +590,22 @@ function MaterialPicker({
   const [supplierId, setSupplierId] = useState("");
   const [busy, setBusy] = useState(false);
   const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
+  const supplierNames = useMemo(
+    () => supplierNamesByMaterial(state.supplierProducts, state.suppliers),
+    [state.supplierProducts, state.suppliers],
+  );
   const needle = query.trim();
   const matches: Material[] = [];
   if (needle) {
     for (const material of state.materials) {
       if (
         excludeIds.has(material.id) ||
-        !materialMatchesQuery(material, needle, supplierCodes.get(material.id) ?? "", specSearchText(material.specs))
+        !materialMatchesQuery(
+          material,
+          needle,
+          [supplierCodes.get(material.id), supplierNames.get(material.id)].filter(Boolean).join(" "),
+          specSearchText(material.specs),
+        )
       )
         continue;
       if (matches.length >= 8) break;

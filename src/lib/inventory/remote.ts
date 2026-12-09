@@ -1,5 +1,5 @@
 import { catalogueSearchPlan, CATALOGUE_PAGE_SIZE, postgrestIlike } from "@/lib/inventory/catalogueSearch";
-import { createId, MAX_LENGTH } from "@/lib/inventory/inventory";
+import { createId, materialsWithRestock } from "@/lib/inventory/inventory";
 import type {
   Category,
   Employee,
@@ -19,9 +19,7 @@ import { isUnitCode } from "@/lib/inventory/units";
 import { supabase } from "@/lib/supabase/client";
 
 const MATERIAL_COLUMNS =
-  "id, sku, cz_code, name_zh, name_en, category_id, unit, location, min_stock, active, note, created_at, specs, needs_restock";
-const MATERIAL_COLUMNS_LEGACY =
-  "id, sku, cz_code, name_zh, name_en, category_id, unit, location, min_stock, active, note, created_at, specs";
+  "id, sku, cz_code, name_zh, name_en, category_id, unit, min_stock, active, note, created_at, specs";
 const RESTOCK_LOG_COLUMNS = "id, material_id, flagged_at, restocked_at";
 const MOVEMENT_COLUMNS =
   "id, at, type, material_id, quantity, before_qty, after_qty, operator, job_number, recipient, supplier_id, supplier_code, unit_price_ex_gst, placement_mode, placement_qty, po_number, reference, notes, location_code";
@@ -56,18 +54,6 @@ function asOptionalString(value: unknown): string {
   if (value == null) return "";
   if (typeof value !== "string") throw new Error("Shared inventory has a text field that could not be read.");
   return value;
-}
-
-/**
- * 库位可以不填。null 和空字符串都是未填写。
- * 只拒绝不是文本，或超过 40 字。空字符串不再报「库位无效」。
- */
-export function readStoredLocation(value: unknown): string {
-  if (value == null) return "";
-  if (typeof value !== "string" || value.length > MAX_LENGTH.location) {
-    throw new Error("Shared inventory has an invalid location.");
-  }
-  return value.trim().replace(/\s+/g, " ");
 }
 
 function asNumber(value: unknown, label: string): number {
@@ -133,13 +119,12 @@ function mapMaterial(value: unknown): Material {
     nameEn,
     categoryId: asString(row.category_id, "Category"),
     unit,
-    location: readStoredLocation(row.location),
     minStock: asNumber(row.min_stock, "Minimum stock"),
     active: asBoolean(row.active, "Active flag"),
     note: asOptionalString(row.note),
     specs: normalizeSpecs(row.specs),
     createdAt: asString(row.created_at, "Material time"),
-    needsRestock: row.needs_restock === true,
+    needsRestock: false,
   };
 }
 
@@ -360,12 +345,6 @@ async function fetchAllRows<T>(loadPage: (from: number, to: number) => PromiseLi
   }
 }
 
-function missingRestockSchema(error: DbError | null): boolean {
-  if (!error) return false;
-  const message = error.message.toLowerCase();
-  return message.includes("needs_restock") || message.includes("restock_log") || message.includes("schema cache");
-}
-
 function pageIdentity(row: unknown): string {
   if (!row || typeof row !== "object") return "";
   const record = row as Record<string, unknown>;
@@ -441,22 +420,15 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
       supabase.from("tool_checkouts").select(TOOL_CHECKOUT_COLUMNS).order("checked_out_at", { ascending: false }).order("id").range(from, to),
     ),
   ]);
-  const restockSchemaMissing = missingRestockSchema(materials.error) || missingRestockSchema(restockLogs.error);
-  const materialRows: Page<unknown> = restockSchemaMissing
-    ? await fetchAllRows((from, to) =>
-        supabase.from("materials").select(MATERIAL_COLUMNS_LEGACY).order("sku").order("id").range(from, to),
-      )
-    : materials;
-  const logRows: Page<unknown> = restockSchemaMissing ? { data: [], error: null } : restockLogs;
   const firstError =
     categories.error ??
-    materialRows.error ??
+    materials.error ??
     suppliers.error ??
     offers.error ??
     movements.error ??
     employees.error ??
     settings.error ??
-    logRows.error ??
+    restockLogs.error ??
     poReceipts.error ??
     toolCheckouts.error;
   if (firstError) return failure(firstError, "Could not read shared inventory");
@@ -464,18 +436,19 @@ export async function loadRemoteState(): Promise<{ ok: true; state: InventorySta
     const settingRows = (settings.data ?? []) as { setting_key?: unknown; setting_value?: unknown }[];
     const last = settingRows.find((row) => row.setting_key === "last_operator");
     const common = settingRows.find((row) => row.setting_key === "common_items");
+    const restockLogRows = (restockLogs.data ?? []).map(mapRestockLog);
     return {
       ok: true,
       state: {
         categories: (categories.data ?? []).map(mapCategory),
-        materials: (materialRows.data ?? []).map(mapMaterial),
+        materials: materialsWithRestock((materials.data ?? []).map(mapMaterial), restockLogRows),
         suppliers: (suppliers.data ?? []).map(mapSupplier),
         supplierProducts: (offers.data ?? []).map(mapOffer),
         movements: (movements.data ?? []).map(mapMovement),
         employees: (employees.data ?? []).map(mapEmployee),
         lastOperator: typeof last?.setting_value === "string" ? last.setting_value : "",
         commonItems: parseCommonItems(common?.setting_value),
-        restockLogs: (logRows.data ?? []).map(mapRestockLog),
+        restockLogs: restockLogRows,
         poReceipts: (poReceipts.data ?? []).map(mapPoReceipt),
         toolCheckouts: (toolCheckouts.data ?? []).map(mapToolCheckout),
       },
@@ -494,7 +467,6 @@ function materialRow(material: Material) {
     name_en: material.nameEn,
     category_id: material.categoryId,
     unit: material.unit,
-    location: typeof material.location === "string" ? material.location.trim().replace(/\s+/g, " ") : "",
     min_stock: material.minStock,
     active: material.active,
     note: material.note,
@@ -528,23 +500,8 @@ export async function updateMaterial(material: Material): Promise<{ ok: true; ma
   }
 }
 
-async function writeNeedsRestock(id: string, needsRestock: boolean): Promise<{ ok: true; material: Material } | RemoteFailure> {
-  const { data, error } = await supabase
-    .from("materials")
-    .update({ needs_restock: needsRestock })
-    .eq("id", id)
-    .select(MATERIAL_COLUMNS)
-    .single();
-  if (error) return failure(error, "Could not update the restock flag");
-  try {
-    return { ok: true, material: mapMaterial(data) };
-  } catch (caught) {
-    return { ok: false, error: caught instanceof Error ? caught.message : "The updated product could not be read." };
-  }
-}
-
-/** Opens a new restock log row and puts the product on the Low stock list. */
-export async function flagNeedsRestock(materialId: string): Promise<{ ok: true; material: Material; log: RestockLog } | RemoteFailure> {
+/** Opens a restock_log row. That open row is the Low stock flag. */
+export async function flagNeedsRestock(materialId: string): Promise<{ ok: true; log: RestockLog } | RemoteFailure> {
   const now = new Date().toISOString();
   const { data: inserted, error: insertError } = await supabase
     .from("restock_log")
@@ -552,24 +509,22 @@ export async function flagNeedsRestock(materialId: string): Promise<{ ok: true; 
     .select(RESTOCK_LOG_COLUMNS)
     .single();
   if (insertError) return failure(insertError, "Could not flag this product");
-  const saved = await writeNeedsRestock(materialId, true);
-  if (!saved.ok) return saved;
   try {
-    return { ok: true, material: saved.material, log: mapRestockLog(inserted) };
+    return { ok: true, log: mapRestockLog(inserted) };
   } catch (caught) {
     return { ok: false, error: caught instanceof Error ? caught.message : "The restock flag could not be read." };
   }
 }
 
 /** Clears an open flag without writing a restocked date. Completed history stays. */
-export async function clearNeedsRestock(materialId: string): Promise<{ ok: true; material: Material } | RemoteFailure> {
+export async function clearNeedsRestock(materialId: string): Promise<{ ok: true } | RemoteFailure> {
   const { error } = await supabase.from("restock_log").delete().eq("material_id", materialId).is("restocked_at", null);
   if (error) return failure(error, "Could not clear the restock flag");
-  return writeNeedsRestock(materialId, false);
+  return { ok: true };
 }
 
 /** Closes the open log with today's tick, or writes a new completed row if none is open. */
-export async function markRestocked(materialId: string): Promise<{ ok: true; material: Material; log: RestockLog } | RemoteFailure> {
+export async function markRestocked(materialId: string): Promise<{ ok: true; log: RestockLog } | RemoteFailure> {
   const now = new Date().toISOString();
   const { data: openRows, error: readError } = await supabase
     .from("restock_log")
@@ -588,10 +543,8 @@ export async function markRestocked(materialId: string): Promise<{ ok: true; mat
         .select(RESTOCK_LOG_COLUMNS)
         .single();
   if (written.error) return failure(written.error, "Could not mark this product restocked");
-  const saved = await writeNeedsRestock(materialId, false);
-  if (!saved.ok) return saved;
   try {
-    return { ok: true, material: saved.material, log: mapRestockLog(written.data) };
+    return { ok: true, log: mapRestockLog(written.data) };
   } catch (caught) {
     return { ok: false, error: caught instanceof Error ? caught.message : "The restock record could not be read." };
   }
@@ -865,6 +818,30 @@ function compareSkuId(a: { sku: string; id: string }, b: { sku: string; id: stri
   return a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+async function supplierNameMaterialIds(patterns: string[]): Promise<string[]> {
+  if (patterns.length === 0) return [];
+  const nameFilter = patterns.map((pattern) => postgrestIlike("name", pattern)).join(",");
+  const { data: suppliers, error } = await supabase.from("suppliers").select("id").or(nameFilter).limit(20);
+  if (error || !suppliers || suppliers.length === 0) return [];
+  const supplierIds = suppliers
+    .map((row) => (row && typeof row === "object" ? (row as { id?: unknown }).id : null))
+    .filter((id): id is string => typeof id === "string");
+  if (supplierIds.length === 0) return [];
+  const { data, error: offerError } = await supabase
+    .from("supplier_products")
+    .select("material_id")
+    .in("supplier_id", supplierIds)
+    .limit(80);
+  if (offerError || !data) return [];
+  const ids = new Set<string>();
+  for (const row of data) {
+    if (row && typeof row === "object" && typeof (row as { material_id?: unknown }).material_id === "string") {
+      ids.add((row as { material_id: string }).material_id);
+    }
+  }
+  return [...ids];
+}
+
 async function supplierCodeMaterialIds(patterns: string[]): Promise<string[]> {
   if (patterns.length === 0) return [];
   const filter = patterns.map((pattern) => postgrestIlike("supplier_code", pattern)).join(",");
@@ -897,8 +874,9 @@ export async function queryCatalogue(
     let group = plan.groups[index] ?? "";
     const patterns = plan.codePatterns[index] ?? [];
     if (patterns.length > 0) {
-      const codeIds = await supplierCodeMaterialIds(patterns);
-      if (codeIds.length > 0) group = `${group},id.in.(${codeIds.join(",")})`;
+      const [codeIds, nameIds] = await Promise.all([supplierCodeMaterialIds(patterns), supplierNameMaterialIds(patterns)]);
+      const ids = [...new Set([...codeIds, ...nameIds])];
+      if (ids.length > 0) group = `${group},id.in.(${ids.join(",")})`;
     }
     groups.push(group);
   }

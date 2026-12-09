@@ -6,8 +6,8 @@ import { StickySearch } from "@/components/StickyToolbar";
 import { MovementList } from "@/components/MovementList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { locationText, materialName } from "@/lib/format";
-import { categoryPath, supplierCodesByMaterial, supplierName } from "@/lib/inventory/catalog";
+import { materialName } from "@/lib/format";
+import { categoryPath, supplierCodesByMaterial, supplierNamesByMaterial, supplierName } from "@/lib/inventory/catalog";
 import { textHasAllWords } from "@/lib/inventory/materialSearch";
 import { specSearchText } from "@/lib/inventory/specs";
 import { movementsNewestFirst } from "@/lib/inventory/inventory";
@@ -38,6 +38,10 @@ export function HistoryPage() {
   );
 
   const supplierCodes = useMemo(() => supplierCodesByMaterial(state.supplierProducts), [state.supplierProducts]);
+  const supplierNames = useMemo(
+    () => supplierNamesByMaterial(state.supplierProducts, state.suppliers),
+    [state.supplierProducts, state.suppliers],
+  );
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const jobQuery = job.trim().toLowerCase();
@@ -57,10 +61,11 @@ export function HistoryPage() {
           material?.czCode,
           material?.nameEn,
           material?.nameZh,
-          material ? locationText(material.location) : "",
           material ? categoryPath(state.categories, material.categoryId) : "",
           material ? specSearchText(material.specs) : "",
           material ? supplierCodes.get(material.id) ?? "" : "",
+          material ? supplierNames.get(material.id) ?? "" : "",
+          row.locationCode,
           row.supplierId ? supplierName(state.suppliers, row.supplierId) : "",
           row.operator,
           row.jobNumber,
@@ -71,7 +76,7 @@ export function HistoryPage() {
         query,
       );
     });
-  }, [job, materialId, query, state, supplierCodes, type]);
+  }, [job, materialId, query, state, supplierCodes, supplierNames, type]);
 
   const selectedMaterial = state.materials.find((m) => m.id === materialId);
 

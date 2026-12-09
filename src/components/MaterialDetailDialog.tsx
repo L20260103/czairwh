@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { LocationChips } from "@/components/LocationChips";
 import { cn } from "@/lib/utils";
 import { ExGstPrice } from "@/components/ExGstPrice";
-import { displayStoredText, formatSydneyDate, joinMeta, locationText, materialName, movementTypeLabel } from "@/lib/format";
+import { displayStoredText, formatSydneyDate, joinMeta, materialName, movementTypeLabel } from "@/lib/format";
 import { categoryPath, supplierName } from "@/lib/inventory/catalog";
 import { formatQty, getOnHand, movementsNewestFirst, stockedMaterialIds } from "@/lib/inventory/inventory";
 import { visibleSpecEntries } from "@/lib/inventory/specs";
@@ -180,9 +180,9 @@ export function MaterialDetailDialog({
             {formatQty(onHand)}
             <span>{unit.label}</span>
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="oui-chip">Min {formatQty(material.minStock)}</span>
-            <span className="oui-chip">{displayStoredText(locationText(material.location)) || "No location"}</span>
+            <LocationChips materialId={material.id} />
             {material.active ? null : <span className="oui-chip">Inactive</span>}
           </div>
           <p className="oui-last mt-3" data-testid="last-movement">
@@ -320,7 +320,7 @@ export function MaterialDetailDialog({
             <div className="min-w-0">
               <DialogTitle>{materialName(material)}</DialogTitle>
               <DialogDescription>
-                {joinMeta([material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised", displayStoredText(locationText(material.location))])}
+                {joinMeta([material.sku, material.czCode, categoryPath(state.categories, material.categoryId) || "Uncategorised"])}
               </DialogDescription>
             </div>
           </div>
