@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -290,8 +290,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [scrollDeep, setScrollDeep] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
-  const [tabTip, setTabTip] = useState<string | null>(null);
-  const tipTimer = useRef<number | null>(null);
   const [scanValue, setScanValue] = useState("");
   const [scanFlash, setScanFlash] = useState<"ok" | "bad" | null>(null);
   const [compactTitle, setCompactTitle] = useState(false);
@@ -304,18 +302,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     (pathname.startsWith("/suppliers/") && pathname.length > "/suppliers/".length);
   const item = state.materials.find((material) => material.id === params.get("item"));
   const title = item ? item.nameEn.trim() || item.sku : pageTitle(pathname, params.get("type"));
-  const activeTab = moreOpen ? 4 : PHONE_TABS.findIndex((tab) => isActive(pathname, tab.href));
-
-  function armTip(label: string) {
-    if (tipTimer.current) window.clearTimeout(tipTimer.current);
-    tipTimer.current = window.setTimeout(() => setTabTip(label), 420);
-  }
-
-  function clearTip() {
-    if (tipTimer.current) window.clearTimeout(tipTimer.current);
-    tipTimer.current = null;
-    setTabTip(null);
-  }
 
   useEffect(() => {
     setCompactTitle(window.scrollY > 28);
