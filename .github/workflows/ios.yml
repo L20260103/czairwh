@@ -1,0 +1,91 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode.app ]; then
+            sudo xcode-select -s /Applications/Xcode.app
+          fi
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Choose an iPhone simulator
+        id: phone
+        run: |
+          set -euo pipefail
+          udid="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          data = json.load(sys.stdin)
+          preferred = ["iPhone 16", "iPhone 17", "iPhone 16 Pro", "iPhone 17 Pro", "iPhone 15", "iPhone 15 Pro", "iPhone SE (3rd generation)", "iPhone SE"]
+          found = []
+          for runtime, rows in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              nums = [int(part) for part in re.findall(r"\d+", runtime)]
+              for row in rows:
+                  if not row.get("isAvailable", True):
+                      continue
+                  name = row.get("name", "")
+                  if "iPhone" not in name:
+                      continue
+                  rank = next((index for index, item in enumerate(preferred) if name == item), 50)
+                  found.append((rank, [-part for part in nums], row["udid"], name, runtime))
+          if not found:
+              sys.exit("No iPhone simulator is installed")
+          found.sort()
+          print(found[0][2])
+          print(found[0][3], found[0][4], file=sys.stderr)
+          ')"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          echo "Using $udid"
+
+      - name: Test on the simulator
+        run: |
+          set -euo pipefail
+          xcrun simctl boot "${{ steps.phone.outputs.udid }}" || true
+          xcrun simctl bootstatus "${{ steps.phone.outputs.udid }}" -b
+          xcodebuild test \
+            -project ios/CoolzoneWarehouse.xcodeproj \
+            -scheme CoolzoneWarehouse \
+            -destination "platform=iOS Simulator,id=${{ steps.phone.outputs.udid }}" \
+            -derivedDataPath "${{ runner.temp }}/ios-derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Screenshot the main screens
+        run: |
+          set -euo pipefail
+          app="$(find "${{ runner.temp }}/ios-derived/Build/Products" -path '*iphonesimulator*' -name 'CoolzoneWarehouse.app' -type d | head -1)"
+          test -n "$app"
+          chmod +x ios/scripts/simulator-screenshots.sh
+          ios/scripts/simulator-screenshots.sh "${{ steps.phone.outputs.udid }}" "$app" "${{ github.workspace }}/ios-screenshots"
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: ios-screenshots/*.png
+          if-no-files-found: error

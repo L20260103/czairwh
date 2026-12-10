@@ -23,7 +23,7 @@ jobs:
           git fetch origin "${{ github.base_ref }}"
           files="$(git diff --name-only "$base"...HEAD)"
           echo "$files"
-          if echo "$files" | grep -Eq '^(src/|android/|e2e/)'; then
+          if echo "$files" | grep -Eq '^(src/|android/|e2e/|ios/)'; then
             echo "$files" | grep -qx 'README.md'
             echo "$files" | grep -qx 'CHANGELOG.md'
           fi
