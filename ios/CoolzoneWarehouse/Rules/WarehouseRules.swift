@@ -3,6 +3,17 @@ import Foundation
 /// Stock rules copied from the website. Posting updates the stock book only.
 /// Names, SKUs, prices, shelf quantities, and earlier movements are not rewritten here.
 enum WarehouseRules {
+  /// A check that failed with field messages. Not `Result`, because the messages are not an `Error`.
+  enum Checked<Value> {
+    case success(Value)
+    case failure([String: String])
+  }
+
+  enum QtyParse {
+    case success(Double)
+    case failure(String)
+  }
+
   static let quantityScale = 100
   static let maxQuantity = 99_999.99
   static let duplicateWindow: TimeInterval = 30
@@ -130,7 +141,7 @@ enum WarehouseRules {
     )
   }
 
-  static func parseQuantity(_ input: String, unitCode: String, mode: QtyMode) -> Result<Double, String> {
+  static func parseQuantity(_ input: String, unitCode: String, mode: QtyMode) -> QtyParse {
     let unit = unitInfo(unitCode)
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
     let allowZero = mode == .minimum || mode == .count
@@ -168,7 +179,7 @@ enum WarehouseRules {
     _ snapshot: Snapshot,
     draft: MovementDraft,
     at: Date
-  ) -> Result<Movement, [String: String]> {
+  ) -> Checked<Movement> {
     var errors: [String: String] = [:]
     let material = snapshot.materials.first { $0.id == draft.materialId }
     if draft.materialId.isEmpty || material == nil {
@@ -260,7 +271,7 @@ enum WarehouseRules {
     draft: MovementDraft,
     id: String,
     at: Date
-  ) -> Result<(movement: Movement, snapshot: Snapshot), [String: String]> {
+  ) -> Checked<(movement: Movement, snapshot: Snapshot)> {
     switch validateMovement(snapshot, draft: draft, at: at) {
     case .failure(let errors):
       return .failure(errors)
@@ -491,7 +502,7 @@ enum WarehouseRules {
     var location: String
   }
 
-  static func validatePoReceipt(_ draft: PoDraft) -> Result<PoDraft, [String: String]> {
+  static func validatePoReceipt(_ draft: PoDraft) -> Checked<PoDraft> {
     var errors: [String: String] = [:]
     let poNumber = normalizeText(draft.poNumber)
     let jobNumber = normalizeText(draft.jobNumber)
@@ -530,7 +541,7 @@ enum WarehouseRules {
     var operatorName: String
   }
 
-  static func validateTool(_ draft: ToolDraft) -> Result<ToolDraft, [String: String]> {
+  static func validateTool(_ draft: ToolDraft) -> Checked<ToolDraft> {
     var errors: [String: String] = [:]
     let toolName = normalizeText(draft.toolName)
     let operatorName = normalizeText(draft.operatorName)
@@ -578,7 +589,7 @@ enum WarehouseRules {
 
   static let serviceManufacturers = ["Daikin Australia", "Hisense"]
 
-  static func validateService(_ draft: ServiceDraft) -> Result<ServiceValue, [String: String]> {
+  static func validateService(_ draft: ServiceDraft) -> Checked<ServiceValue> {
     var errors: [String: String] = [:]
     let poNumber = normalizeText(draft.poNumber)
     let manufacturer = normalizeText(draft.manufacturer == "other" ? draft.otherManufacturer : draft.manufacturer)

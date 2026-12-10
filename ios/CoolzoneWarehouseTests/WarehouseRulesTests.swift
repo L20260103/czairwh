@@ -219,7 +219,7 @@ final class WarehouseRulesTests: XCTestCase {
     }
   }
 
-  private func toolError(_ result: Result<WarehouseRules.ToolDraft, [String: String]>, _ key: String) -> String? {
+  private func toolError(_ result: WarehouseRules.Checked<WarehouseRules.ToolDraft>, _ key: String) -> String? {
     if case .failure(let errors) = result { return errors[key] }
     return nil
   }
