@@ -6,16 +6,21 @@ struct RootView: View {
   @State private var path: [AppRoute] = []
   @State private var more = false
   @State private var routed = false
+  @State private var rootedDetail: String?
 
   var body: some View {
     NavigationStack(path: $path) {
       Group {
-        switch tab {
-        case .dashboard: DashboardView()
-        case .common: CommonView()
-        case .stock: StockForm(lockedMaterialId: nil, initialType: .receipt)
-        case .products: ProductsView()
-        case .more: ProductsView()
+        if let rootedDetail {
+          ProductDetailView(materialId: rootedDetail)
+        } else {
+          switch tab {
+          case .dashboard: DashboardView()
+          case .common: CommonView()
+          case .stock: StockForm(lockedMaterialId: nil, initialType: .receipt)
+          case .products: ProductsView()
+          case .more: ProductsView()
+          }
         }
       }
       .background(Theme.canvas)
@@ -34,7 +39,7 @@ struct RootView: View {
     }
     .background(Theme.canvas)
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      if path.isEmpty { tabBar }
+      if path.isEmpty && rootedDetail == nil { tabBar }
     }
     .sheet(isPresented: $more) {
       MoreSheet { route in
@@ -88,8 +93,7 @@ struct RootView: View {
     case "products": tab = .products
     case "stock": tab = .stock
     case "detail":
-      tab = .products
-      if let tape { path = [.product(tape)] }
+      rootedDetail = tape
     case "history": path = [.history]
     case "reorder": path = [.reorder]
     case "orders": path = [.orders]
