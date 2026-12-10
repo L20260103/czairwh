@@ -24,7 +24,7 @@ export function MobileDisclosure({
   if (layout === "desktop") return <div className={desktopClassName}>{children}</div>;
   const shown = open || forceOpen;
   return (
-    <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#e6eef4]" data-testid={testId}>
+    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]" data-testid={testId}>
       <button
         type="button"
         className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left"

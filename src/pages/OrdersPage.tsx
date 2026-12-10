@@ -390,7 +390,7 @@ function OrderCard({
   return (
     <button
       type="button"
-      className="order-card flex w-full items-start gap-3 rounded-[22px] bg-white p-4 text-left ring-1 ring-[#e6eef4]"
+      className="order-card flex w-full items-start gap-3 rounded-[22px] bg-white p-4 text-left shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]"
       data-testid="order-row"
       data-po={order.poNumber}
       data-overdue={isDeliveryOverdue(order) ? "true" : "false"}
@@ -448,7 +448,7 @@ function OrderDetail({
         <ChevronLeft className="size-4" />
         Orders
       </Button>
-      <article className="order-card rounded-[22px] bg-white p-5 ring-1 ring-[#e6eef4]">
+      <article className="order-card rounded-[22px] bg-white p-5 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]">
         <div className="flex items-start gap-3">
           <InitialsAvatar name={name} size="lg" />
           <div className="min-w-0 flex-1">

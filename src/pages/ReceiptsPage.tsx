@@ -370,7 +370,7 @@ export function ReceiptsPage({ embedded = false }: { embedded?: boolean }) {
                 <button
                   key={row.id}
                   type="button"
-                  className="receipt-card flex w-full items-start gap-3 rounded-[22px] bg-white px-4 py-3.5 text-left ring-1 ring-[#e6eef4]"
+                  className="receipt-card flex w-full items-start gap-3 rounded-[22px] bg-white px-4 py-3.5 text-left shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]"
                   data-testid="receipt-row"
                   data-po={row.poNumber}
                   onClick={() => {
@@ -466,7 +466,7 @@ function ReceiptDetail({ receipt, supplier, onBack, onEdit }: { receipt: PoRecei
           Edit
         </Button>
       </div>
-      <article className="receipt-card rounded-[28px] bg-white p-5 ring-1 ring-[#e6eef4]">
+      <article className="receipt-card rounded-[28px] bg-white p-5 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-[28px] leading-none font-bold tracking-tight text-[#1c1c1e]">{receipt.poNumber}</h1>
           <p className="text-sm font-medium text-[#636366]">Received {isoToAu(receipt.receivedOn)}</p>

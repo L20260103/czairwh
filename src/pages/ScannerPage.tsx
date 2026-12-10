@@ -45,7 +45,7 @@ export function ScannerPage() {
   return (
     <div className="grid max-w-xl gap-4" data-testid="scanner-settings">
       <PageHeader title="Scanner" />
-      <section className="rounded-2xl bg-white p-4 ring-1 ring-[#e6eef4]">
+      <section className="rounded-2xl bg-white p-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]">
         <p className="text-sm font-semibold text-[#1c3144]">{scannerIsNative() ? "Android app" : "Browser"}</p>
         <p className="mt-1 text-sm text-[#52616c]" data-testid="scanner-mode">
           {status ? `${status.mode}${status.detected ? " · engine found" : ""}` : "Keyboard wedge"}

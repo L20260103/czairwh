@@ -251,7 +251,7 @@ export function CategoriesPage() {
                         <button
                           key={material.id}
                           type="button"
-                          className="grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-lg bg-white px-3 py-2 text-left ring-1 ring-[#d5dee6] sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] sm:py-0"
+                          className="grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-lg bg-[#fafafa] px-3 py-2 text-left sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] sm:py-0"
                           style={{ marginLeft: (depth + 1) * 16 }}
                           data-testid="category-material"
                           data-sku={material.sku}

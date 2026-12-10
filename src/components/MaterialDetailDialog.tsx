@@ -211,7 +211,7 @@ export function MaterialDetailDialog({
           </div>
         </div>
         {tab === "overview" ? (
-          <div className="rounded-2xl bg-white ring-1 ring-[#e6eef4]">
+          <div className="rounded-2xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_16px_36px_-22px_rgba(0,0,0,0.28)]">
             <button
               type="button"
               className="flex min-h-12 w-full items-center justify-between px-4 text-left"
@@ -285,7 +285,7 @@ export function MaterialDetailDialog({
             ) : (
               <ul className="mt-2 grid gap-2">
                 {offers.map((offer) => (
-                  <li key={offer.id} className="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-[#e6eef4]">
+                  <li key={offer.id} className="rounded-lg bg-[#fafafa] px-3 py-2 text-sm">
                     <p className="font-medium text-[#1c3144]">{supplierName(state.suppliers, offer.supplierId)}</p>
                     <p className="text-muted-foreground">{joinMeta([offer.supplierCode, offer.supplierProductName])}</p>
                     <p className="mt-1">
