@@ -34,6 +34,22 @@ There is no App Store build. Safari can put the live site on the home screen.
 4. Camera check: tap the blue scan button and allow the camera. The rear camera opens and reads the barcode. A light button shows when the phone can turn the torch on. Android phones that already have a barcode reader keep using that reader.
 5. The home-screen app does not keep a copy of the pages. The next open loads the current site, so a web update shows up without installing anything again.
 
+## Native iPhone app
+
+`ios/` is a SwiftUI app for iPhone. It uses the same Supabase project and the publishable anon key the website already ships. The phone tabs are Dashboard, Common, Stock, and Products, with History, Reorder, Orders, the warehouse map, PO receipts, tools, and service parts under More. The screen is English, the canvas is the same grey, and cards are white with the blue accent.
+
+An issue needs a job number and a recipient, and the quantity cannot pass what is on hand. A return needs a job number and who returned it. If that job already has issues, the return cannot pass what is still returnable. A return is still allowed when the job has no issue. The operator starts as Jack Li. The same movement posted again within 30 seconds is rejected. Reorder status is only on the Reorder screen. Saving a movement writes the stock book and does not change names, SKUs, prices, shelf quantities, or older movements. PO receipts, tool checkouts, and service parts are not stock.
+
+There is no App Store build yet. CI builds it for the iOS Simulator with signing turned off, runs the unit tests, and saves screenshots from mock data. Tests and that workflow do not write to the production database.
+
+### Install on a real iPhone
+
+1. Use a Mac with Xcode, and an Apple Developer account. A free personal team can install onto a phone you plug in. TestFlight needs the paid Apple Developer Program.
+2. Open `ios/CoolzoneWarehouse.xcodeproj`. The bundle id is `com.czair.warehouse.ios`. If that id is already taken for your team, change it to one you own and register the new id under Certificates, Identifiers & Profiles.
+3. Select the CoolzoneWarehouse target, open Signing & Capabilities, and choose your Team. Xcode creates a development certificate and a provisioning profile for that bundle id. Leave the publishable Supabase key as it is. Do not add a service role or secret key.
+4. Plug in the iPhone, choose it as the run destination, and press Run. On the phone, open Settings, General, VPN & Device Management, and trust the developer certificate.
+5. For someone who does not have the Mac: Product, Archive, then Distribute App, App Store Connect. In App Store Connect, open TestFlight and add the testers. That needs the paid program, the same bundle id on the team, a distribution certificate, and an App Store Connect app record. The first upload is reviewed as a beta build.
+
 ## Screens
 
 The phone and a folded Fold use a floating capsule: Dashboard, Common, Stock, Products, More, plus a separate Scan button. An opened Fold (about 768–1023px wide) uses a side rail. Desktop at 1024px and wider uses the sidebar and is otherwise unchanged.
@@ -100,7 +116,7 @@ The Scan button starts the engine when a scanner package is present, otherwise t
 
 React 19, TypeScript, Vite, Tailwind CSS v4, Base UI, and `@supabase/supabase-js`. The Android shell is Capacitor 9. The package id is `com.czair.warehouse`. `minSdk` is 29 (Android 10). `compileSdk` and `targetSdk` are 37 (Android 17). The window is edge to edge.
 
-Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`.
+Supabase project: `https://vpsemuqatdafmezsawbe.supabase.co`. The native iPhone app in `ios/` talks to the same project with the publishable anon key. It does not ship a service role key.
 
 | Table | Role |
 | --- | --- |
@@ -145,7 +161,7 @@ CAPACITOR=1 npm run build && npx cap sync android
 
 Node 22. The phone audit must not write to production. `e2e/mock.ts` answers Supabase in memory.
 
-GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. The APK workflow `.github/workflows/android-apk.yml` also runs on `main` and replaces `apk-latest`. Pull request checks are Docs and Phone. `.github/workflows/android-emulator.yml` is manual only (`workflow_dispatch`). It boots an API 34 emulator, installs the debug APK, and uploads light and dark screencaps for a phone, a fold-sized display, and a 720×1440 PDA. It does not run on pull requests and does not block a merge.
+GitHub Pages deploys from `.github/workflows/deploy.yml` on a push to `main`. The APK workflow `.github/workflows/android-apk.yml` also runs on `main` and replaces `apk-latest`. Pull request checks are Docs and Phone. `.github/workflows/ios.yml` runs when `ios/` changes: a Mac builds the SwiftUI app for the iOS Simulator without signing, runs the unit tests, and uploads screenshots. The simulator uses the in-memory fixture, not the live catalogue. `.github/workflows/android-emulator.yml` is manual only (`workflow_dispatch`). It boots an API 34 emulator, installs the debug APK, and uploads light and dark screencaps for a phone, a fold-sized display, and a 720×1440 PDA. It does not run on pull requests and does not block a merge.
 
 ## Release checklist
 
