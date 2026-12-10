@@ -231,7 +231,7 @@ final class SupabaseGuardTests: XCTestCase {
     let http = SupabaseHTTP(config: .production, transport: { _ in
       XCTFail("The production database was contacted")
       throw WarehouseError.productionBlocked
-    }
+    })
     let movement = Movement(
       id: "id",
       at: "2026-12-10T00:00:00Z",
